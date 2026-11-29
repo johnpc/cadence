@@ -25,6 +25,7 @@ export function playerContextValue(s: PlayerState, engine: PlayerEngine): Player
     sleepMode: s.sleep,
     volume: s.volume,
     rate: s.rate,
+    rates: s.rates,
     playQueue: engine.playQueue,
     playShuffled: engine.playShuffled,
     playNext: engine.playNext,
@@ -43,5 +44,6 @@ export function playerContextValue(s: PlayerState, engine: PlayerEngine): Player
     armSleep: engine.armSleep,
     setVolume: engine.setVolume,
     setRate: engine.setRate,
+    setRateFor: engine.setRateFor,
   };
 }

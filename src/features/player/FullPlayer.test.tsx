@@ -102,6 +102,19 @@ describe('FullPlayer', () => {
     expect(screen.getByText('3:20')).toBeInTheDocument();
   });
 
+  it('music gets the speed pill between the times, driving the music speed', async () => {
+    const player = ctx({ rate: 1.25 });
+    renderPlayer(player);
+    const pill = screen.getByTestId('full-player-speed');
+    expect(pill).toHaveTextContent('1.25×');
+    expect(pill.closest('.fullplayer__times')).not.toBeNull();
+    await userEvent.click(pill);
+    await userEvent.click(
+      screen.getAllByTestId('full-player-speed-option').find((o) => o.textContent === '2×')!,
+    );
+    expect(player.setRate).toHaveBeenCalledWith(2);
+  });
+
   it('cycles repeat and opens the queue', async () => {
     const cycleRepeat = vi.fn();
     renderPlayer(ctx({ cycleRepeat, repeat: 'one' }));

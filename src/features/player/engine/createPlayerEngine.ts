@@ -1,5 +1,6 @@
 import { createStore } from '../../../lib/store';
 import * as q from '../queue';
+import { mediaKind } from '../mediaKind';
 import { setPendingSeek } from '../pendingSeek';
 import { createPatch, type EngineCore } from './core';
 import { createTrackLoader } from './trackLoader';
@@ -40,6 +41,7 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
   const restored = q.currentTrack(deps.initial.queue);
   const state = createStore<PlayerState>({
     ...deps.initial,
+    rate: deps.initial.rates[mediaKind(restored)],
     status: restored ? 'paused' : 'idle',
     intent: false,
     started: false,
@@ -53,9 +55,12 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
   const loader = createTrackLoader(
     deps,
     () => {
-      const { volume, rate } = get();
+      const { volume, rates } = get();
       audio.volume = volume;
+      // The new track's kind picks the speed (books and music each keep theirs).
       // defaultPlaybackRate survives the load algorithm; playbackRate does not.
+      const rate = rates[mediaKind(current())];
+      patch({ rate });
       audio.defaultPlaybackRate = rate;
       audio.playbackRate = rate;
     },

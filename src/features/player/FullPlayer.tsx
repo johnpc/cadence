@@ -8,6 +8,7 @@ import { LazyChapterSheet } from '../audiobook/LazyChapterSheet';
 import { LazyReadAlongSheet } from '../readalong/LazyReadAlongSheet';
 import { LazyAudiobookScrubbers } from '../audiobook/LazyAudiobookScrubbers';
 import { isAudiobook } from '../audiobook/isAudiobook';
+import { SpeedControl } from '../audiobook/SpeedControl';
 import { FullPlayerFooter } from './FullPlayerFooter';
 import { CastingBanner } from '../cast/CastingBanner';
 import { SleepIndicator } from './SleepIndicator';
@@ -76,9 +77,15 @@ export function FullPlayer({ open, onClose }: { open: boolean; onClose: () => vo
                 aria-label="Seek"
                 aria-valuetext={`${formatTime(scrub.value)} of ${formatTime(duration)}`}
               />
+              {/* Elapsed · speed pill · total: the pill sits where the audiobook
+                  player's does (between its ±30 s buttons), so speed lives in one
+                  place in both players. Music keeps its own speed. */}
               <div className="fullplayer__times cad-meta">
-                <span>{formatTime(scrub.value)}</span>
-                <span>{formatTime(duration)}</span>
+                <span className="fullplayer__time">{formatTime(scrub.value)}</span>
+                <SpeedControl rate={p.rate} onRate={p.setRate} testPrefix="full-player-" />
+                <span className="fullplayer__time fullplayer__time--end">
+                  {formatTime(duration)}
+                </span>
               </div>
             </>
           )}

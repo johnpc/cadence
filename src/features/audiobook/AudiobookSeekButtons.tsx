@@ -14,7 +14,8 @@ const SKIP = 30;
  * audiobook seek gesture (re-hear a sentence / skip ahead) — with the speed pill
  * between them: the same control as the read-along sheet, so speed looks and
  * works one way everywhere (it replaced a full-width slider row). Renders nothing
- * for music, where track prev/next is the right control. */
+ * for music, where track prev/next is the right control and the speed pill sits
+ * between the elapsed/total times instead. */
 export function AudiobookSeekButtons() {
   const { current, seek, rate, setRate } = usePlayer();
   const { position, duration } = usePlayerProgress();

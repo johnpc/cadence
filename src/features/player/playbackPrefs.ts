@@ -1,10 +1,20 @@
+import { MEDIA_KINDS, type MediaKind } from './mediaKind';
+
 /**
- * Per-device playback preferences — volume and speed — and the speed presets
- * the Settings + audiobook controls offer. Persisted in localStorage; read once
- * when the player engine is created, written on every change.
+ * Per-device playback preferences — volume and one speed per media kind — and
+ * the speed presets the Settings + player controls offer. Persisted in
+ * localStorage; read once when the player engine is created, written on every
+ * change.
  */
 const VOLUME_KEY = 'cadence.volume';
-const RATE_KEY = 'cadence.playbackRate';
+/** The pre-Nov-2026 single speed. Migrated once into the audiobook speed (that
+ * is what listeners had been changing) and removed. */
+const LEGACY_RATE_KEY = 'cadence.playbackRate';
+const rateKey = (kind: MediaKind) => `cadence.playbackRate.${kind}`;
+
+/** One speed per kind: music and audiobooks never share a setting. */
+export type Rates = Record<MediaKind, number>;
+export const DEFAULT_RATES: Rates = { music: 1, audiobook: 1 };
 
 /** Discrete presets for the Settings speed control. 1 is normal. */
 export const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2, 2.5, 3] as const;
@@ -55,10 +65,34 @@ export function loadVolume(): number {
 
 export const saveVolume = (volume: number): void => write(VOLUME_KEY, volume);
 
-/** The saved speed, snapped to a valid step; 1× when unset or junk. */
-export function loadRate(): number {
-  const raw = Number(read(RATE_KEY));
-  return raw ? clampRate(raw) : 1;
+function remove(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Best-effort, like write().
+  }
 }
 
-export const saveRate = (rate: number): void => write(RATE_KEY, rate);
+function readRate(key: string): number | null {
+  const raw = Number(read(key));
+  return raw ? clampRate(raw) : null;
+}
+
+/** The saved speeds, snapped to valid steps; 1× for any kind unset or junk. A
+ * legacy single speed (one key for everything) becomes the audiobook speed —
+ * music starts back at 1× — and the old key is dropped. */
+export function loadRates(): Rates {
+  const rates = { ...DEFAULT_RATES };
+  for (const kind of MEDIA_KINDS) rates[kind] = readRate(rateKey(kind)) ?? 1;
+  const legacy = readRate(LEGACY_RATE_KEY);
+  if (legacy !== null) {
+    if (read(rateKey('audiobook')) === null) rates.audiobook = legacy;
+    saveRates(rates);
+    remove(LEGACY_RATE_KEY);
+  }
+  return rates;
+}
+
+export function saveRates(rates: Rates): void {
+  for (const kind of MEDIA_KINDS) write(rateKey(kind), rates[kind]);
+}

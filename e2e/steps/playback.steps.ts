@@ -5,12 +5,23 @@ import { navigate, searchUntilResults } from './app-shell.steps';
 
 const { When, Then } = createBdd();
 
-When('I set the playback speed to {string} in settings', async ({ page }, rate: string) => {
-  await page.goto('/settings');
-  const opt = page.getByTestId(`speed-${rate}`);
-  await expect(opt).toBeVisible({ timeout: DATA_WAIT });
-  await opt.click();
-  await expect(opt).toHaveAttribute('aria-pressed', 'true');
+When(
+  'I set the {word} playback speed to {string} in settings',
+  async ({ page }, kind: string, rate: string) => {
+    // Settings has one preset row per media kind (music / audiobook): each
+    // keeps its own speed, so the step names which one it is changing.
+    await page.goto('/settings');
+    const opt = page.getByTestId(`speed-${kind}-${rate}`);
+    await expect(opt).toBeVisible({ timeout: DATA_WAIT });
+    await opt.click();
+    await expect(opt).toHaveAttribute('aria-pressed', 'true');
+  },
+);
+
+When('I close the full player', async ({ page }) => {
+  const player = page.getByTestId('full-player');
+  await player.getByRole('button', { name: 'Close player' }).click();
+  await expect(player).toBeHidden({ timeout: DATA_WAIT });
 });
 
 Then('the audio plays at {float}x speed', async ({ page }, rate: number) => {

@@ -655,9 +655,50 @@ describe('levels', () => {
     const { engine, audio, deps } = startedEngine();
     engine.setRate(1.6);
     expect(engine.state.get().rate).toBe(1.5);
-    expect(deps.persist.rate).toHaveBeenLastCalledWith(1.5);
+    expect(deps.persist.rates).toHaveBeenLastCalledWith({ music: 1.5, audiobook: 1 });
     engine.playQueue(ab(), 0);
     expect(audio.defaultPlaybackRate).toBe(1.5);
+  });
+
+  it('an audiobook speed never leaks into music, and each kind keeps its own', () => {
+    const { engine, audio, deps } = startedEngine();
+    const book = track('bk', { Type: 'AudioBook', Name: 'Circe' });
+    engine.playQueue([book], 0);
+    engine.setRate(2);
+    expect(audio.playbackRate).toBe(2);
+    expect(deps.persist.rates).toHaveBeenLastCalledWith({ music: 1, audiobook: 2 });
+
+    engine.playQueue(ab(), 0); // music: back to its own speed
+    expect(engine.state.get().rate).toBe(1);
+    expect(audio.playbackRate).toBe(1);
+    expect(audio.defaultPlaybackRate).toBe(1);
+
+    engine.setRate(1.25); // only music changes
+    expect(engine.state.get().rates).toEqual({ music: 1.25, audiobook: 2 });
+
+    engine.playQueue([book], 0); // the book comes back at 2×
+    expect(engine.state.get().rate).toBe(2);
+    expect(audio.playbackRate).toBe(2);
+  });
+
+  it('setRateFor changes a kind that is not playing without touching the element', () => {
+    const { engine, audio } = startedEngine({ queue: startQueue(ab()) });
+    engine.setRateFor('audiobook', 3);
+    expect(engine.state.get().rates.audiobook).toBe(3);
+    expect(engine.state.get().rate).toBe(1);
+    expect(audio.playbackRate).toBe(1);
+    engine.setRateFor('music', 0.75);
+    expect(engine.state.get().rate).toBe(0.75);
+    expect(audio.playbackRate).toBe(0.75);
+  });
+
+  it("starts with the restored track's kind picking the applied speed", () => {
+    const book = track('bk', { Type: 'AudioBook' });
+    const { engine } = startedEngine({
+      queue: startQueue([book]),
+      rates: { music: 1, audiobook: 1.75 },
+    });
+    expect(engine.state.get().rate).toBe(1.75);
   });
 });
 

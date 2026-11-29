@@ -1,28 +1,48 @@
 import { usePlayer } from '../player/usePlayer';
 import { PLAYBACK_RATES } from '../player/playbackPrefs';
+import { MEDIA_KINDS, type MediaKind } from '../player/mediaKind';
 import './sleepTimer.css';
 
-/** Settings "Playback speed" control — sets the audio playback rate (0.75×–2×),
- * handy for long mixes or spoken-word content. Persisted per device. */
+const KIND_LABEL: Record<MediaKind, string> = { music: 'Music', audiobook: 'Audiobooks' };
+
+/** Settings "Playback speed": one preset row per media kind. Music and
+ * audiobooks each remember their own speed — a 1.5× book never speeds up the
+ * next album — and the same presets are a tap away in each player. Persisted
+ * per device. */
 export function PlaybackSpeed() {
-  const { rate, setRate } = usePlayer();
+  const { rates, setRateFor } = usePlayer();
   return (
     <section className="sleep">
       <h2 className="sleep__title cad-kicker">Playback speed</h2>
-      <div className="sleep__options" role="group" aria-label="Playback speed">
-        {PLAYBACK_RATES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            className={rate === r ? 'sleep__option sleep__option--active' : 'sleep__option'}
-            aria-pressed={rate === r}
-            data-testid={`speed-${r}`}
-            onClick={() => setRate(r)}
+      {MEDIA_KINDS.map((kind) => (
+        <div key={kind} className="sleep__row">
+          <span className="sleep__row-label cad-meta" id={`speed-${kind}-label`}>
+            {KIND_LABEL[kind]}
+          </span>
+          <div
+            className="sleep__options"
+            role="group"
+            aria-labelledby={`speed-${kind}-label`}
+            data-testid={`speed-${kind}`}
           >
-            {r === 1 ? 'Normal' : `${r}×`}
-          </button>
-        ))}
-      </div>
+            {PLAYBACK_RATES.map((r) => {
+              const on = rates[kind] === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  className={on ? 'sleep__option sleep__option--active' : 'sleep__option'}
+                  aria-pressed={on}
+                  data-testid={`speed-${kind}-${r}`}
+                  onClick={() => setRateFor(kind, r)}
+                >
+                  {r === 1 ? 'Normal' : `${r}×`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </section>
   );
 }
