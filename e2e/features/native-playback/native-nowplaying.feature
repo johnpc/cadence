@@ -35,7 +35,7 @@ Feature: Native iOS Now Playing bridge
     Then the web MediaSession publishes the current track's metadata
 
   Scenario: The lock screen advances at the real playback speed
-    When I set the playback speed to "1.5" in settings
+    When I set the music playback speed to "1.5" in settings
     And I play a playlist
     Then native receives now-playing state for the current track
     And the pushed state reports a playback speed of 1.5

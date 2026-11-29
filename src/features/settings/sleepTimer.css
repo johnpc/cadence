@@ -8,6 +8,16 @@
   margin: 0;
 }
 
+.sleep__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-1);
+}
+
+.sleep__row-label {
+  margin: 0;
+}
+
 .sleep__options {
   display: flex;
   flex-wrap: wrap;

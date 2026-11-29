@@ -8,11 +8,46 @@ Feature: Playback
     Then the Now-Playing bar shows a track
     And the audio element is loaded with a Jellyfin stream
 
-  Scenario: Changing the playback speed applies to the audio
+  Scenario: Changing the music playback speed in Settings applies to the audio
     Given I am signed in
     When I tap a track from search
-    And I set the playback speed to "1.5" in settings
+    And I set the music playback speed to "1.5" in settings
     Then the audio plays at 1.5x speed
+
+  Scenario: Music has its own playback-speed control in the player
+    Given I am signed in
+    When I tap a track from search
+    And I open the full player
+    Then I see the playback-speed control
+    When I set the playback speed to 1.5x
+    Then the playback speed reads "1.5×"
+
+  Scenario: An audiobook speed never leaks into music
+    Given I am signed in
+    When I set the audiobook playback speed to "1.5" in settings
+    And I tap a track from search
+    And I open the full player
+    Then the playback speed reads "1×"
+
+  Scenario: Music and audiobooks each keep their own playback speed
+    Given I am signed in
+    When I tap a track from search
+    And I open the full player
+    And I set the playback speed to 1.5x
+    Then the playback speed reads "1.5×"
+    When I close the full player
+    And I open the Audiobooks tab
+    Then I see the audiobook library with books
+    When I open the first book's detail page
+    And I play the book from its detail page
+    And I open the full player
+    Then the playback speed reads "1×"
+    When I set the playback speed to 2x
+    Then the playback speed reads "2×"
+    When I close the full player
+    And I tap a track from search
+    And I open the full player
+    Then the playback speed reads "1.5×"
 
   Scenario: An armed sleep timer shows in the player and can be cancelled there
     Given I am signed in

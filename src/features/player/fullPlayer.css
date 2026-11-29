@@ -172,7 +172,20 @@ a.fullplayer__title:focus-visible {
 
 .fullplayer__times {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+}
+
+/* Equal-width time cells keep the speed pill dead centre whatever the digits
+   (and whatever the pill reads: "1×" or "0.75×") — no shuffle when it changes. */
+.fullplayer__time {
+  flex: 1 1 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fullplayer__time--end {
+  text-align: right;
 }
 
 .fullplayer__controls {

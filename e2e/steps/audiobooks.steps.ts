@@ -95,7 +95,8 @@ When('I play the book from its detail page', async ({ page }) => {
 });
 
 Then('I see the playback-speed control', async ({ page }) => {
-  // Books get the speed pill between the ±30 s buttons (music does not).
+  // Books get the speed pill between the ±30 s buttons; music gets the same pill
+  // between its elapsed/total times.
   const player = page.getByTestId('full-player');
   await expect(player.getByTestId('full-player-speed')).toBeVisible({ timeout: DATA_WAIT });
 });

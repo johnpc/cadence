@@ -9,7 +9,7 @@ import { castSeek, castToggle, castTrack, stopCast } from '../../cast/castContro
 import { storytellerResumeSeconds } from '../../readalong/storytellerResume';
 import { loadQueue, saveQueue } from '../queuePersistence';
 import { loadModes, saveModes } from '../playerModes';
-import { loadRate, loadVolume, saveRate, saveVolume } from '../playbackPrefs';
+import { loadRates, loadVolume, saveRates, saveVolume } from '../playbackPrefs';
 import { resolveTrackSrc } from '../startPlayback';
 import { getReachability } from '../../../lib/reachabilityStore';
 import { readForceOffline } from '../../settings/forceOfflineStore';
@@ -45,9 +45,9 @@ export function browserEngineDeps(notify: (message: string) => void): EngineDeps
       shuffle: modes.shuffle,
       repeat: modes.repeat,
       volume: loadVolume(),
-      rate: loadRate(),
+      rates: loadRates(),
     },
-    persist: { queue: saveQueue, modes: saveModes, volume: saveVolume, rate: saveRate },
+    persist: { queue: saveQueue, modes: saveModes, volume: saveVolume, rates: saveRates },
     resolveSrc: resolveTrackSrc,
     session: { userId: () => getSession()?.userId ?? '', subscribe: onSessionChange },
     cast: {

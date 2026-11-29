@@ -1,5 +1,6 @@
 import * as q from '../queue';
 import { prevAction } from '../prevAction';
+import { mediaKind } from '../mediaKind';
 import { clampRate, clampVolume } from '../playbackPrefs';
 import { isCasting, isPlayingState } from './transitions';
 import type { SleepMode } from '../types';
@@ -120,12 +121,17 @@ export function transportCommands(
       if (v !== 0) premute = v;
       c.setVolume(v === 0 ? premute || 1 : 0);
     },
-    setRate: (rate) => {
+    setRate: (rate) => c.setRateFor(mediaKind(q.currentTrack(get().queue)), rate),
+    setRateFor: (kind, rate) => {
       const r = clampRate(rate);
-      patch({ rate: r });
-      audio.defaultPlaybackRate = r;
-      audio.playbackRate = r;
-      deps.persist.rate(r);
+      const rates = { ...get().rates, [kind]: r };
+      const playingKind = mediaKind(q.currentTrack(get().queue));
+      patch(kind === playingKind ? { rates, rate: r } : { rates });
+      if (kind === playingKind) {
+        audio.defaultPlaybackRate = r;
+        audio.playbackRate = r;
+      }
+      deps.persist.rates(rates);
     },
   };
   return { ...c, dispose: () => c.armSleep(null) };

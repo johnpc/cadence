@@ -43,6 +43,8 @@ export function stubPlayer(overrides: Partial<PlayerContextValue> = {}): PlayerC
     setVolume: vi.fn(),
     rate: 1,
     setRate: vi.fn(),
+    rates: { music: 1, audiobook: 1 },
+    setRateFor: vi.fn(),
     ...overrides,
   };
 }

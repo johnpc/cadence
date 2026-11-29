@@ -7,6 +7,8 @@ import type { Store } from '../../../lib/store';
 import type { JellyfinItem } from '../../../lib/jellyfinTypes';
 import type { QueueState } from '../queue';
 import type { RepeatMode, SleepMode } from '../types';
+import type { Rates } from '../playbackPrefs';
+import type { MediaKind } from '../mediaKind';
 
 /**
  * The transport, as one explicit state (it used to be `isPlaying` + `waiting` +
@@ -42,7 +44,12 @@ export interface PlayerState {
   started: boolean;
   sleep: SleepMode;
   volume: number;
+  /** The speed the element is playing at right now: the current track's kind's
+   * entry in `rates`. What the UI, MediaSession and native now-playing read. */
   rate: number;
+  /** One remembered speed per media kind; the loaded track's kind picks which
+   * applies, so a 2× audiobook habit never speeds up the next album. */
+  rates: Rates;
 }
 
 /** Fast-ticking position/duration (seconds), in its own store so a tick never
@@ -91,7 +98,10 @@ export interface PlayerCommands {
   setVolume(volume: number): void;
   nudgeVolume(delta: number): void;
   toggleMute(): void;
+  /** Set the speed of what is playing now (its kind's speed) and apply it. */
   setRate(rate: number): void;
+  /** Set one kind's speed; applied immediately only if that kind is playing. */
+  setRateFor(kind: MediaKind, rate: number): void;
 }
 
 export interface PlayerEngine extends PlayerCommands {
@@ -138,13 +148,13 @@ export interface EngineDeps {
     shuffle: boolean;
     repeat: RepeatMode;
     volume: number;
-    rate: number;
+    rates: Rates;
   };
   persist: {
     queue(queue: QueueState): void;
     modes(modes: { shuffle: boolean; repeat: RepeatMode }): void;
     volume(volume: number): void;
-    rate(rate: number): void;
+    rates(rates: Rates): void;
   };
   /** The src for a track: a local download's blob URL, else the stream URL.
    * Synchronous for the common (streaming) case so play() stays inside the

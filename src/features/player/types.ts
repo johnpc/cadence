@@ -1,4 +1,6 @@
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
+import type { Rates } from './playbackPrefs';
+import type { MediaKind } from './mediaKind';
 
 /** Repeat mode: off, repeat the whole queue, or repeat the current track. */
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -55,7 +57,11 @@ export interface PlayerContextValue {
   /** Playback volume, 0–1. */
   volume: number;
   setVolume: (volume: number) => void;
-  /** Playback speed multiplier (1 = normal). */
+  /** The speed of what is playing now (1 = normal). */
   rate: number;
+  /** Set the speed of what is playing now — its kind's speed. */
   setRate: (rate: number) => void;
+  /** Each kind's remembered speed (music and audiobooks never share one). */
+  rates: Rates;
+  setRateFor: (kind: MediaKind, rate: number) => void;
 }
