@@ -1,5 +1,5 @@
 import { useStore } from '../../lib/store';
-import { isCastAvailable, castTrack, stopCast } from './castController';
+import { isCastAvailable, castTrack, stopCast } from './castActions';
 import { castStore } from './castStore';
 import { useToast } from '../toast/useToast';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';

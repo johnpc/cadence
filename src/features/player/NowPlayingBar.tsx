@@ -5,7 +5,7 @@ import { usePlayer } from './usePlayer';
 import { useCast } from '../cast/useCast';
 import { NowPlayingSeek } from './NowPlayingSeek';
 import { NowPlayingMeta } from './NowPlayingMeta';
-import { LazyFullPlayer } from './LazyFullPlayer';
+import { FullPlayer } from './FullPlayer';
 import { NowPlayingExtras } from './NowPlayingExtras';
 import { LikeButton } from '../library/LikeButton';
 import { useCastSync } from '../cast/useCastSync';
@@ -75,7 +75,7 @@ export function NowPlayingBar() {
         </button>
         <NowPlayingSeek seek={seek} />
       </div>
-      <LazyFullPlayer open={open} onClose={() => setOpen(false)} />
+      <FullPlayer open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

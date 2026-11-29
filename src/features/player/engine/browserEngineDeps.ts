@@ -5,7 +5,7 @@ import { getSession, onSessionChange } from '../../../lib/sessionStore';
 import { random } from '../../../lib/random';
 import { tap } from '../../../lib/haptics';
 import { isCastConnected, isCastPlaying, onCastStateChange } from '../../cast/castStore';
-import { castSeek, castToggle, castTrack, stopCast } from '../../cast/castController';
+import { castSeek, castToggle, castTrack, stopCast } from '../../cast/castActions';
 import { storytellerResumeSeconds } from '../../readalong/storytellerResume';
 import { loadQueue, saveQueue } from '../queuePersistence';
 import { loadModes, saveModes } from '../playerModes';

@@ -7,7 +7,7 @@ const { isCastAvailable, castTrack, stopCast } = vi.hoisted(() => ({
   castTrack: vi.fn().mockResolvedValue(undefined),
   stopCast: vi.fn(),
 }));
-vi.mock('./castController', () => ({ isCastAvailable, castTrack, stopCast }));
+vi.mock('./castActions', () => ({ isCastAvailable, castTrack, stopCast }));
 import { useCast } from './useCast';
 import { setCastState, CAST_OFF } from './castStore';
 import { ToastContext } from '../toast/ToastContext';

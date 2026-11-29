@@ -20,7 +20,8 @@ vi.mock('../../lib/jellyfinStream', () => ({
   imageUrl: () => 'https://jf.test/art.jpg',
 }));
 
-import { isCastAvailable, castTrack, castToggle, castSeek, stopCast } from './castController';
+import { castTrack, castToggle, castSeek, stopCast } from './castController';
+import { isCastAvailable } from './castActions';
 import { getCastState, setCastState, CAST_OFF } from './castStore';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 

@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import { Chromecast } from '@hauxir2/capacitor-chromecast';
 import { audioStreamUrl, imageUrl } from '../../lib/jellyfinStream';
 import { castReceiverAppId } from '../../lib/runtimeConfig';
@@ -19,6 +18,9 @@ interface MediaUpdate {
  * lives on the receiver; the app proxies transport to it. Session state is kept
  * in castStore so the UI reacts. MVP is native-only (the Cast device picker is a
  * native dialog); the web SDK path is left for a later phase.
+ *
+ * Loaded on demand through castActions.ts: casting needs a TV on the network, so
+ * this never has to be in the entry chunk or work offline.
  */
 let initialized = false;
 /** Set while WE are ending the session, so its SESSION_ENDED isn't reported as a
@@ -41,12 +43,6 @@ function sessionEnded(): void {
   lostTimer = setTimeout(() => {
     if (getCastState().status === 'lost') setCastState(CAST_OFF);
   }, LOST_NOTICE_MS);
-}
-
-/** Cast is offered only where it's reliable for the MVP: the native app, whose
- * requestSession() shows the OS Cast picker. */
-export function isCastAvailable(): boolean {
-  return Capacitor.isNativePlatform();
 }
 
 async function ensureInitialized(): Promise<void> {

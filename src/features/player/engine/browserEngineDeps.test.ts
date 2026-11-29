@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-vi.mock('../../cast/castController', () => ({
+vi.mock('../../cast/castActions', () => ({
   castSeek: vi.fn(),
   castToggle: vi.fn(),
   castTrack: vi.fn(),
