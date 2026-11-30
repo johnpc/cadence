@@ -312,7 +312,12 @@ Then('the Now-Playing bar no longer offers to retry', async ({ page }) => {
 });
 
 When('I press play in the Now-Playing bar', async ({ page }) => {
-  await page.getByTestId('now-playing-toggle').click();
+  // The bar carries its own play button on a phone; on a desktop window that
+  // one is hidden and the bar's transport row (PlayerControls) carries it.
+  const desktop = page.getByTestId('npbar-toggle');
+  const phone = page.getByTestId('now-playing-toggle');
+  const play = (await desktop.isVisible()) ? desktop : phone;
+  await play.click();
 });
 
 Then('the full player offers to retry', async ({ page }) => {

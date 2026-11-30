@@ -4,6 +4,7 @@
 }
 
 .playback-failed--player {
+  display: block;
   align-self: center;
   padding: var(--cad-space-1) var(--cad-space-3);
 }
