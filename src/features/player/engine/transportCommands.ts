@@ -64,6 +64,10 @@ export function transportCommands(
         offline.recover();
         return;
       }
+      // A spent element answers play() with silence, so the engine may turn
+      // this tap into a fresh load; either way it starts the watchdog that
+      // catches "I pressed play and nothing happened".
+      if (core.playRequested()) return;
       void audio.play().catch((e: unknown) => {
         log('play-rejected', 'explicit play() rejected', {
           reason: e instanceof Error ? e.name : 'unknown',
@@ -80,7 +84,9 @@ export function transportCommands(
     // so play() unconditionally — never guard on `audio.paused`.
     resume: () => {
       const s = get();
-      if (s.queue.tracks.length && !isCasting(s.status)) void audio.play().catch(ignore);
+      if (!s.queue.tracks.length || isCasting(s.status)) return;
+      if (core.playRequested()) return;
+      void audio.play().catch(ignore);
     },
     // Smart previous: restart when a few seconds in, else the prior track. While
     // casting the local element sits at 0, so it always goes back (like the TV).

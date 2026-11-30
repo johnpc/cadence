@@ -286,3 +286,40 @@ Then("the full player's play button is fully in view", async ({ page }) => {
   // card used to cut it off). ratio 1 = no part of the button is clipped.
   await expect(page.getByTestId('full-player-toggle')).toBeInViewport({ ratio: 1 });
 });
+
+// What iOS does to a paused track it has been holding for a long time: the
+// stream it was decoding is gone, so the element ends up pointed at something
+// it cannot play and fires a REAL error (no faked event). Recovery can then
+// only come from a fresh load — which is the point of the scenario.
+When("the paused track's stream dies", async ({ page }) => {
+  await page.evaluate(() => {
+    const audio = document.querySelector('audio');
+    if (!audio) throw new Error('no audio element');
+    audio.src = 'data:audio/mpeg;base64,AAAAAAAA';
+    audio.load();
+  });
+  await page.waitForFunction(() => !!document.querySelector('audio')?.error, undefined, {
+    timeout: DATA_WAIT,
+  });
+});
+
+Then('the Now-Playing bar offers to retry', async ({ page }) => {
+  await expect(page.getByTestId('mini-failed-hint')).toBeVisible({ timeout: DATA_WAIT });
+});
+
+Then('the Now-Playing bar no longer offers to retry', async ({ page }) => {
+  await expect(page.getByTestId('mini-failed-hint')).toHaveCount(0, { timeout: DATA_WAIT });
+});
+
+When('I press play in the Now-Playing bar', async ({ page }) => {
+  // The bar carries its own play button on a phone; on a desktop window that
+  // one is hidden and the bar's transport row (PlayerControls) carries it.
+  const desktop = page.getByTestId('npbar-toggle');
+  const phone = page.getByTestId('now-playing-toggle');
+  const play = (await desktop.isVisible()) ? desktop : phone;
+  await play.click();
+});
+
+Then('the full player offers to retry', async ({ page }) => {
+  await expect(page.getByTestId('player-failed-hint')).toBeVisible({ timeout: DATA_WAIT });
+});

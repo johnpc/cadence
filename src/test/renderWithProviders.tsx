@@ -16,6 +16,7 @@ export function stubPlayer(overrides: Partial<PlayerContextValue> = {}): PlayerC
     current: null,
     isPlaying: false,
     waiting: false,
+    playbackFailed: false,
     shuffle: false,
     repeat: 'off',
     canNext: false,

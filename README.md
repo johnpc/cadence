@@ -283,3 +283,23 @@ Each line is a fully-enriched record: `deviceId, sessionId, appVersion, platform
 receivedAt, ts, category, message, fields`. Deploy/update the backend with
 `cd ~/repo/cadence-logs && npm run deploy`; rotate/read the ingest key from
 API Gateway (`aws apigateway get-api-key --api-key <id> --include-value`).
+
+### From a device report to a fix (worked example)
+
+An upload is only useful if it reaches a **test**. The 2026-11-30 "pressed play on a
+book, nothing happened" report is the model:
+
+1. **Read the timeline, not single lines.** Sort a day's batches by `ts` and print
+   `category`/`message`/`fields` together — the bug was visible only as a sequence:
+   `pause` (85 min earlier) → `error code 3` → `play-rejected ×7` → nothing.
+2. **Name the state the sequence implies.** Here: the element was spent, yet
+   `play()` was still being called on it. That became
+   [`PlaybackHealth`](src/features/player/engine/types.ts) — an explicit state, not
+   a comment.
+3. **Reproduce it in the engine's own test** on `FakeAudio` (`playability: 'dead'`
+   models an element whose `play()` never answers and fires nothing) — a unit test
+   that fails before the fix, in plain Node, with no device.
+4. **Then** fix it, and add the Gherkin that proves recovery in a real browser.
+
+Keep device ids out of commits, PRs and issues: quote the timeline, not the
+reporter.

@@ -29,6 +29,20 @@ import type { MediaKind } from '../mediaKind';
 export type TransportStatus =
   'idle' | 'paused' | 'playing' | 'buffering' | 'casting' | 'casting-paused';
 
+/**
+ * Whether the element is believed able to produce audio.
+ *
+ * - `ok`     nothing has failed since audio last played.
+ * - `failed` the last attempt produced no audio and the element is spent: iOS
+ *            drops a paused stream after a long background, and that element
+ *            then answers `play()` with a promise that never settles — no
+ *            `play`, no `error`, no `timeupdate`. The only cure is a fresh
+ *            load, so the next play discards the element instead of calling
+ *            `play()` on a corpse (which is why "press play, nothing happens,
+ *            kill the app and it works" was possible).
+ */
+export type PlaybackHealth = 'ok' | 'failed';
+
 export interface PlayerState {
   queue: QueueState;
   shuffle: boolean;
@@ -42,6 +56,8 @@ export interface PlayerState {
    * load error is the launch race (a restored track's URL built before the
    * session landed) and is recovered silently. */
   started: boolean;
+  /** See {@link PlaybackHealth}. Only real audio clears it. */
+  health: PlaybackHealth;
   sleep: SleepMode;
   volume: number;
   /** The speed the element is playing at right now: the current track's kind's

@@ -12,6 +12,7 @@ import { SpeedControl } from '../audiobook/SpeedControl';
 import { FullPlayerFooter } from './FullPlayerFooter';
 import { CastingBanner } from '../cast/CastingBanner';
 import { SleepIndicator } from './SleepIndicator';
+import { PlaybackFailedHint } from './PlaybackFailedHint';
 import { NextUpHint } from './NextUpHint';
 import { PlayerControls } from './PlayerControls';
 import { VolumeSlider } from './VolumeSlider';
@@ -90,6 +91,7 @@ export function FullPlayer({ open, onClose }: { open: boolean; onClose: () => vo
             </>
           )}
         </div>
+        <PlaybackFailedHint variant="player" />
         <PlayerControls />
         <VolumeSlider volume={p.volume} setVolume={p.setVolume} />
         <FullPlayerFooter

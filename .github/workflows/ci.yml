@@ -253,7 +253,19 @@ jobs:
         timeout-minutes: 5
         # Google Chrome (not Chromium): it ships the AAC decoder that m4b
         # audiobooks need, so playback scenarios exercise real audio in CI.
-        run: npx playwright install chrome
+        #
+        # Only when it is actually missing. `playwright install chrome` always
+        # re-downloads the 145 MB DMG, once per area job on a shared self-hosted
+        # runner that already has Chrome — and a truncated download
+        # (`curl: (92) … not closed cleanly`) failed a whole area before a single
+        # scenario ran. A missing install still fails the job loudly.
+        run: |
+          app="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          if [ -x "$app" ]; then
+            echo "Google Chrome already installed: $("$app" --version)"
+          else
+            npx playwright install chrome
+          fi
 
       # Start the hermetic Jellyfin: container up, fixture library rendered with
       # the bundled jellyfin-ffmpeg, setup wizard completed, Music + Books
@@ -342,7 +354,14 @@ jobs:
       - name: Install Google Chrome for Playwright
         if: steps.creds.outputs.run == 'true'
         timeout-minutes: 5
-        run: npx playwright install chrome
+        # Reuse an installed Chrome — see the acceptance job's note.
+        run: |
+          app="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          if [ -x "$app" ]; then
+            echo "Google Chrome already installed: $("$app" --version)"
+          else
+            npx playwright install chrome
+          fi
 
       # Warm the demo's auth path first; a 401 here is a real failure (wrong
       # demo credentials) and is reported as such, not as a Playwright timeout.

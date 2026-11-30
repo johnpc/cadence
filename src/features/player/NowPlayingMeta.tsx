@@ -3,21 +3,25 @@ import { tv } from 'ionicons/icons';
 import { TrackArt } from './TrackArt';
 import { artistLine } from './playerFormat';
 import { useSwipeUp } from './useSwipeUp';
+import { PlaybackFailedHint } from './PlaybackFailedHint';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
 /** The mini-player's tappable art + title + subtitle. The subtitle shows the
- * artist, or a "casting to <device>" pill when a cast session is active. Tap —
- * or swipe up — to open the full player. */
+ * artist, a "casting to <device>" pill when a cast session is active, or — when
+ * playback has failed — the retry hint, so the bar itself says why it's silent.
+ * Tap — or swipe up — to open the full player. */
 export function NowPlayingMeta({
   track,
   casting,
   deviceName,
   onOpen,
+  failed = false,
 }: {
   track: JellyfinItem;
   casting: boolean;
   deviceName: string;
   onOpen: () => void;
+  failed?: boolean;
 }) {
   const swipeUp = useSwipeUp(onOpen);
   return (
@@ -28,7 +32,9 @@ export function NowPlayingMeta({
           {track.Name}
         </span>
         <span className="npbar__artist">
-          {casting ? (
+          {failed ? (
+            <PlaybackFailedHint variant="mini" />
+          ) : casting ? (
             <span className="npbar__casting" data-testid="now-playing-cast">
               <IonIcon icon={tv} aria-hidden="true" /> {deviceName || 'TV'}
             </span>
