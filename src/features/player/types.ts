@@ -16,6 +16,9 @@ export interface PlayerContextValue {
   isPlaying: boolean;
   /** True while playback is stalled buffering (drives the loading spinner). */
   waiting: boolean;
+  /** The last attempt to play produced no audio and nothing is in flight: the
+   * player shows a retry hint, and the next play is a fresh load. */
+  playbackFailed: boolean;
   shuffle: boolean;
   repeat: RepeatMode;
   canNext: boolean;

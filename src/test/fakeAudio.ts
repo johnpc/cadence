@@ -22,10 +22,22 @@ export class FakeAudio implements AudioLike {
   parentNode: unknown = null;
   /** play() rejects with this (once) when set — e.g. a NotAllowedError. */
   rejectNextPlay: Error | null = null;
+  /**
+   * How play() behaves.
+   *
+   * - `live`        normal: play() resolves and fires `play`.
+   * - `dead`        the element iOS killed — play() returns a promise that never
+   *                 settles and NO event ever fires (not `play`, not `error`,
+   *                 not `timeupdate`). A fresh `load()` revives it, which is
+   *                 exactly why reloading is the only cure.
+   * - `always-dead` every load dies too (a stream nothing here can decode).
+   */
+  playability: 'live' | 'dead' | 'always-dead' = 'live';
   loads = 0;
   private handlers = new Map<string, Set<() => void>>();
 
   play(): Promise<void> {
+    if (this.playability !== 'live') return new Promise<void>(() => {});
     if (this.rejectNextPlay) {
       const err = this.rejectNextPlay;
       this.rejectNextPlay = null;
@@ -43,6 +55,9 @@ export class FakeAudio implements AudioLike {
   load(): void {
     this.loads++;
     this.readyState = 0;
+    // A real element starts a new load with no error and a live decoder.
+    this.error = null;
+    if (this.playability === 'dead') this.playability = 'live';
   }
   removeAttribute(name: string): void {
     if (name === 'src') this.src = '';

@@ -14,7 +14,8 @@ import './nowPlayingBar.css';
 
 /** Persistent mini-player above the tab bar. Tap to open the full player. */
 export function NowPlayingBar() {
-  const { current, isPlaying, waiting, canNext, next, toggle, seek, stop } = usePlayer();
+  const { current, isPlaying, waiting, playbackFailed, canNext, next, toggle, seek, stop } =
+    usePlayer();
   const { connected: casting, deviceName } = useCast();
   const [open, setOpen] = useState(false);
   // While casting to a custom receiver, mirror now-playing + queue + lyrics to
@@ -39,6 +40,7 @@ export function NowPlayingBar() {
           casting={casting}
           deviceName={deviceName}
           onOpen={() => setOpen(true)}
+          failed={playbackFailed}
         />
         <LikeButton track={current} size={22} />
         <NowPlayingExtras />

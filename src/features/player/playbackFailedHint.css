@@ -1,0 +1,17 @@
+.playback-failed {
+  color: var(--cad-accent-text);
+  margin: 0;
+}
+
+.playback-failed--player {
+  align-self: center;
+  padding: var(--cad-space-1) var(--cad-space-3);
+}
+
+/* In the mini-player it replaces the artist line, so it must not grow the bar. */
+.playback-failed--mini {
+  font-size: var(--cad-text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

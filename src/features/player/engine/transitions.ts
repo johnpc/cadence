@@ -70,8 +70,14 @@ export function endedAction(s: Pick<PlayerState, 'sleep' | 'repeat' | 'queue'>):
   return 'advance';
 }
 
-/** What a load error (or a stall that outlived the watchdog) does. */
-export type ErrorAction = 'silent' | 'retry' | 'skip' | 'give-up';
+/**
+ * What a load error (or a stall that outlived the watchdog) does.
+ *
+ * `retry` reloads the same src; `hard-retry` additionally throws the element
+ * away first (`removeAttribute('src')` + `load()`), which is the only thing
+ * that revives an element iOS has killed.
+ */
+export type ErrorAction = 'silent' | 'retry' | 'hard-retry' | 'skip' | 'give-up';
 
 export function errorAction(input: {
   /** Has playback really started this session? */
@@ -88,6 +94,12 @@ export function errorAction(input: {
   if (!input.started) return 'silent';
   // Reload the same track first: the usual cause is transient, and the user
   // keeps their place (the position rides a pending seek across the reload).
-  if (input.attempts < (input.maxRetries ?? 1)) return 'retry';
+  const retries = input.maxRetries ?? 1;
+  if (input.attempts < retries) return 'retry';
+  // Nothing to skip to (a single-track queue — e.g. an audiobook): before
+  // admitting defeat, suspect the ELEMENT rather than the stream and load the
+  // track from scratch once. Skipping, where possible, is still the better
+  // answer than making the listener wait through another load.
+  if (!input.canSkip && input.attempts < retries + 1) return 'hard-retry';
   return input.canSkip ? 'skip' : 'give-up';
 }

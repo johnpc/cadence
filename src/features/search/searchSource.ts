@@ -11,7 +11,6 @@ import { request } from '../../lib/jellyfinFetch';
 import { getSession } from '../../lib/sessionStore';
 import { marlinConfigured } from '../../lib/marlinStore';
 import { marlinProxyEnabled } from '../../lib/runtimeConfig';
-import { marlinSearchSource } from './marlinSource';
 import type { ItemsResponse, JellyfinItem } from '../../lib/jellyfinTypes';
 import type { SearchSource } from './searchTypes';
 
@@ -86,6 +85,11 @@ export const searchSource: SearchSource = async (query, limit) => {
   // configured a direct URL in Settings.
   if (marlinProxyEnabled() || marlinConfigured()) {
     try {
+      // Loaded on first use: most servers have no indexer, so its adapter stays
+      // out of the app entry chunk (50 kB budget — see .size-limit.json). A
+      // chunk that can't be fetched lands in the same fallback as a dead
+      // indexer, so search still answers.
+      const { marlinSearchSource } = await import('./marlinSource');
       return await marlinSearchSource(query, limit);
     } catch {
       return jellyfinSearchSource(query, limit);

@@ -84,11 +84,17 @@ describe('errorAction', () => {
   it('is silent before playback ever started (the launch race)', () => {
     expect(errorAction({ started: false, attempts: 0, canSkip: true })).toBe('silent');
   });
-  it('retries once, then skips — or gives up with nowhere to go', () => {
+  it('retries once, then skips when it can', () => {
     expect(errorAction({ started: true, attempts: 0, canSkip: true })).toBe('retry');
     expect(errorAction({ started: true, attempts: 1, canSkip: true })).toBe('skip');
-    expect(errorAction({ started: true, attempts: 1, canSkip: false })).toBe('give-up');
     expect(errorAction({ started: true, attempts: 1, canSkip: true, maxRetries: 2 })).toBe('retry');
+  });
+
+  it('with nowhere to skip, throws the element away once before giving up', () => {
+    // A single-track queue (an audiobook): the element itself may be what died,
+    // and a fresh load is the only thing that revives it.
+    expect(errorAction({ started: true, attempts: 1, canSkip: false })).toBe('hard-retry');
+    expect(errorAction({ started: true, attempts: 2, canSkip: false })).toBe('give-up');
   });
 });
 

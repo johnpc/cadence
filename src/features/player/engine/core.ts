@@ -15,6 +15,17 @@ export interface EngineCore {
   transition(status: TransportStatus, change?: Partial<PlayerState>): void;
   /** Replace the queue, persist it, and point the element at its current track. */
   setQueue(queue: QueueState): void;
+  /**
+   * Load the current track again from scratch: discard the element's stream
+   * (`removeAttribute('src')` + `load()`), remember the listener's place, and
+   * set the src anew. The cure for an element that has stopped answering —
+   * see {@link PlaybackHealth}.
+   */
+  hardReload(autoplay: boolean): void;
+  /** An explicit play was requested: arm the "nothing happened" watchdog, and
+   * when the element is already known dead, reload instead of calling play()
+   * on it. Returns true when it took over the play. */
+  playRequested(): boolean;
   setModes(change: Pick<Partial<PlayerState>, 'shuffle' | 'repeat'>): void;
 }
 

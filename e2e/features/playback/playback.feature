@@ -97,6 +97,26 @@ Feature: Playback
     And I tap next
     Then the next track plays from the beginning
 
+  Scenario: Pressing play after a playback failure starts the track again
+    Given I am signed in
+    When I tap a track from search
+    And the track is actually playing
+    And I press the spacebar
+    And the paused track's stream dies
+    Then the Now-Playing bar offers to retry
+    When I press play in the Now-Playing bar
+    Then the track is actually playing
+    And the Now-Playing bar no longer offers to retry
+
+  Scenario: A failed track shows a retry hint in the player
+    Given I am signed in
+    When I tap a track from search
+    And the track is actually playing
+    And I press the spacebar
+    And the paused track's stream dies
+    And I open the full player
+    Then the full player offers to retry
+
   Scenario: Playback auto-resumes after an OS audio interruption ends
     Given I am signed in
     When I tap a track from search

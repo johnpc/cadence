@@ -284,15 +284,22 @@ describe('recovery', () => {
     expect(takePendingSeek('a')).toBeNull();
   });
 
-  it('at the last track it gives up without a dead-end "skipping"', async () => {
+  it('with nowhere to skip it reloads from scratch, then gives up', async () => {
     const { engine, audio, deps, status } = startedEngine();
     engine.playQueue([track('a')], 0);
+    audio.tick(95);
     audio.fire('error');
-    await flush();
+    await flush(); // retry: same src
+    const loads = audio.loads;
+    audio.fire('error');
+    await flush(); // hard-retry: the element is discarded first
+    expect(audio.loads).toBeGreaterThan(loads);
+    expect(deps.notify).toHaveBeenLastCalledWith('Trouble playing that — retrying…');
     audio.fire('error');
     await flush();
     expect(deps.notify).toHaveBeenLastCalledWith("Couldn't play that track.");
     expect(status()).toBe('paused');
+    expect(engine.state.get().health).toBe('failed');
   });
 
   it('stays silent for a restored track that errors before playback ever started', async () => {
@@ -871,5 +878,148 @@ describe('lifecycle', () => {
     engine.setVolume(1);
     engine.pause();
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('an element that died while the app was backgrounded', () => {
+  const book = () => [track('a', { Type: 'AudioBook' })];
+
+  /** The device's own sequence (2026-11-30): a paused audiobook, 85 minutes in
+   * the background, then the element errors as the app comes back. */
+  function diedWhilePaused() {
+    const h = startedEngine();
+    h.engine.playQueue(book(), 0);
+    h.audio.loadMetadata(37086);
+    h.audio.tick(9647.5);
+    h.engine.toggle(); // the user pauses and walks away
+    h.deps.notify.mockClear();
+    h.audio.error = { code: 3 }; // MEDIA_ERR_DECODE on foreground
+    h.audio.playability = 'dead'; // …and play() will never answer again
+    h.audio.fire('error');
+    return h;
+  }
+
+  it('says nothing the listener cannot see, and never starts sound they did not ask for', async () => {
+    const { engine, audio, deps } = diedWhilePaused();
+    await flush();
+    expect(deps.notify).not.toHaveBeenCalled();
+    expect(audio.paused).toBe(true);
+    expect(engine.state.get()).toMatchObject({ health: 'failed', status: 'paused' });
+  });
+
+  it('turns the next play into a fresh load that resumes where the listener was', async () => {
+    const { engine, audio } = diedWhilePaused();
+    await flush();
+    const loads = audio.loads;
+
+    engine.toggle(); // "press play"
+    await flush();
+
+    expect(audio.loads).toBeGreaterThan(loads); // the corpse was discarded
+    expect(audio.src).toContain('/Audio/a/');
+    expect(audio.paused).toBe(false);
+    expect(engine.state.get()).toMatchObject({ health: 'ok', status: 'playing' });
+    audio.loadMetadata(37086);
+    expect(audio.currentTime).toBe(9647.5); // not back at 0:00
+  });
+
+  it('without the fix, play() on the dead element produced nothing at all', async () => {
+    // The old behaviour, reproduced on the same fake: six taps, no load, silence.
+    const { audio } = diedWhilePaused();
+    await flush();
+    const loads = audio.loads;
+    // play() on the corpse: six promises that never settle, and no events.
+    for (let tap = 0; tap < 6; tap++) void audio.play().catch(() => undefined);
+    await flush();
+    expect(audio.loads).toBe(loads);
+    expect(audio.paused).toBe(true);
+  });
+});
+
+describe('play watchdog', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  /** A live element that stops answering only once playback has started. */
+  function playingThenDead() {
+    const h = startedEngine();
+    h.engine.playQueue(ab(), 0);
+    h.audio.tick(30);
+    h.engine.toggle(); // pause
+    h.audio.playability = 'dead'; // the stream is gone, but nothing says so
+    return h;
+  }
+
+  it('reloads once when a play produces no audio at all', async () => {
+    const { engine, audio, deps } = playingThenDead();
+    const loads = audio.loads;
+    engine.toggle(); // play: the dead element answers with silence
+    expect(audio.loads).toBe(loads); // nothing is known yet — we wait
+    vi.advanceTimersByTime(8_000);
+    await flush();
+    expect(deps.log).toHaveBeenCalledWith(
+      'play-watchdog',
+      'play produced no audio',
+      expect.anything(),
+    );
+    expect(audio.loads).toBeGreaterThan(loads);
+    expect(audio.src).toContain('/Audio/a/');
+  });
+
+  it('gives up visibly instead of reloading forever', async () => {
+    const { engine, audio } = playingThenDead();
+    audio.playability = 'always-dead'; // even a fresh load will not play
+    engine.toggle();
+    vi.advanceTimersByTime(8_000);
+    await flush();
+    const loads = audio.loads;
+    vi.advanceTimersByTime(8_000);
+    await flush();
+    expect(audio.loads).toBe(loads); // one automatic attempt, not a loop
+    expect(engine.state.get()).toMatchObject({ health: 'failed', status: 'paused' });
+  });
+
+  it('a listener who pauses before the stream answers is left alone', async () => {
+    const { engine, audio } = playingThenDead();
+    const loads = audio.loads;
+    engine.toggle(); // play
+    engine.pause(); // …then change their mind (lock screen, spacebar)
+    vi.advanceTimersByTime(8_000);
+    await flush();
+    expect(audio.loads).toBe(loads);
+  });
+
+  it('a second tap on a silent player reloads rather than stacking play() calls', async () => {
+    const { engine, audio } = playingThenDead();
+    const loads = audio.loads;
+    engine.toggle(); // play — the dead element says nothing
+    vi.advanceTimersByTime(8_000);
+    await flush();
+    expect(audio.loads).toBe(loads + 1);
+  });
+
+  it('never fires while a TV owns playback', async () => {
+    const { engine, audio, cast } = playingThenDead();
+    engine.toggle();
+    cast.set({ connected: true, playing: true });
+    const loads = audio.loads;
+    vi.advanceTimersByTime(8_000);
+    await flush();
+    expect(audio.loads).toBe(loads);
+  });
+
+  it('a normal play disarms it — audio really started', async () => {
+    const { engine, deps } = startedEngine();
+    engine.playQueue(ab(), 0);
+    engine.toggle(); // pause
+    engine.toggle(); // play: the element answers at once
+    vi.advanceTimersByTime(20_000);
+    await flush();
+    expect(deps.log).not.toHaveBeenCalledWith(
+      'play-watchdog',
+      'play produced no audio',
+      expect.anything(),
+    );
   });
 });

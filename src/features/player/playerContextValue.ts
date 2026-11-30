@@ -14,6 +14,9 @@ export function playerContextValue(s: PlayerState, engine: PlayerEngine): Player
     current,
     isPlaying: isPlayingState(s),
     waiting: s.status === 'buffering',
+    // Only while nothing is in flight: during a retry the spinner speaks, and
+    // a hint that outlived its failure would be a lie.
+    playbackFailed: s.health === 'failed' && s.status === 'paused',
     shuffle: s.shuffle,
     repeat: s.repeat,
     canNext: canAdvance(s.queue, s.repeat),
