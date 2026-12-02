@@ -7,6 +7,7 @@ import { AuthProvider } from './features/auth/AuthProvider';
 import { PlayerProvider } from './features/player/PlayerProvider';
 import { ToastProvider } from './features/toast/ToastProvider';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LazyAppStoreBanner } from './features/shell/LazyAppStoreBanner';
 import { AppRoutes } from './AppRoutes';
 
 /* Core CSS required for Ionic components to work properly */
@@ -47,24 +48,30 @@ setupIonicReact({
   animated: !(typeof window !== 'undefined' && window.__CADENCE_E2E__ === true),
 });
 
+/* The App Store banner is a sibling of <IonApp>, not a child: ion-app is a
+ * containment root, so a fixed banner inside it would move with the shell it
+ * pushes down (see appStoreBanner.css). Web only; the native shell renders null. */
 const App: React.FC = () => (
-  <IonApp>
-    <ErrorBoundary>
-      <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <ToastProvider>
-              <PlayerProvider>
-                <IonReactRouter>
-                  <AppRoutes />
-                </IonReactRouter>
-              </PlayerProvider>
-            </ToastProvider>
-          </AuthProvider>
-        </QueryClientProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
-  </IonApp>
+  <>
+    <LazyAppStoreBanner />
+    <IonApp>
+      <ErrorBoundary>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <ToastProvider>
+                <PlayerProvider>
+                  <IonReactRouter>
+                    <AppRoutes />
+                  </IonReactRouter>
+                </PlayerProvider>
+              </ToastProvider>
+            </AuthProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </ErrorBoundary>
+    </IonApp>
+  </>
 );
 
 export default App;
