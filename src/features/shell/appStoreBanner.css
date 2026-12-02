@@ -1,0 +1,90 @@
+/* The App Store banner is a fixed strip at the very top of the viewport: the
+   status-bar inset, then one bar-height row. It is a SIBLING of ion-app, and
+   while it shows (body.app-has-store-banner) the whole Ionic shell is pushed
+   down by exactly that height — nothing is ever covered, not a tab root's large
+   title, not the sign-in screen, not the offline banner. The shell then starts
+   below the inset, so its own safe-top tokens collapse to zero (the banner has
+   already cleared the notch / Dynamic Island). */
+.store-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  height: calc(env(safe-area-inset-top, 0px) + var(--cad-bar-height));
+  padding: env(safe-area-inset-top, 0px) 0 0 var(--cad-space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-2);
+  background: var(--cad-accent);
+  color: var(--cad-on-accent);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-sm);
+  font-weight: 600;
+}
+
+.store-banner__link {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cad-space-2);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.store-banner__link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-banner__link:hover span {
+  text-decoration: underline;
+}
+
+.store-banner ion-icon {
+  flex: 0 0 auto;
+  font-size: var(--cad-text-xl);
+}
+
+/* The X is a full bar-height square — an easy thumb target on a phone. */
+.store-banner__dismiss {
+  flex: 0 0 auto;
+  width: var(--cad-bar-height);
+  height: var(--cad-bar-height);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.store-banner__dismiss ion-icon {
+  font-size: var(--cad-icon-md);
+}
+
+/* Push the shell down beneath the banner. ion-app is absolute top/bottom 0, so
+   moving its top shrinks it. Inside, the safe-top tokens become zero — Ionic's
+   and ours — because the banner already sits under the status bar. */
+body.app-has-store-banner ion-app {
+  top: calc(env(safe-area-inset-top, 0px) + var(--cad-bar-height));
+  --cad-safe-top: 0px;
+  --ion-safe-area-top: 0px;
+}
+
+body.app-has-store-banner ion-header ion-toolbar:first-of-type {
+  padding-top: 0;
+}
+
+/* The offline banner is fixed inside ion-app (so it already moved down with the
+   shell); it must not re-add the status-bar inset the App Store banner absorbed. */
+body.app-has-store-banner .offline-banner {
+  padding-top: 6px;
+}
