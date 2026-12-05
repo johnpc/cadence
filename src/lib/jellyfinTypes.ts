@@ -74,6 +74,9 @@ export interface JellyfinItem {
     IsFavorite?: boolean;
     PlaybackPositionTicks?: number;
     Played?: boolean;
+    /** The user's thumbs-up on the item. Cadence uses it on an audiobook's
+     * first part as the "Want to read" shortlist flag (per user, synced). */
+    Likes?: boolean | null;
     /** When the user last played the item (ISO string) — used for the audiobook
      * "Recently played" sort. */
     LastPlayedDate?: string;

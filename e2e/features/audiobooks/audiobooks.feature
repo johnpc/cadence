@@ -83,3 +83,50 @@ Feature: Audiobooks library
     When I open the readable link to the book "Harbor Winds" while signed out
     And I sign in with the test user's credentials
     Then I see the book "Harbor Winds"
+
+  Scenario: The A–Z index jumps the list to a letter
+    Given I am signed in
+    When I open the Audiobooks tab
+    Then I see the audiobook library with books
+    When I jump to the letter "T" in the audiobook index
+    Then the list is scrolled to the first book starting with "T"
+
+  Scenario: Marking a book finished hides it behind Hide finished, and can be undone
+    Given I am signed in
+    And the book "The Lighthouse Letters" is not marked finished
+    When I open the Audiobooks tab
+    Then I see the audiobook library with books
+    When I open the book "The Lighthouse Letters"
+    And I mark the book as finished
+    Then the book's page says it is finished
+    And the server has every part of "The Lighthouse Letters" marked played
+    When I open the Audiobooks tab
+    Then the row for "The Lighthouse Letters" says "Finished"
+    When I filter the books to "Hide finished"
+    Then "The Lighthouse Letters" is not listed
+    When I turn off the "Hide finished" filter
+    Then "The Lighthouse Letters" is listed again
+    When I open the book "The Lighthouse Letters"
+    And I mark the book as unfinished
+    Then the book's page no longer says it is finished
+    And the server has no part of "The Lighthouse Letters" marked played
+
+  Scenario: Want to read shortlists books, and its view shows only them
+    Given I am signed in
+    And the book "Kestrel Hour" is not on the Want to read list
+    When I open the Audiobooks tab
+    Then I see the audiobook library with books
+    When I shortlist "Kestrel Hour" for Want to read from the list
+    And I filter the books to "Want to read"
+    Then only "Kestrel Hour" is listed
+    When I remove "Kestrel Hour" from Want to read from the list
+    Then "Kestrel Hour" is not listed
+    When I filter the books to "All"
+    Then "Kestrel Hour" is listed again
+
+  Scenario: A book's page lists more by its author
+    Given I am signed in
+    When I open the Audiobooks tab
+    Then I see the audiobook library with books
+    When I open the book "Harbor Winds"
+    Then the book's page lists more by its author, including "Tide Clock"

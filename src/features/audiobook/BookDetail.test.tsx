@@ -2,6 +2,15 @@ import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./useBook', () => ({ useBook: vi.fn() }));
+vi.mock('./useAudiobookLibrary', () => ({
+  useAudiobookLibrary: () => ({
+    books: [],
+    highlights: [],
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
 // BookChapters (single-file books) fetches embedded chapters — stub it to none.
 vi.mock('./audiobookApi', () => ({ fetchChapters: vi.fn().mockResolvedValue([]) }));
 vi.mock('react-router-dom', async (importOriginal) => {

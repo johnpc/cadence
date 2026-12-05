@@ -76,6 +76,18 @@ describe('BookRow', () => {
     expect(screen.getByTestId('like-button')).toBeInTheDocument();
   });
 
+  it('offers a Want to read bookmark on a library row (no mark-finished)', () => {
+    renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-wanted-toggle')).toBeInTheDocument();
+    expect(screen.queryByTestId('book-finished-toggle')).not.toBeInTheDocument();
+  });
+
+  it('swaps the bookmark for mark-finished on a finishable (Continue listening) row', () => {
+    renderWithProviders(<BookRow book={multi} finishable />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-finished-toggle')).toHaveAccessibleName('Mark as finished');
+    expect(screen.queryByTestId('book-wanted-toggle')).not.toBeInTheDocument();
+  });
+
   it('shows reading progress (% + time left + bar) once started', () => {
     const SEC = 10_000_000;
     const started: Book = {

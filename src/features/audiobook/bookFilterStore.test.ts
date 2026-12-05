@@ -11,6 +11,11 @@ describe('bookFilterStore', () => {
     expect(bookFilterStore.get()).toBe('readalong');
   });
 
+  it('remembers want to read', () => {
+    bookFilterStore.set('wanted');
+    expect(bookFilterStore.get()).toBe('wanted');
+  });
+
   it('reads junk as all', () => {
     localStorage.setItem('cadence.books.filter', 'nope');
     expect(bookFilterStore.get()).toBe('all');

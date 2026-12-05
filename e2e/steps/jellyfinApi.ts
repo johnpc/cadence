@@ -217,3 +217,43 @@ export async function bookGroupId(s: Session, title: string): Promise<string> {
   if (!parts[0]) throw new Error(`fixture audiobook "${title}" not found`);
   return parts[0].Id;
 }
+
+/** The ids of a fixture audiobook's parts, in play order. */
+async function bookPartIds(s: Session, title: string): Promise<string[]> {
+  const parts = await audiobookParts(s, title);
+  if (parts.length === 0) throw new Error(`fixture audiobook "${title}" not found`);
+  return parts.map((p) => p.ItemId);
+}
+
+/** Mark every part of a fixture book played (finished) or not — the same
+ * user-scoped route the app uses. Scenario setup/teardown. */
+export async function setBookPlayed(s: Session, title: string, played: boolean): Promise<void> {
+  for (const id of await bookPartIds(s, title)) {
+    await api(`/UserPlayedItems/${id}?userId=${s.userId}`, {
+      method: played ? 'POST' : 'DELETE',
+      token: s.token,
+    });
+  }
+}
+
+/** Each part's live played flag for a fixture book (what the server really holds). */
+export async function bookPlayedFlags(s: Session, title: string): Promise<boolean[]> {
+  const flags: boolean[] = [];
+  for (const id of await bookPartIds(s, title)) {
+    const r = await api<{ UserData?: { Played?: boolean } }>(`/Users/${s.userId}/Items/${id}`, {
+      token: s.token,
+    });
+    flags.push(r.UserData?.Played === true);
+  }
+  return flags;
+}
+
+/** Put a fixture book on / take it off the user's Want to read shortlist (the
+ * thumbs-up on its first part). Scenario setup/teardown. */
+export async function setBookWanted(s: Session, title: string, wanted: boolean): Promise<void> {
+  const [first] = await bookPartIds(s, title);
+  await api(`/UserItems/${first}/Rating?userId=${s.userId}${wanted ? '&likes=true' : ''}`, {
+    method: wanted ? 'POST' : 'DELETE',
+    token: s.token,
+  });
+}

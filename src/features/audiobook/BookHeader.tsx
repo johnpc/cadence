@@ -13,11 +13,14 @@ import { resumePartIndex } from './resumePartIndex';
 import { usePlayer } from '../player/usePlayer';
 import type { Book } from './groupBooks';
 import { LazyReadAlongMarker } from '../readalong/LazyReadAlongMarker';
+import { MarkFinishedButton } from './MarkFinishedButton';
+import { WantToReadButton } from './WantToReadButton';
 import { pageTitleProps } from '../../components/barPage/usePageBar';
 
 /** The book detail header: cover, title, author, whole-book progress, and the
  * primary actions — Resume (jumps to the part you were on) when started, else
- * Play from the beginning, plus a download-all control. */
+ * Play from the beginning, plus Want to read, favorite, mark-finished,
+ * download-all and share controls. */
 export function BookHeader({ book }: { book: Book }) {
   const player = usePlayer();
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
@@ -52,7 +55,11 @@ export function BookHeader({ book }: { book: Book }) {
           {/* Favorite the book — targets its representative item (the first part),
             which getFavoriteAudiobooks/highlightBooks resolve back to this book,
             so it appears in the "Continue listening & favorites" section. */}
+          <WantToReadButton book={book} />
           <LikeButton track={book.book} />
+          {/* Marks every part played: the book reads "Finished", leaves Continue
+            listening, and hides behind the Hide finished chip. */}
+          <MarkFinishedButton book={book} />
           <DownloadCollectionButton tracks={book.parts} />
           {/* Shares a readable /audiobook/<slug>-<id8> link (shareLink.itemPath). */}
           <ShareButton item={book.book} />

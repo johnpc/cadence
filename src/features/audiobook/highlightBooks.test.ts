@@ -33,6 +33,21 @@ describe('highlightBooks', () => {
     expect(highlightBooks([part('stale')], grouped)).toEqual([]);
   });
 
+  it('drops a finished book even when it is a highlight (favorite)', () => {
+    const done: Book = {
+      id: 'd1',
+      title: 'Done',
+      book: part('d1'),
+      parts: [
+        { ...part('d1'), UserData: { Played: true, IsFavorite: true } },
+        { ...part('d2'), UserData: { Played: true } },
+      ],
+    };
+    expect(
+      highlightBooks([part('d1'), part('c1')], [...grouped, done]).map((b) => b.title),
+    ).toEqual(['Calypso']);
+  });
+
   it('returns empty for no highlights', () => {
     expect(highlightBooks([], grouped)).toEqual([]);
   });
