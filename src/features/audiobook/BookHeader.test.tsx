@@ -38,6 +38,12 @@ describe('BookHeader', () => {
     expect(screen.getByTestId('like-button')).toBeInTheDocument();
   });
 
+  it('offers mark-as-finished and Want to read controls', () => {
+    renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-finished-toggle')).toHaveAccessibleName('Mark as finished');
+    expect(screen.getByTestId('book-wanted-toggle')).toHaveAccessibleName('Add to Want to read');
+  });
+
   it('offers Resume (jumping to the first unfinished part) for a started book', async () => {
     const playQueue = vi.fn();
     const started: Book = {

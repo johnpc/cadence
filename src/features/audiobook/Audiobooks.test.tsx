@@ -46,7 +46,13 @@ const stub = (over: Partial<ReturnType<typeof useAudiobookLibrary>>) =>
 
 afterEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
 });
+
+const finished = (id: string): JellyfinItem =>
+  ({ ...book(id), UserData: { Played: true } }) as JellyfinItem;
+const wanted = (id: string): JellyfinItem =>
+  ({ ...book(id), UserData: { Likes: true } }) as JellyfinItem;
 
 const render = () => renderWithProviders(<Audiobooks />, { player: stubPlayer() });
 
@@ -92,6 +98,51 @@ describe('Audiobooks', () => {
     await userEvent.type(screen.getByTestId('audiobook-search'), 'dune');
     expect(screen.getAllByTestId('book-row')).toHaveLength(1);
     expect(screen.queryByTestId('audiobooks-highlights')).not.toBeInTheDocument();
+  });
+
+  it('indexes an A–Z list with a letter rail, hidden while searching', async () => {
+    stub({ books: [book('Dune'), book('Sapiens')] });
+    render();
+    expect(screen.getByTestId('letter-rail')).toBeInTheDocument();
+    await userEvent.type(screen.getByTestId('audiobook-search'), 'dune');
+    expect(screen.queryByTestId('letter-rail')).not.toBeInTheDocument();
+  });
+
+  it('hides finished books behind the Hide finished chip and remembers it', async () => {
+    stub({ books: [finished('Dune'), book('Sapiens')], highlights: [finished('Dune')] });
+    render();
+    expect(screen.getAllByTestId('book-row')).toHaveLength(2);
+    expect(screen.queryByTestId('audiobooks-highlights')).not.toBeInTheDocument(); // finished → gone
+    await userEvent.click(screen.getByTestId('book-filter-hide-finished'));
+    expect(screen.getAllByTestId('book-row')).toHaveLength(1);
+    expect(screen.getByText('Unfinished audiobooks')).toBeInTheDocument();
+    expect(localStorage.getItem('cadence.books.hideFinished')).toBe('on');
+  });
+
+  it('says so when Hide finished leaves nothing', async () => {
+    stub({ books: [finished('Dune')] });
+    render();
+    await userEvent.click(screen.getByTestId('book-filter-hide-finished'));
+    expect(screen.getByText('All finished')).toBeInTheDocument();
+  });
+
+  it('shows only the Want to read shortlist in that view', async () => {
+    stub({ books: [wanted('Dune'), book('Sapiens')] });
+    render();
+    await userEvent.click(screen.getByTestId('book-filter-wanted'));
+    expect(screen.getAllByTestId('book-row')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 2, name: 'Want to read' })).toBeInTheDocument();
+  });
+
+  it('puts a mark-finished control on Continue listening rows only', () => {
+    stub({ books: [book('Dune'), book('Sapiens')], highlights: [book('Dune')] });
+    render();
+    expect(
+      screen
+        .getByTestId('audiobooks-highlights')
+        .querySelectorAll('[data-testid="book-finished-toggle"]'),
+    ).toHaveLength(1);
+    expect(screen.getAllByTestId('book-finished-toggle')).toHaveLength(1);
   });
 
   it('shows a no-matches note when the search finds nothing', async () => {

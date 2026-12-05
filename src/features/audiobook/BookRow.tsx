@@ -8,6 +8,8 @@ import { bookProgress } from './bookProgress';
 import { bookProgressLabel } from './bookProgressLabel';
 import type { Book } from './groupBooks';
 import { LazyReadAlongMarker } from '../readalong/LazyReadAlongMarker';
+import { MarkFinishedButton } from './MarkFinishedButton';
+import { WantToReadButton } from './WantToReadButton';
 import './bookRow.css';
 
 /** One book in the audiobook library: art + title + author + reading progress
@@ -16,8 +18,12 @@ import './bookRow.css';
  * Tapping the row opens the book's detail page; the art acts as a quick PLAY
  * button that starts the whole book as a queue (a single file is a one-item
  * queue) so multi-part books play straight through. Resume applies to the
- * current part (useAudiobookResume). */
-export function BookRow({ book }: { book: Book }) {
+ * current part (useAudiobookResume). A library row carries a Want to read
+ * bookmark; a `finishable` row (Continue listening) swaps it for a mark-finished
+ * control — finishing a book is how you clear it from there, and a book you're
+ * already listening to needs no shortlisting. Three controls either way, so a
+ * phone-width title keeps its room. */
+export function BookRow({ book, finishable = false }: { book: Book; finishable?: boolean }) {
   const player = usePlayer();
   const history = useHistory();
   const isCurrent = book.parts.some((p) => p.Id === player.current?.Id);
@@ -64,6 +70,11 @@ export function BookRow({ book }: { book: Book }) {
       {/* Download the whole book (all chapter-parts) in one tap — same control
           as an album/playlist, so it shows a downloaded/downloading state + % and
           the book then appears in the offline library's Audiobooks section. */}
+      {finishable ? (
+        <MarkFinishedButton book={book} size={20} />
+      ) : (
+        <WantToReadButton book={book} size={20} />
+      )}
       <LikeButton track={book.book} size={20} />
       <DownloadCollectionButton tracks={book.parts} />
     </div>

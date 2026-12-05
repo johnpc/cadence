@@ -1,0 +1,27 @@
+/* The mark-as-finished toggle: an icon button in the book header's action row
+   and on Continue-listening rows (same chrome as the heart / share buttons);
+   lit in the accent once the book is finished. */
+.finished-btn {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: var(--cad-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--cad-space-2);
+  cursor: pointer;
+}
+
+.finished-btn:hover {
+  color: var(--cad-text);
+}
+
+.finished-btn--on {
+  color: var(--cad-accent-text);
+}
+
+.finished-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -1,5 +1,6 @@
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
+import { bookProgress } from './bookProgress';
 
 /**
  * Resolve raw highlight items (from the IsResumable / IsFavorite queries, which
@@ -9,7 +10,10 @@ import type { JellyfinItem } from '../../lib/jellyfinTypes';
  *
  * Each highlight part is matched to the book whose `parts` contain it (by id);
  * books are emitted in highlight order, deduped. Highlights that don't map to any
- * grouped book (e.g. a stale id after a library change) are dropped.
+ * grouped book (e.g. a stale id after a library change) are dropped — and so is
+ * a FINISHED book (every part played): "Continue listening" is for books with
+ * listening left, and marking a book finished is how you clear it from here,
+ * even when it's a favorite.
  */
 export function highlightBooks(highlights: JellyfinItem[], grouped: Book[]): Book[] {
   const bookByPartId = new Map<string, Book>();
@@ -20,7 +24,7 @@ export function highlightBooks(highlights: JellyfinItem[], grouped: Book[]): Boo
   const seen = new Set<string>();
   for (const h of highlights) {
     const book = bookByPartId.get(h.Id);
-    if (book && !seen.has(book.id)) {
+    if (book && !seen.has(book.id) && !bookProgress(book).completed) {
       seen.add(book.id);
       out.push(book);
     }

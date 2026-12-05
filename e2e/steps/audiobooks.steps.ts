@@ -1,10 +1,16 @@
 import { createBdd } from 'playwright-bdd';
 import { DATA_WAIT } from './timeouts';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { navigate } from './app-shell.steps';
-import { login, savedPositionSeconds } from './jellyfinApi';
+import {
+  bookPlayedFlags,
+  login,
+  savedPositionSeconds,
+  setBookPlayed,
+  setBookWanted,
+} from './jellyfinApi';
 
-const { When, Then } = createBdd();
+const { Given, When, Then } = createBdd();
 const USERNAME = process.env.TEST_USERNAME;
 const PASSWORD = process.env.TEST_PASSWORD;
 
@@ -241,5 +247,141 @@ Then(
         { timeout: DATA_WAIT },
       )
       .toBe(true);
+  },
+);
+
+const rowOf = (page: Page, title: string) =>
+  page.getByTestId('audiobooks').getByTestId('book-row').filter({ hasText: title }).first();
+
+// --- A–Z index ---------------------------------------------------------------
+
+When('I jump to the letter {string} in the audiobook index', async ({ page }, letter: string) => {
+  const rail = page.getByTestId('letter-rail');
+  await expect(rail).toBeVisible({ timeout: DATA_WAIT });
+  await rail.locator(`[data-letter="${letter}"]`).click();
+});
+
+Then(
+  'the list is scrolled to the first book starting with {string}',
+  async ({ page }, letter: string) => {
+    // Real scroll, not just a class: the letter's divider sits in the upper half
+    // of the viewport, and the list's FIRST book (Harbor Winds) has scrolled off
+    // the top — so the jump moved the page, and to the right place.
+    const height = page.viewportSize()?.height ?? 720;
+    const divider = page.locator(`[data-letter-section="${letter}"] h3`);
+    await expect
+      .poll(async () => (await divider.boundingBox())?.y ?? Number.NaN, { timeout: DATA_WAIT })
+      .toBeLessThan(height / 2);
+    expect((await divider.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+    const firstRow = page.getByTestId('audiobook-sections').getByTestId('book-row').first();
+    const box = await firstRow.boundingBox();
+    expect(box === null || box.y + box.height < 0).toBe(true);
+  },
+);
+
+// --- Finished ------------------------------------------------------------------
+
+Given('the book {string} is not marked finished', async ({ page: _page }, title: string) => {
+  const s = await login(USERNAME as string, PASSWORD as string);
+  await setBookPlayed(s, title, false);
+});
+
+When('I mark the book as finished', async ({ page }) => {
+  const toggle = page.getByTestId('book-header').getByTestId('book-finished-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: DATA_WAIT });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: DATA_WAIT });
+});
+
+When('I mark the book as unfinished', async ({ page }) => {
+  const toggle = page.getByTestId('book-header').getByTestId('book-finished-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: DATA_WAIT });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: DATA_WAIT });
+});
+
+Then("the book's page says it is finished", async ({ page }) => {
+  // The label comes from the RE-FETCHED library (every part Played on the
+  // server), not from the button's optimistic state.
+  await expect(page.getByTestId('book-header').getByTestId('book-progress-label')).toContainText(
+    'Finished',
+    { timeout: DATA_WAIT },
+  );
+});
+
+Then("the book's page no longer says it is finished", async ({ page }) => {
+  await expect(
+    page.getByTestId('book-header').getByTestId('book-progress-label'),
+  ).not.toContainText('Finished', { timeout: DATA_WAIT });
+});
+
+Then(
+  'the server has every part of {string} marked played',
+  async ({ page: _page }, title: string) => {
+    const s = await login(USERNAME as string, PASSWORD as string);
+    await expect
+      .poll(async () => (await bookPlayedFlags(s, title)).every(Boolean), { timeout: DATA_WAIT })
+      .toBe(true);
+  },
+);
+
+Then('the server has no part of {string} marked played', async ({ page: _page }, title: string) => {
+  const s = await login(USERNAME as string, PASSWORD as string);
+  await expect
+    .poll(async () => (await bookPlayedFlags(s, title)).some(Boolean), { timeout: DATA_WAIT })
+    .toBe(false);
+});
+
+Then('the row for {string} says {string}', async ({ page }, title: string, text: string) => {
+  await expect(rowOf(page, title)).toContainText(text, { timeout: DATA_WAIT });
+});
+
+Then('{string} is not listed', async ({ page }, title: string) => {
+  await expect(
+    page.getByTestId('audiobooks').getByTestId('book-row').filter({ hasText: title }),
+  ).toHaveCount(0, { timeout: DATA_WAIT });
+});
+
+When('I turn off the {string} filter', async ({ page }, label: string) => {
+  const chip = page
+    .getByRole('group', { name: 'Filter books' })
+    .getByRole('button', { name: label });
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+});
+
+// --- Want to read ----------------------------------------------------------------
+
+Given(
+  'the book {string} is not on the Want to read list',
+  async ({ page: _page }, title: string) => {
+    const s = await login(USERNAME as string, PASSWORD as string);
+    await setBookWanted(s, title, false);
+  },
+);
+
+When('I shortlist {string} for Want to read from the list', async ({ page }, title: string) => {
+  const toggle = rowOf(page, title).getByTestId('book-wanted-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: DATA_WAIT });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: DATA_WAIT });
+});
+
+When('I remove {string} from Want to read from the list', async ({ page }, title: string) => {
+  const toggle = rowOf(page, title).getByTestId('book-wanted-toggle');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: DATA_WAIT });
+  await toggle.click();
+});
+
+// --- More by author ----------------------------------------------------------------
+
+Then(
+  "the book's page lists more by its author, including {string}",
+  async ({ page }, title: string) => {
+    const shelf = page.getByTestId('more-by-author');
+    await expect(shelf).toBeVisible({ timeout: DATA_WAIT });
+    await expect(shelf.getByRole('heading', { level: 2 })).toContainText('More by');
+    await expect(shelf.getByTestId('book-row').filter({ hasText: title })).toHaveCount(1);
   },
 );

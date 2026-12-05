@@ -4,7 +4,13 @@ import { applyBookFilter, effectiveBookFilter } from './readAlongFilter';
 import { EMPTY_INDEX, indexLibrary } from '../readalong/readAlongLibrary';
 import type { Book } from './groupBooks';
 
-const book = (id: string) => ({ id, parts: [{ Id: id }], title: id }) as unknown as Book;
+const book = (id: string, likes?: boolean) =>
+  ({
+    id,
+    parts: [{ Id: id }],
+    title: id,
+    book: { Id: id, UserData: { Likes: likes } },
+  }) as unknown as Book;
 const index = indexLibrary({
   Status: 'ok',
   Books: [
@@ -27,6 +33,16 @@ describe('applyBookFilter', () => {
   const books = [book('a'), book('b'), book('c')];
   it('all keeps every book', () => {
     expect(applyBookFilter(books, 'all', index)).toBe(books);
+  });
+
+  it('wanted keeps only the shortlisted ones', () => {
+    expect(applyBookFilter([book('a'), book('b', true)], 'wanted', index).map((b) => b.id)).toEqual(
+      ['b'],
+    );
+  });
+
+  it('wanted survives a server without read-along', () => {
+    expect(effectiveBookFilter('wanted', EMPTY_INDEX)).toBe('wanted');
   });
 
   it('readalong keeps only the ready ones', () => {

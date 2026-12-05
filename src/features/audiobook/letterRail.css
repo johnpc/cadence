@@ -1,0 +1,79 @@
+/* The A–Z index rail. Its dock is a zero-height sticky line at the top of the
+   indexed list, so the rail stays pinned in view (centred down the right edge,
+   in the page's own gutter) only while the list it indexes is on screen. */
+.letter-rail-dock {
+  position: sticky;
+  top: calc(var(--cad-safe-top) + var(--cad-bar-height));
+  height: 0;
+  z-index: 5;
+}
+
+.letter-rail {
+  position: absolute;
+  top: var(--cad-space-4);
+  right: calc(-1 * var(--bar-page-gutter-end, var(--cad-space-4)));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 22px;
+  height: min(70dvh, 486px);
+  padding: var(--cad-space-1) 0;
+  border-radius: var(--cad-radius-pill);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.letter-rail__letter {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--cad-accent-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-2xs);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.letter-rail__letter--empty {
+  color: var(--cad-text-tertiary);
+}
+
+/* The big letter beside the rail while a finger sweeps it. */
+.letter-rail__hint {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--cad-space-3));
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--cad-radius-card);
+  background: var(--cad-elevated);
+  box-shadow: var(--cad-shadow);
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-2xl);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* The indexed list keeps clear of the rail: a little extra room on the right
+   so a row's trailing buttons never sit under the letters. */
+.ab-list--indexed {
+  position: relative;
+  padding-right: var(--cad-space-3);
+}
+
+/* Letter dividers inside the list. The scroll margin keeps a jumped-to letter
+   from landing under the floating top bar. */
+.ab-letter-section__label {
+  margin: var(--cad-space-3) 0 var(--cad-space-1);
+  padding: 0 var(--cad-space-2);
+  scroll-margin-top: calc(var(--cad-safe-top) + var(--cad-bar-height) + var(--cad-space-2));
+}

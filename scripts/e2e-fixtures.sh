@@ -90,4 +90,29 @@ book() {
 book "Harbor Winds" "Mara Quill" 3 264653
 book "The Lighthouse Letters" "Tobias Reyn" 2 8d99ae
 
+# A long tail of single-file books (60 s each) so the Books tab overflows a
+# desktop viewport: the A–Z index scenario needs a list long enough to scroll,
+# and the Want to read / Hide finished / "More by author" scenarios need books
+# nobody else plays. Every title sorts AFTER "Harbor Winds" (letters I–Z) so it
+# stays the first book; authors repeat so "More by <author>" has rows (Mara
+# Quill also wrote "Harbor Winds").
+single() { title=$1 author=$2 hex=$3; dir="$B/$title"; cover "$dir" "$hex"
+  track "$dir" "$author" "$author" "$title" 2023 Audiobook 1 1 1 1 "$title" 60 $((200 + ${#title} * 17)); }
+single "Iron Orchard" "Mara Quill" 6b705c
+single "Juniper Lane" "Tobias Reyn" a5a58d
+single "Kestrel Hour" "Nell Varga" b7b7a4
+single "Meridian Falls" "Nell Varga" ddbea9
+single "Night Ferry" "Ines Calloway" 3d405b
+single "Orchard Road" "Ines Calloway" 81b29a
+single "Paper Lanterns" "Dev Okafor" e07a5f
+single "Quiet Harbour" "Dev Okafor" f2cc8f
+single "River of Glass" "Sol Ardent" 2a9d8f
+single "Salt and Cedar" "Sol Ardent" e9c46a
+single "Tide Clock" "Mara Quill" f4a261
+single "Under the Elms" "Wren Halloway" e76f51
+single "Velvet Hours" "Wren Halloway" 264653
+single "Winter Atlas" "Pia Lindqvist" 457b9d
+single "Yellow Lantern" "Pia Lindqvist" 1d3557
+single "Zero Hour" "Pia Lindqvist" a8dadc
+
 echo "e2e-fixtures: $(find "$M" -name '*.mp3' | wc -l) songs, $(find "$B" -name '*.mp3' | wc -l) audiobook parts under $ROOT"

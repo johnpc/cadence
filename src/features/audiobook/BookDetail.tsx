@@ -8,13 +8,15 @@ import { BookFacts } from './BookFacts';
 import { BookAbout } from './BookAbout';
 import { BookParts } from './BookParts';
 import { BookChapters } from './BookChapters';
+import { MoreByAuthor } from './MoreByAuthor';
 import { useBook } from './useBook';
 import './bookDetail.css';
 
 /** One audiobook: cover + title + author + whole-book progress + Resume/Play and
  * download (BookHeader), genres, the book's description, a facts block (length,
  * parts, year, date added), and finally the chapter/part list — BookParts for a
- * multi-file book, BookChapters (embedded m4b markers) for a single-file one.
+ * multi-file book, BookChapters (embedded m4b markers) for a single-file one —
+ * then the author's other books (MoreByAuthor).
  * Shares the library's fast plugin path via useBook, so opening a book off the
  * list is a cache hit — no extra fetch. */
 export function BookDetail() {
@@ -43,6 +45,7 @@ export function BookDetail() {
             <BookFacts book={book} />
             <BookParts book={book} />
             <BookChapters book={book} />
+            <MoreByAuthor book={book} />
           </div>
         )}
       </LoadState>
