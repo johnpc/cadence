@@ -134,17 +134,6 @@ describe('Audiobooks', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Want to read' })).toBeInTheDocument();
   });
 
-  it('puts a mark-finished control on Continue listening rows only', () => {
-    stub({ books: [book('Dune'), book('Sapiens')], highlights: [book('Dune')] });
-    render();
-    expect(
-      screen
-        .getByTestId('audiobooks-highlights')
-        .querySelectorAll('[data-testid="book-finished-toggle"]'),
-    ).toHaveLength(1);
-    expect(screen.getAllByTestId('book-finished-toggle')).toHaveLength(1);
-  });
-
   it('shows a no-matches note when the search finds nothing', async () => {
     stub({ books: [book('Dune')] });
     render();

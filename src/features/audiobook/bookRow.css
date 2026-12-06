@@ -46,11 +46,45 @@
   border-radius: 2px;
 }
 
-/* Author · parts · progress on one ellipsizing line. */
+/* Author · parts · progress on one ellipsizing line, then the state marks
+   (bookmark, download badge), which keep their width. */
 .book-row__meta {
   display: flex;
   align-items: center;
+  gap: var(--cad-space-2);
   min-width: 0;
+}
+
+.book-row__glyphs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-1);
+  flex-shrink: 0;
+}
+
+.book-row__glyph {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cad-accent-text);
+  font-size: var(--cad-text-md);
+  line-height: 1;
+}
+
+/* The row's one action target besides the cover: the "…" menu. */
+.book-row__more {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: var(--cad-text-secondary);
+  font-size: var(--cad-icon-md);
+  padding: var(--cad-space-2);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.book-row__more:hover {
+  color: var(--cad-text);
 }
 
 .book-row__meta-text {

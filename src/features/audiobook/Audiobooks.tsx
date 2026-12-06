@@ -19,8 +19,8 @@ import { applyFinishedFilter } from './finishedFilter';
 import { emptyCopy, sectionTitle } from './audiobookCopy';
 
 /** The audiobook library: a search + sort tools row, filter chips, a "Continue
- * listening" top section (in-progress books, resuming where you left off — each
- * with a mark-finished control to clear it), and the
+ * listening" top section (in-progress books, resuming where you left off — mark
+ * one finished from its "…" menu to clear it), and the
  * full book list with multi-file books collapsed into one row (groupBooks).
  * Search filters the full list; sort orders it (A–Z / recently added / recently
  * played); the highlights hide while searching. Sorted A–Z, the list is split
@@ -70,7 +70,7 @@ export function Audiobooks() {
           <section data-testid="audiobooks-highlights">
             <h2 className="cad-headline">Continue listening</h2>
             {topBooks.map((book) => (
-              <BookRow key={book.id} book={book} finishable />
+              <BookRow key={book.id} book={book} />
             ))}
           </section>
         )}

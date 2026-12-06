@@ -66,26 +66,26 @@ describe('BookRow', () => {
     expect(screen.getByTestId('book-row')).toHaveClass('track-row--current');
   });
 
-  it('offers a download-all control for the whole book', () => {
+  it('acts only through its "…" menu — no buttons but cover, body and menu', () => {
     renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
-    expect(screen.getByTestId('download-collection')).toBeInTheDocument();
-  });
-
-  it('has no heart of its own — the Want to read bookmark is the favorite', () => {
-    renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-row-more')).toHaveAccessibleName(
+      'More options for The Little Prince',
+    );
+    expect(screen.queryByTestId('download-collection')).not.toBeInTheDocument();
     expect(screen.queryByTestId('like-button')).not.toBeInTheDocument();
-  });
-
-  it('offers a Want to read bookmark on a library row (no mark-finished)', () => {
-    renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
-    expect(screen.getByTestId('book-wanted-toggle')).toBeInTheDocument();
+    expect(screen.queryByTestId('book-wanted-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('book-finished-toggle')).not.toBeInTheDocument();
   });
 
-  it('swaps the bookmark for mark-finished on a finishable (Continue listening) row', () => {
-    renderWithProviders(<BookRow book={multi} finishable />, { player: stubPlayer() });
-    expect(screen.getByTestId('book-finished-toggle')).toHaveAccessibleName('Mark as finished');
-    expect(screen.queryByTestId('book-wanted-toggle')).not.toBeInTheDocument();
+  it('shows a bookmark glyph for a shortlisted (favorited) book', () => {
+    const wanted: Book = {
+      ...single,
+      book: { ...single.book, UserData: { IsFavorite: true } },
+    };
+    renderWithProviders(<BookRow book={wanted} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-wanted-glyph')).toBeInTheDocument();
+    renderWithProviders(<BookRow book={single} />, { player: stubPlayer() });
+    expect(screen.getAllByTestId('book-wanted-glyph')).toHaveLength(1);
   });
 
   it('shows reading progress (% + time left + bar) once started', () => {
