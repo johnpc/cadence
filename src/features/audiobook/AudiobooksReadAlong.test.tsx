@@ -42,10 +42,10 @@ afterEach(() => {
 });
 
 describe('Audiobooks read-along', () => {
-  it('badges ready and aligning books', async () => {
+  it('keeps read-along badges off the rows (they live on the book page)', async () => {
     setup({ Circe: 'ready', Dune: 'aligning', Hogfather: 'empty' });
-    const badges = await screen.findAllByTestId('readalong-badge');
-    expect(badges.map((b) => b.textContent)).toEqual(['Read along', 'Aligning…']);
+    await screen.findByTestId('book-filter-readalong');
+    expect(screen.queryAllByTestId('readalong-badge')).toHaveLength(0);
   });
 
   it('the Read along chip narrows the list to ready books and is remembered', async () => {
@@ -63,7 +63,7 @@ describe('Audiobooks read-along', () => {
   it('hides the chips while no book is ready, even with a remembered filter', async () => {
     localStorage.setItem('cadence.books.filter', 'readalong');
     setup({ Dune: 'aligning' });
-    await screen.findByTestId('readalong-badge');
+    await screen.findAllByTestId('book-row');
     expect(screen.queryByTestId('book-filter-readalong')).not.toBeInTheDocument();
     expect(titles()).toHaveLength(3);
   });

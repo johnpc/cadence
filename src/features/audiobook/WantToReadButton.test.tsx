@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 const toggle = vi.fn();
-let state = { wanted: false, busy: false };
-vi.mock('./useWantToReadToggle', () => ({ useWantToReadToggle: () => ({ ...state, toggle }) }));
+let state = { liked: false, busy: false };
+vi.mock('../library/useLikeToggle', () => ({ useLikeToggle: () => ({ ...state, toggle }) }));
 
 import { WantToReadButton } from './WantToReadButton';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -20,7 +20,7 @@ const book: Book = {
 
 describe('WantToReadButton', () => {
   it('offers to shortlist a book and toggles without bubbling', async () => {
-    state = { wanted: false, busy: false };
+    state = { liked: false, busy: false };
     const outer = vi.fn();
     renderWithProviders(
       <div onClick={outer}>
@@ -35,7 +35,7 @@ describe('WantToReadButton', () => {
   });
 
   it('reads as shortlisted and offers to remove', () => {
-    state = { wanted: true, busy: false };
+    state = { liked: true, busy: false };
     renderWithProviders(<WantToReadButton book={book} />);
     const btn = screen.getByTestId('book-wanted-toggle');
     expect(btn).toHaveAccessibleName('Remove from Want to read');

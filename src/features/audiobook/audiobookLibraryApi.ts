@@ -31,8 +31,8 @@ export async function getAudiobooks(limit = 5000): Promise<JellyfinItem[]> {
   return res.Items;
 }
 
-/** Audiobooks matching a Jellyfin filter (e.g. IsResumable, IsFavorite), most
- * recently played first. Shared by the "Continue listening & favorites" section. */
+/** Audiobooks matching a Jellyfin filter (e.g. IsResumable), most recently
+ * played first. */
 async function getBooksByFilter(filter: string, limit: number): Promise<JellyfinItem[]> {
   const userId = getSession()?.userId ?? '';
   const params = new URLSearchParams({
@@ -50,12 +50,7 @@ async function getBooksByFilter(filter: string, limit: number): Promise<Jellyfin
 }
 
 /** In-progress audiobooks (saved resume position, not finished) — most recent
- * first. The "Continue listening" part of the top section. */
+ * first. The "Continue listening" section. */
 export function getResumableAudiobooks(limit = 20): Promise<JellyfinItem[]> {
   return getBooksByFilter('IsResumable', limit);
-}
-
-/** Favorited audiobooks — surfaced in the top section alongside in-progress. */
-export function getFavoriteAudiobooks(limit = 50): Promise<JellyfinItem[]> {
-  return getBooksByFilter('IsFavorite', limit);
 }

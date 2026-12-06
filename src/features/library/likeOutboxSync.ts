@@ -27,7 +27,6 @@ export function startLikeOutboxSync(
     try {
       if ((await flushLikes(send)) > 0) {
         void queryClient.invalidateQueries({ queryKey: LIKED_SONGS_KEY });
-        void queryClient.invalidateQueries({ queryKey: ['audiobooks-favorites'] });
       }
     } finally {
       flushing = false;

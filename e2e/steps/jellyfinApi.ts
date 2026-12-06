@@ -249,10 +249,10 @@ export async function bookPlayedFlags(s: Session, title: string): Promise<boolea
 }
 
 /** Put a fixture book on / take it off the user's Want to read shortlist (the
- * thumbs-up on its first part). Scenario setup/teardown. */
+ * favorite flag on its first part). Scenario setup/teardown. */
 export async function setBookWanted(s: Session, title: string, wanted: boolean): Promise<void> {
   const [first] = await bookPartIds(s, title);
-  await api(`/UserItems/${first}/Rating?userId=${s.userId}${wanted ? '&likes=true' : ''}`, {
+  await api(`/UserFavoriteItems/${first}?userId=${s.userId}`, {
     method: wanted ? 'POST' : 'DELETE',
     token: s.token,
   });

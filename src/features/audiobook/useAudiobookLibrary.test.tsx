@@ -6,13 +6,8 @@ import type { ReactNode } from 'react';
 vi.mock('./audiobookLibraryApi', () => ({
   getAudiobooks: vi.fn(),
   getResumableAudiobooks: vi.fn(),
-  getFavoriteAudiobooks: vi.fn(),
 }));
-import {
-  getAudiobooks,
-  getResumableAudiobooks,
-  getFavoriteAudiobooks,
-} from './audiobookLibraryApi';
+import { getAudiobooks, getResumableAudiobooks } from './audiobookLibraryApi';
 import { useAudiobookLibrary } from './useAudiobookLibrary';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -29,23 +24,19 @@ afterEach(() => {
 });
 
 describe('useAudiobookLibrary', () => {
-  it('returns the books and merged highlights (resumable + favorites, deduped)', async () => {
+  it('returns the books and the in-progress highlights', async () => {
     vi.mocked(getAudiobooks).mockResolvedValue([book('Dune'), book('Sapiens')]);
     vi.mocked(getResumableAudiobooks).mockResolvedValue([book('Dune')]);
-    vi.mocked(getFavoriteAudiobooks).mockResolvedValue([book('Dune'), book('Sapiens')]);
     const { result } = renderHook(() => useAudiobookLibrary(), { wrapper });
     await waitFor(() => expect(result.current.books).toHaveLength(2));
     // Dune (resumable) first, Sapiens (favorite) next, Dune not duplicated.
-    await waitFor(() =>
-      expect(result.current.highlights.map((b) => b.Id)).toEqual(['Dune', 'Sapiens']),
-    );
+    await waitFor(() => expect(result.current.highlights.map((b) => b.Id)).toEqual(['Dune']));
     expect(result.current.isError).toBe(false);
   });
 
   it('surfaces an error from the books query', async () => {
     vi.mocked(getAudiobooks).mockRejectedValue(new Error('boom'));
     vi.mocked(getResumableAudiobooks).mockResolvedValue([]);
-    vi.mocked(getFavoriteAudiobooks).mockResolvedValue([]);
     const { result } = renderHook(() => useAudiobookLibrary(), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.books).toEqual([]);

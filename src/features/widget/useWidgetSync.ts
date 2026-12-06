@@ -24,7 +24,7 @@ export function useWidgetSync(): void {
 
   useEffect(() => {
     if (!native) return;
-    // highlights are in-progress/favorite audiobooks (resumable first) — the
+    // highlights are in-progress audiobooks (most recent first) — the
     // widget's preferred "continue listening" candidate, else a recent collection.
     const snapshot = buildSnapshot(highlights, recents, (item) => imageUrl(item, 300));
     const json = JSON.stringify(snapshot);

@@ -33,9 +33,9 @@ describe('BookHeader', () => {
     expect(playQueue).toHaveBeenCalledWith(unstarted.parts, 0);
   });
 
-  it('offers a favorite (heart) control', () => {
+  it('has no separate heart — the bookmark is the favorite', () => {
     renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
-    expect(screen.getByTestId('like-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('like-button')).not.toBeInTheDocument();
   });
 
   it('offers mark-as-finished and Want to read controls', () => {

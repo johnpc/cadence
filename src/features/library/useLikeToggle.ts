@@ -55,11 +55,9 @@ export function useLikeToggle(track: JellyfinItem, extraKeys: readonly unknown[]
     onSuccess: () => {
       clearLike(track.Id); // any older offline wish for this item is now moot
       queryClient.invalidateQueries({ queryKey: LIKED_SONGS_KEY });
-      // A liked item may be an audiobook — refresh the audiobook favorites +
-      // library so the "favorites" section reflects the heart immediately (it
-      // otherwise stayed cached until an app reload). Harmless for plain tracks:
-      // those queries simply aren't mounted / re-fetch cheaply.
-      queryClient.invalidateQueries({ queryKey: ['audiobooks-favorites'] });
+      // A liked item may be an audiobook (the Books tab's Want to read bookmark
+      // IS the favorite) — refresh the library so the shortlist reflects it at
+      // once. Harmless for plain tracks: the query isn't mounted / re-fetches cheaply.
       queryClient.invalidateQueries({ queryKey: ['audiobooks'] });
       // Caller-supplied lists (e.g. the playlists list, so a hearted playlist
       // re-orders to the top immediately instead of after a reload).

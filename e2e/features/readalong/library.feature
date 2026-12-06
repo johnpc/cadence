@@ -1,17 +1,17 @@
 Feature: See which audiobooks can be read along
-  The Books tab marks the books whose text Storyteller has synced with the
-  audio, so a listener can find something to read along without opening every
-  book. A filter narrows the list to just those books. The marks come from the
-  CadenceConfig plugin's library list; CI fakes it with Playwright route
-  handlers keyed by the fixture books' real item ids.
+  A book's page says whether Storyteller has synced its text with the audio, and
+  the Books tab's Read along filter narrows the list to just those books, so a
+  listener can find something to read along without opening every book. The
+  marks come from the CadenceConfig plugin's library list; CI fakes it with
+  Playwright route handlers keyed by the fixture books' real item ids.
 
-  Scenario: Books ready to read along are marked in the Books list
+  Scenario: A book ready to read along says so on its page
     Given the server offers Storyteller read-along for the fixture book
     And I am signed in
     When I open the Audiobooks tab
     Then I see the audiobook library with books
-    And "Harbor Winds" is marked ready to read along
-    And "The Lighthouse Letters" is marked as still aligning
+    When I open the book "Harbor Winds"
+    Then the book's page says it is ready to read along
 
   Scenario: The Read along filter shows only those books
     Given the server offers Storyteller read-along for the fixture book

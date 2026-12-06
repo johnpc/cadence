@@ -71,9 +71,9 @@ describe('BookRow', () => {
     expect(screen.getByTestId('download-collection')).toBeInTheDocument();
   });
 
-  it('offers a favorite (heart) control for the book', () => {
+  it('has no heart of its own — the Want to read bookmark is the favorite', () => {
     renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
-    expect(screen.getByTestId('like-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('like-button')).not.toBeInTheDocument();
   });
 
   it('offers a Want to read bookmark on a library row (no mark-finished)', () => {

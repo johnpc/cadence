@@ -59,7 +59,6 @@ describe('useFinishedToggle', () => {
     expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
       ['audiobooks'],
       ['audiobooks-resumable'],
-      ['audiobooks-favorites'],
     ]);
   });
 
