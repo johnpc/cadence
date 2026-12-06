@@ -361,17 +361,29 @@ Given(
   },
 );
 
+/** Open a row's "…" sheet and pick an action by its label. Rows show state and
+ * act only through this menu. */
+async function rowMenuAction(page: Page, title: string, label: string): Promise<void> {
+  await rowOf(page, title).getByTestId('book-row-more').click({ timeout: DATA_WAIT });
+  const sheet = page.locator('ion-action-sheet');
+  await expect(sheet).toBeVisible({ timeout: DATA_WAIT });
+  await sheet.getByRole('button', { name: label }).click();
+  await expect(sheet).toHaveCount(0, { timeout: DATA_WAIT });
+}
+
 When('I shortlist {string} for Want to read from the list', async ({ page }, title: string) => {
-  const toggle = rowOf(page, title).getByTestId('book-wanted-toggle');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false', { timeout: DATA_WAIT });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: DATA_WAIT });
+  await expect(rowOf(page, title).getByTestId('book-wanted-glyph')).toHaveCount(0, {
+    timeout: DATA_WAIT,
+  });
+  await rowMenuAction(page, title, 'Add to Want to read');
+  // The row now SHOWS the state: the bookmark glyph appears in its meta line.
+  await expect(rowOf(page, title).getByTestId('book-wanted-glyph')).toBeVisible({
+    timeout: DATA_WAIT,
+  });
 });
 
 When('I remove {string} from Want to read from the list', async ({ page }, title: string) => {
-  const toggle = rowOf(page, title).getByTestId('book-wanted-toggle');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: DATA_WAIT });
-  await toggle.click();
+  await rowMenuAction(page, title, 'Remove from Want to read');
 });
 
 // --- More by author ----------------------------------------------------------------
