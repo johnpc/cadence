@@ -4,13 +4,9 @@ import { tap } from '../../lib/haptics';
 import { useToast } from '../toast/useToast';
 
 /** Every list that shows a book's per-user state or depends on it: the library
- * (progress labels, Hide finished, Want to read), and the two highlight queries
- * (a finished book is no longer resumable; a favorite's UserData changed). */
-export const BOOK_QUERY_KEYS: readonly unknown[][] = [
-  ['audiobooks'],
-  ['audiobooks-resumable'],
-  ['audiobooks-favorites'],
-];
+ * (progress labels, Hide finished) and the Continue listening query (a finished
+ * book is no longer resumable). */
+export const BOOK_QUERY_KEYS: readonly unknown[][] = [['audiobooks'], ['audiobooks-resumable']];
 
 /**
  * One per-user boolean on a book (finished, want to read), kept on the server.

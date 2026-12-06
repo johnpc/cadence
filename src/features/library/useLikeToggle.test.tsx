@@ -87,7 +87,7 @@ describe('useLikeToggle', () => {
     act(() => result.current.toggle());
     await waitFor(() => expect(addFavorite).toHaveBeenCalled());
     const keys = spy.mock.calls.map((c) => JSON.stringify(c[0]?.queryKey));
-    expect(keys).toContain(JSON.stringify(['audiobooks-favorites']));
+    expect(keys).toContain(JSON.stringify(['audiobooks']));
     expect(keys).toContain(JSON.stringify(['audiobooks']));
   });
 

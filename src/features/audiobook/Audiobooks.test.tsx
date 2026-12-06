@@ -52,7 +52,7 @@ afterEach(() => {
 const finished = (id: string): JellyfinItem =>
   ({ ...book(id), UserData: { Played: true } }) as JellyfinItem;
 const wanted = (id: string): JellyfinItem =>
-  ({ ...book(id), UserData: { Likes: true } }) as JellyfinItem;
+  ({ ...book(id), UserData: { IsFavorite: true } }) as JellyfinItem;
 
 const render = () => renderWithProviders(<Audiobooks />, { player: stubPlayer() });
 

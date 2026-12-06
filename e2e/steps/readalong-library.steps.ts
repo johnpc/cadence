@@ -7,16 +7,10 @@ const { When, Then } = createBdd();
 const rows = (page: Page) => page.getByTestId('audiobooks').getByTestId('book-row');
 const rowOf = (page: Page, title: string) => rows(page).filter({ hasText: title }).first();
 
-Then('{string} is marked ready to read along', async ({ page }, title: string) => {
-  const badge = rowOf(page, title).getByTestId('readalong-badge');
+Then("the book's page says it is ready to read along", async ({ page }) => {
+  const badge = page.getByTestId('book-header').getByTestId('readalong-badge');
   await expect(badge).toHaveAttribute('data-status', 'ready', { timeout: DATA_WAIT });
   await expect(badge).toHaveText('Read along');
-});
-
-Then('{string} is marked as still aligning', async ({ page }, title: string) => {
-  const badge = rowOf(page, title).getByTestId('readalong-badge');
-  await expect(badge).toHaveAttribute('data-status', 'aligning', { timeout: DATA_WAIT });
-  await expect(badge).toHaveText('Aligning…');
 });
 
 When('I filter the books to {string}', async ({ page }, label: string) => {

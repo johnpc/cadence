@@ -9,7 +9,7 @@ const book = (id: string, likes?: boolean) =>
     id,
     parts: [{ Id: id }],
     title: id,
-    book: { Id: id, UserData: { Likes: likes } },
+    book: { Id: id, UserData: { IsFavorite: likes } },
   }) as unknown as Book;
 const index = indexLibrary({
   Status: 'ok',

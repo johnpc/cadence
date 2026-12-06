@@ -1,7 +1,6 @@
 import { IonButton, IonIcon } from '@ionic/react';
 import { play, playSkipForward } from 'ionicons/icons';
 import { TrackArt } from '../player/TrackArt';
-import { LikeButton } from '../library/LikeButton';
 import { DownloadCollectionButton } from '../downloads/DownloadCollectionButton';
 import { ShareButton } from '../share/ShareButton';
 import { playBook } from './playBook';
@@ -19,8 +18,8 @@ import { pageTitleProps } from '../../components/barPage/usePageBar';
 
 /** The book detail header: cover, title, author, whole-book progress, and the
  * primary actions — Resume (jumps to the part you were on) when started, else
- * Play from the beginning, plus Want to read, favorite, mark-finished,
- * download-all and share controls. */
+ * Play from the beginning, plus Want to read (the book's favorite, as a
+ * bookmark), mark-finished, download-all and share controls. */
 export function BookHeader({ book }: { book: Book }) {
   const player = usePlayer();
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
@@ -52,11 +51,9 @@ export function BookHeader({ book }: { book: Book }) {
             <IonIcon slot="start" icon={started ? playSkipForward : play} />
             {started ? 'Resume' : 'Play'}
           </IonButton>
-          {/* Favorite the book — targets its representative item (the first part),
-            which getFavoriteAudiobooks/highlightBooks resolve back to this book,
-            so it appears in the "Continue listening & favorites" section. */}
+          {/* Shortlists the book (favorites its first part) — the Want to read chip
+            on the Books tab shows exactly these. */}
           <WantToReadButton book={book} />
-          <LikeButton track={book.book} />
           {/* Marks every part played: the book reads "Finished", leaves Continue
             listening, and hides behind the Hide finished chip. */}
           <MarkFinishedButton book={book} />
