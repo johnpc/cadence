@@ -23,9 +23,13 @@ export function SignIn() {
           <img className="auth__logo" src="/icons/icon-192.png" alt="" width={88} height={88} />
           <h1 className="auth__title cad-h1">Cadence</h1>
           <p className="auth__subtext cad-body">Sign in with your media server account.</p>
+          {/* type="text", not "url": the browser's own URL validation demands a
+              scheme and blocks a bare host ("jellyfin.example.com") before submit
+              runs — but the server store prepends https:// to bare hosts itself.
+              inputMode keeps the URL keyboard. */}
           <AuthField
             label="Server"
-            type="url"
+            type="text"
             inputMode="url"
             autoComplete="url"
             value={f.server}

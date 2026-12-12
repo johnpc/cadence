@@ -38,7 +38,10 @@ export function useSignInForm() {
     setServerUrl(server); // point the client at this server before we call it
     const startPath = history.location.pathname;
     try {
-      await signIn(username, password);
+      // Trim the username: iOS QuickType/autofill appends a trailing space that
+      // is invisible on screen and makes Jellyfin reject an otherwise-correct
+      // login. The password is sent verbatim (spaces in passwords are legal).
+      await signIn(username.trim(), password);
       // signIn resolves only after the post-auth refresh (token validation +
       // plugin config), which over a cold tunnel lands seconds AFTER the shell
       // has rendered. If the user already moved on (tapped a tab), don't yank
