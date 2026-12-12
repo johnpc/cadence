@@ -55,6 +55,36 @@ describe('SignIn', () => {
     expect(signIn).toHaveBeenCalledWith('cadence-test', 'pw');
   });
 
+  it('accepts a bare host for the server and stores it as https://', async () => {
+    localStorage.removeItem('cadence.server-url');
+    const signIn = vi.fn().mockResolvedValue(undefined);
+    renderSignIn(signIn);
+    const server = screen.getByTestId('signin-server');
+    // Not type="url": the browser's own validation would reject a bare host
+    // before our submit (which adds the scheme) ever ran.
+    expect(server).not.toHaveAttribute('type', 'url');
+    await userEvent.clear(server);
+    await userEvent.type(server, 'jellyfin.example.com/');
+    await userEvent.type(screen.getByTestId('signin-username'), 'u');
+    await userEvent.type(screen.getByTestId('signin-password'), 'p');
+    await userEvent.click(screen.getByTestId('signin-submit'));
+    expect(signIn).toHaveBeenCalled();
+    expect(localStorage.getItem('cadence.server-url')).toBe('https://jellyfin.example.com');
+  });
+
+  it('trims whitespace around the username but sends the password verbatim', async () => {
+    const signIn = vi.fn().mockResolvedValue(undefined);
+    renderSignIn(signIn);
+    const server = screen.getByTestId('signin-server');
+    await userEvent.clear(server);
+    await userEvent.type(server, ' https://jf.example.com ');
+    await userEvent.type(screen.getByTestId('signin-username'), ' cadence-test ');
+    await userEvent.type(screen.getByTestId('signin-password'), ' pw ');
+    await userEvent.click(screen.getByTestId('signin-submit'));
+    expect(signIn).toHaveBeenCalledWith('cadence-test', ' pw ');
+    expect(localStorage.getItem('cadence.server-url')).toBe('https://jf.example.com');
+  });
+
   it('persists the entered server URL before authenticating', async () => {
     localStorage.removeItem('cadence.server-url');
     const signIn = vi.fn().mockResolvedValue(undefined);
