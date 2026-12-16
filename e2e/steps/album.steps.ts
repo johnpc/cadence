@@ -43,10 +43,12 @@ Then('I see albums that fans also like', async ({ page }) => {
   // "Fans also like" is derived from the album's instant-mix radio. Most albums
   // yield sibling albums, but a sparse mix can legitimately produce none (the
   // section then renders nothing) — accept either the populated section or the
-  // tracklist that always precedes it, never a hung spinner.
+  // tracklist that always precedes it, never a hung spinner. `.or()` is
+  // strict — when both have rendered it resolves to two elements and throws —
+  // so take the first match.
   const similar = page.getByTestId('similar-album').first();
   const tracks = page.getByTestId('album-detail').getByTestId('track-row').first();
-  await expect(similar.or(tracks)).toBeAttached({ timeout: DATA_WAIT });
+  await expect(similar.or(tracks).first()).toBeAttached({ timeout: DATA_WAIT });
 });
 
 When('I save the album', async ({ page }) => {
