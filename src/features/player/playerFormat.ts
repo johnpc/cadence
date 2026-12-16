@@ -19,6 +19,16 @@ export function artistLine(item: JellyfinItem | null): string {
   return item.AlbumArtist ?? '';
 }
 
+/** The album line under the artist in the full player: "Neon Letters · 2021",
+ * just the album or just the year when only one is known, '' when neither is. */
+export function albumLine(item: JellyfinItem | null): string {
+  if (!item) return '';
+  const parts: string[] = [];
+  if (item.Album) parts.push(item.Album);
+  if (item.ProductionYear) parts.push(String(item.ProductionYear));
+  return parts.join(' · ');
+}
+
 /** A track's run time (m:ss) from Jellyfin's .NET ticks, or '' when unknown. */
 export function trackDuration(ticks: number | undefined): string {
   if (!ticks || ticks <= 0) return '';

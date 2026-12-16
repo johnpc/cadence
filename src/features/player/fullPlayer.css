@@ -146,6 +146,13 @@ a.fullplayer__title:focus-visible {
   text-overflow: ellipsis;
 }
 
+.fullplayer__album {
+  margin: var(--cad-space-1) 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .fullplayer__artist-link {
   color: inherit;
   text-decoration: none;

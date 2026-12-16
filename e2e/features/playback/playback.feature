@@ -187,3 +187,11 @@ Feature: Playback
     And I open the full player
     And I tap the artist in the full player
     Then I see the artist page
+
+  Scenario: The full player shows the track's album and release year
+    Given I am signed in
+    When I tap a track from search
+    And I open the full player
+    Then the full player shows the track's album and release year
+    When I tap the album in the full player
+    Then I see the album page

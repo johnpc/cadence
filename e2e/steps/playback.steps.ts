@@ -323,3 +323,23 @@ When('I press play in the Now-Playing bar', async ({ page }) => {
 Then('the full player offers to retry', async ({ page }) => {
   await expect(page.getByTestId('player-failed-hint')).toBeVisible({ timeout: DATA_WAIT });
 });
+
+Then("the full player shows the track's album and release year", async ({ page, $testInfo }) => {
+  // Every "love" track in the fixture library belongs to one of two tagged
+  // albums, so the line is asserted against that real data — not just "some text".
+  const line = page.getByTestId('full-player-album');
+  await expect(line).toBeVisible({ timeout: DATA_WAIT });
+  await expect(line).toHaveText(/^(Neon Letters · 2021|Love Letters EP · 2023)$/);
+  // The PR demo artifact: the full player with its new album · year line.
+  await page.screenshot({ path: $testInfo.outputPath('full-player-album-year.png') });
+});
+
+When('I tap the album in the full player', async ({ page }) => {
+  const link = page.getByTestId('full-player-album').getByRole('link');
+  await expect(link).toBeVisible({ timeout: DATA_WAIT });
+  await link.click({ force: true });
+});
+
+Then('I see the album page', async ({ page }) => {
+  await expect(page.getByTestId('album-detail')).toBeVisible({ timeout: DATA_WAIT });
+});

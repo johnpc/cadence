@@ -5,6 +5,7 @@ import {
   durationWords,
   formatTime,
   trackDuration,
+  albumLine,
 } from './playerFormat';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -89,5 +90,25 @@ describe('artistLine', () => {
   it('is empty for null / no artist', () => {
     expect(artistLine(null)).toBe('');
     expect(artistLine(base)).toBe('');
+  });
+});
+
+describe('albumLine', () => {
+  it('joins album and release year with a middle dot', () => {
+    expect(
+      albumLine({ Id: 't', Name: 'T', Type: 'Audio', Album: 'Neon Letters', ProductionYear: 2021 }),
+    ).toBe('Neon Letters · 2021');
+  });
+
+  it('shows just the album or just the year when only one is known', () => {
+    expect(albumLine({ Id: 't', Name: 'T', Type: 'Audio', Album: 'Neon Letters' })).toBe(
+      'Neon Letters',
+    );
+    expect(albumLine({ Id: 't', Name: 'T', Type: 'Audio', ProductionYear: 1999 })).toBe('1999');
+  });
+
+  it('is empty when neither is known or there is no track', () => {
+    expect(albumLine({ Id: 't', Name: 'T', Type: 'Audio' })).toBe('');
+    expect(albumLine(null)).toBe('');
   });
 });
