@@ -1,14 +1,16 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { artistLine } from './playerFormat';
+import { FullPlayerAlbum } from './FullPlayerAlbum';
 import { LikeButton } from '../library/LikeButton';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 import { isAudiobook } from '../audiobook/isAudiobook';
 import { displayTitle } from '../audiobook/bookTitle';
 
 /** The full player's title block: the track name links to its own song page,
- * the artist(s) beneath link to their artist pages, and a like toggle sits
- * alongside. Falls back to a plain artist line when no artist ids are present. */
+ * the artist(s) beneath link to their artist pages, the album · release year
+ * line beneath that links to the album, and a like toggle sits alongside.
+ * Falls back to a plain artist line when no artist ids are present. */
 export function FullPlayerTitle({
   track,
   onNavigate,
@@ -48,6 +50,7 @@ export function FullPlayerTitle({
               ))
             : artistLine(track)}
         </p>
+        <FullPlayerAlbum track={track} onNavigate={onNavigate} />
       </div>
       {track && <LikeButton track={track} size={26} />}
     </div>
