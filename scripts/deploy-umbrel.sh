@@ -22,7 +22,7 @@
 # server: values are read and written server-side and never printed.
 set -euo pipefail
 
-HOST="${UMBREL_HOST:-umbrel@192.168.7.211}"
+HOST="${UMBREL_HOST:-umbrel@10.0.0.14}"
 STACK=cadence
 # The stack runs on umbrel's HOST docker daemon (moved off the legacy Dockge dind
 # on 2026-11-16; the old dind copy under dockge-stacks/ is dead — never deploy there).

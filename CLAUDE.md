@@ -223,14 +223,14 @@ gh workflow run deploy-web.yml -f tag=<tag> # same, from the Mac mini runner
 - **iOS bundle id:** `com.johncorser.cadence`. Apple **team id `JW5SC3NYUV`**.
   `ITSAppUsesNonExemptEncryption=false`.
 - **Deploy:** CI publishes `mrorbitman/cadence:sha-<short>` (+ `latest`) → umbrel host docker
-  (192.168.7.211, stack dir `/home/umbrel/homelab/stacks/cadence`; moved off the legacy Dockge dind 2026-11-16) → cloudflared `cadence.jpc.io`, host port 8095. **`deploy/compose.yaml` is the
+  (10.0.0.14, stack dir `/home/umbrel/homelab/stacks/cadence`; moved off the legacy Dockge dind 2026-11-16) → cloudflared `cadence.jpc.io`, host port 8095. **`deploy/compose.yaml` is the
   only compose**; the server keeps just a `.env` (tag + URLs + keys). `scripts/deploy-umbrel.sh
 check` (read-only drift check), `deploy <tag>` (pull, up, verify config.js + server-agnostic
   bundle). **Deploys are automatic on green main:** `deploy-web.yml` runs on the Mac mini runner
   after `Publish Docker image` succeeds and deploys `sha-<first 7 of the commit>` (refuses a tag
   not on Docker Hub; fails loudly, never auto-rolls back). SSH auth = dedicated key
   `john@mini:~/.ssh/cadence_deploy`, whose umbrel `authorized_keys` line is pinned
-  `from="192.168.6.202"` (the mini's LAN IP — if DHCP moves it, deploys fail with "Permission
+  `from="10.0.0.89,10.0.0.244"` (the mini's wired + Wi-Fi LAN IPs, reserved on the Xfinity gateway since 2026-12-17 — if they move, deploys fail with "Permission
   denied"; update that line) + no-pty/no-forwarding. **Rollback:** a failed deploy prints the
   previous tag; run `scripts/deploy-umbrel.sh deploy <prev-tag>` from a LAN machine, or
   `gh workflow run deploy-web.yml -f tag=<prev-tag>`. Each deploy backs up the server `.env` as

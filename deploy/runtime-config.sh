@@ -10,7 +10,7 @@
 #                  user can still override, and a saved choice wins).
 #   CAST_RECEIVER_APP_ID — custom Google Cast receiver app id; enables the
 #                  visualizer/lyrics/queue-on-TV receiver (see receiver/README).
-#   MARLIN_URL   — marlin-search indexer base URL (e.g. http://192.168.7.211:5000).
+#   MARLIN_URL   — marlin-search indexer base URL (e.g. http://10.0.0.14:5000).
 #                  When set (with MARLIN_TOKEN AND JELLYFIN_URL), nginx proxies
 #                  same-origin /api/search to it and injects the token
 #                  server-side, and the app uses that instead of Jellyfin's native
