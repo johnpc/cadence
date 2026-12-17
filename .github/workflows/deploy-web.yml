@@ -3,7 +3,7 @@ name: Deploy web (cadence.jpc.io)
 # Continuous deploy: every green push to main ships its freshly published image
 # (mrorbitman/cadence:sha-<short>, from docker-publish.yml) to the self-hosted
 # stack on umbrel. Runs on the self-hosted Mac mini because umbrel is LAN-only
-# (192.168.7.211) — nothing is exposed to the internet for this.
+# (10.0.0.14) — nothing is exposed to the internet for this.
 #
 # SSH: the runner (user john on the mini) uses a dedicated key, ~/.ssh/cadence_deploy,
 # whose umbrel authorized_keys entry is restricted to the mini's LAN IP
