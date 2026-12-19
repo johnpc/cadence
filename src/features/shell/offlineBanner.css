@@ -27,3 +27,48 @@
   text-decoration: underline;
   font-weight: 700;
 }
+
+/* The "switch to Offline mode" action reads as the same inline link. */
+.offline-banner__button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Offline MODE (forced in Settings) is permanent, so the banner must not float
+   over every page's title the way the transient "you're offline" strip does:
+   it takes a one-line band of its own and the shell starts beneath it — the same
+   push the App Store banner uses. ion-app is the banner's containing block, so
+   the band sits in the space the push opened up above it, and the shell's own
+   safe-top collapses because the band owns the status-bar inset. */
+:root.app-offline ion-app {
+  top: calc(env(safe-area-inset-top, 0px) + var(--cad-bar-height));
+  --cad-safe-top: 0px;
+  --ion-safe-area-top: 0px;
+}
+
+:root.app-offline ion-header ion-toolbar:first-of-type {
+  padding-top: 0;
+}
+
+:root.app-offline .offline-banner {
+  top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--cad-bar-height)));
+  height: calc(env(safe-area-inset-top, 0px) + var(--cad-bar-height));
+  padding: env(safe-area-inset-top, 0px) var(--cad-space-4) 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* With the App Store banner too, that band already absorbed the inset: stack ours
+   right under it. */
+:root.app-offline body.app-has-store-banner ion-app {
+  top: calc(env(safe-area-inset-top, 0px) + 2 * var(--cad-bar-height));
+}
+
+:root.app-offline body.app-has-store-banner .offline-banner {
+  top: calc(-1 * var(--cad-bar-height));
+  height: var(--cad-bar-height);
+  padding-top: 0;
+}

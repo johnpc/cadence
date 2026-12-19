@@ -1,78 +1,85 @@
 import { Redirect, Route } from 'react-router-dom';
+import type { ReactElement } from 'react';
 import { Home } from './features/home/Home';
 import { Search } from './features/search/Search';
 import { Library } from './features/library/Library';
+import { OfflineRedirect } from './features/offline/OfflineRedirect';
 import * as L from './lazyPages';
+
+interface AppRoute {
+  key: string;
+  path?: string;
+  element: ReactElement;
+  /** What the route renders while Offline mode is on (default: the same). */
+  offline?: ReactElement;
+}
+
+/** The signed-in routes. In Offline mode the tab roots become their on-device
+ * counterparts and a collection's page is served from the downloads
+ * (OfflineRedirect) — so every link still lands somewhere that works with no
+ * server. The `/artist/:id/tracks` route precedes `/artist/:id` so the more
+ * specific path matches first. */
+const ROUTES: AppRoute[] = [
+  { key: 'home', path: '/home', element: <Home />, offline: <L.OfflineHome /> },
+  { key: 'search', path: '/search', element: <Search /> },
+  { key: 'library', path: '/library', element: <Library />, offline: <L.OfflineLibraryPage /> },
+  { key: 'liked', path: '/liked', element: <L.LikedSongsPage /> },
+  { key: 'downloads', path: '/downloads', element: <L.DownloadsPage /> },
+  {
+    key: 'audiobooks',
+    path: '/audiobooks',
+    element: <L.AudiobooksPage />,
+    offline: <L.OfflineBooksPage />,
+  },
+  {
+    key: 'audiobook',
+    path: '/audiobook/:id',
+    element: <L.BookDetail />,
+    offline: <OfflineRedirect kind="audiobook" />,
+  },
+  { key: 'offline', path: '/offline', element: <L.OfflineLibraryPage /> },
+  { key: 'offline-group', path: '/offline/:kind/:id', element: <L.OfflineGroupPage /> },
+  { key: 'settings', path: '/settings', element: <L.Settings /> },
+  {
+    key: 'playlist',
+    path: '/playlist/:id',
+    element: <L.PlaylistDetail />,
+    offline: <OfflineRedirect kind="playlist" />,
+  },
+  {
+    key: 'album',
+    path: '/album/:id',
+    element: <L.AlbumDetail />,
+    offline: <OfflineRedirect kind="album" />,
+  },
+  {
+    key: 'artist-tracks',
+    path: '/artist/:id/tracks',
+    element: <L.ArtistTracksPage />,
+    offline: <OfflineRedirect kind="artist" />,
+  },
+  {
+    key: 'artist',
+    path: '/artist/:id',
+    element: <L.ArtistDetail />,
+    offline: <OfflineRedirect kind="artist" />,
+  },
+  { key: 'song', path: '/song/:id', element: <L.SongDetail /> },
+  { key: 'genre', path: '/genre/:name', element: <L.GenreDetail /> },
+  { key: 'history', path: '/history', element: <L.History /> },
+  { key: 'requests', path: '/requests', element: <L.Requests /> },
+  { key: 'deezer-import', path: '/import/deezer', element: <L.DeezerImport /> },
+  { key: 'root', path: '/', element: <Redirect to="/home" /> },
+  { key: 'notfound', element: <L.NotFound /> },
+];
 
 /** The signed-in route table. Returned as an array (not a wrapper component) so
  * these stay DIRECT children of IonRouterOutlet — Ionic inspects the outlet's
- * direct children to drive page transitions, so they can't be nested. Extracted
- * from AppTabs to keep that file under the line gate. The `/artist/:id/tracks`
- * route precedes `/artist/:id` so the more specific path matches first. */
-export function appRouteList() {
-  return [
-    <Route exact path="/home" key="home">
-      <Home />
-    </Route>,
-    <Route exact path="/search" key="search">
-      <Search />
-    </Route>,
-    <Route exact path="/library" key="library">
-      <Library />
-    </Route>,
-    <Route exact path="/liked" key="liked">
-      <L.LikedSongsPage />
-    </Route>,
-    <Route exact path="/downloads" key="downloads">
-      <L.DownloadsPage />
-    </Route>,
-    <Route exact path="/audiobooks" key="audiobooks">
-      <L.AudiobooksPage />
-    </Route>,
-    <Route exact path="/audiobook/:id" key="audiobook">
-      <L.BookDetail />
-    </Route>,
-    <Route exact path="/offline" key="offline">
-      <L.OfflineLibraryPage />
-    </Route>,
-    <Route exact path="/offline/:kind/:id" key="offline-group">
-      <L.OfflineGroupPage />
-    </Route>,
-    <Route exact path="/settings" key="settings">
-      <L.Settings />
-    </Route>,
-    <Route exact path="/playlist/:id" key="playlist">
-      <L.PlaylistDetail />
-    </Route>,
-    <Route exact path="/album/:id" key="album">
-      <L.AlbumDetail />
-    </Route>,
-    <Route exact path="/artist/:id/tracks" key="artist-tracks">
-      <L.ArtistTracksPage />
-    </Route>,
-    <Route exact path="/artist/:id" key="artist">
-      <L.ArtistDetail />
-    </Route>,
-    <Route exact path="/song/:id" key="song">
-      <L.SongDetail />
-    </Route>,
-    <Route exact path="/genre/:name" key="genre">
-      <L.GenreDetail />
-    </Route>,
-    <Route exact path="/history" key="history">
-      <L.History />
-    </Route>,
-    <Route exact path="/requests" key="requests">
-      <L.Requests />
-    </Route>,
-    <Route exact path="/import/deezer" key="deezer-import">
-      <L.DeezerImport />
-    </Route>,
-    <Route exact path="/" key="root">
-      <Redirect to="/home" />
-    </Route>,
-    <Route key="notfound">
-      <L.NotFound />
-    </Route>,
-  ];
+ * direct children to drive page transitions, so they can't be nested. */
+export function appRouteList({ offline }: { offline: boolean }) {
+  return ROUTES.map((r) => (
+    <Route exact={r.path !== undefined} path={r.path} key={r.key}>
+      {offline && r.offline ? r.offline : r.element}
+    </Route>
+  ));
 }

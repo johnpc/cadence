@@ -36,9 +36,9 @@ describe('Search', () => {
     vi.resetAllMocks();
   });
 
-  it('shows the idle prompt before typing', () => {
+  it('shows the idle prompt before typing', async () => {
     renderSearch();
-    expect(screen.getByTestId('search-idle')).toBeInTheDocument();
+    expect(await screen.findByTestId('search-idle')).toBeInTheDocument();
   });
 
   it('renders grouped real results', async () => {

@@ -5,6 +5,7 @@ import {
   library,
   book,
   addCircleOutline,
+  cloudDownloadOutline,
   chevronBack,
   chevronForward,
 } from 'ionicons/icons';
@@ -12,6 +13,8 @@ import { NavLink } from 'react-router-dom';
 import { LibraryList } from './LibraryList';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { isExtensionEnabled } from '../../extensions/flags';
+import { useForceOffline } from '../settings/useForceOffline';
+import { lazy, Suspense } from 'react';
 import './desktopSidebar.css';
 
 const NAV = [
@@ -32,16 +35,38 @@ const REQUESTS_NAV = {
   testid: 'nav-requests',
 };
 
+// Only shown in Offline mode, so it stays out of the entry bundle (size budget).
+const OfflineSidebarNav = lazy(() =>
+  import('../offline/OfflineSidebarNav').then((m) => ({ default: m.OfflineSidebarNav })),
+);
+
+// Offline mode: the library entry is the Downloads tab, and Requests (a server
+// feature) is gone — mirroring the mobile tab bar.
+const OFFLINE_LIBRARY_NAV = {
+  to: '/library',
+  icon: cloudDownloadOutline,
+  label: 'Downloads',
+  testid: 'nav-library',
+};
+
+function navItems(offline: boolean) {
+  if (offline) return NAV.map((n) => (n.testid === 'nav-library' ? OFFLINE_LIBRARY_NAV : n));
+  return isExtensionEnabled('requests') ? [...NAV, REQUESTS_NAV] : NAV;
+}
+
 /** Spotify-style persistent left sidebar, shown only at desktop widths (CSS).
- * Top: primary nav + a collapse toggle. Below: the full Your Library list.
+ * Top: primary nav + a collapse toggle. Below: the full Your Library list — or,
+ * in Offline mode, the downloaded categories (OfflineSidebarNav).
  * Collapsed, it becomes an icons-only rail so the main area gets more room. */
 export function DesktopSidebar() {
   const { collapsed, toggle } = useSidebarCollapsed();
-  const nav = isExtensionEnabled('requests') ? [...NAV, REQUESTS_NAV] : NAV;
+  const { forceOffline } = useForceOffline();
+  const nav = navItems(forceOffline);
   return (
     <aside
       className={collapsed ? 'sidebar sidebar--collapsed' : 'sidebar'}
       data-testid="desktop-sidebar"
+      data-offline={forceOffline || undefined}
     >
       <button
         type="button"
@@ -69,7 +94,13 @@ export function DesktopSidebar() {
         ))}
       </nav>
       <div className="sidebar__library">
-        <LibraryList />
+        {forceOffline ? (
+          <Suspense fallback={null}>
+            <OfflineSidebarNav />
+          </Suspense>
+        ) : (
+          <LibraryList />
+        )}
       </div>
     </aside>
   );

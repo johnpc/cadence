@@ -5,9 +5,8 @@ import { LoadState } from '../../components/LoadState';
 import { TrackListSkeleton } from '../../components/Skeleton';
 import { SearchResults } from './SearchResults';
 import { SearchFilters, type SearchFilter } from './SearchFilters';
-import { RecentSearches } from './RecentSearches';
 import { SearchEmptyExtras } from '../../extensions/slots/SearchEmptyExtras';
-import { GenreTiles } from '../genre/GenreTiles';
+import { LazySearchIdle } from './LazySearchIdle';
 import { useSearch } from './useSearch';
 import { useRecentSearches } from './useRecentSearches';
 import { useActivateResult } from './useActivateResult';
@@ -33,17 +32,14 @@ export function Search() {
         <IonSearchbar
           value={s.query}
           debounce={0}
-          placeholder="Songs, albums, artists"
+          placeholder={s.offline ? 'Your downloads' : 'Songs, albums, artists'}
           onIonInput={(e) => s.setQuery(e.detail.value ?? '')}
           onKeyDown={onEnter}
           data-testid="search-input"
         />
       </div>
       {s.isIdle ? (
-        <>
-          <RecentSearches recents={recents} onClear={clear} onRemove={remove} />
-          <GenreTiles />
-        </>
+        <LazySearchIdle recents={recents} onClear={clear} onRemove={remove} offline={s.offline} />
       ) : (
         <>
           <SearchFilters filter={filter} onChange={setFilter} />

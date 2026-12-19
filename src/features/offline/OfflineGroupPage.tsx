@@ -25,7 +25,7 @@ export function OfflineGroupPage() {
       <IonHeader>
         <IonToolbar>
           <IonButtons slot="start">
-            <IonBackButton defaultHref="/library" />
+            <IonBackButton defaultHref="/home" />
           </IonButtons>
           <IonTitle>{group?.title ?? 'Downloaded'}</IonTitle>
         </IonToolbar>

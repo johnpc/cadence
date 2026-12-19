@@ -3,7 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { OfflineBanner } from './OfflineBanner';
 import { markReachable, markUnreachable, __resetReachability } from '../../lib/reachabilityStore';
-import { writeForceOffline } from '../settings/forceOfflineStore';
+import { readForceOffline, writeForceOffline } from '../settings/forceOfflineStore';
+import userEvent from '@testing-library/user-event';
 
 const renderBanner = () =>
   render(
@@ -48,6 +49,16 @@ describe('OfflineBanner', () => {
     renderBanner();
     act(() => markReachable());
     expect(screen.getByTestId('offline-settings-link')).toHaveAttribute('href', '/settings');
+  });
+
+  it('offers a one-tap switch into Offline mode while the server is unreachable', async () => {
+    renderBanner();
+    act(() => markUnreachable());
+    expect(screen.queryByTestId('offline-settings-link')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('offline-switch'));
+    expect(readForceOffline()).toBe(true);
+    expect(screen.getByTestId('offline-banner')).toHaveTextContent(/offline mode is on/i);
+    expect(screen.queryByTestId('offline-switch')).not.toBeInTheDocument();
   });
 
   it('appears when a request fails and clears once one succeeds again', () => {

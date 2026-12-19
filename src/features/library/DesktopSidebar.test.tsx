@@ -15,6 +15,7 @@ import { getFavoriteSongs, getFavoriteAlbums } from '../../lib/jellyfinItems';
 import { getFavoriteArtists } from '../../lib/jellyfinArtists';
 import { getPlaylists } from '../../lib/jellyfinPlaylists';
 import { DesktopSidebar } from './DesktopSidebar';
+import { writeForceOffline } from '../settings/forceOfflineStore';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 describe('DesktopSidebar', () => {
@@ -81,5 +82,17 @@ describe('DesktopSidebar', () => {
     localStorage.setItem('cadence.sidebar-collapsed', '1');
     renderWithProviders(<DesktopSidebar />);
     expect(screen.getByTestId('sidebar-collapse')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('in Offline mode relabels the library link Downloads, hides Requests, and lists the downloads', async () => {
+    window.__CADENCE_CONFIG__ = { lidarrProxy: true };
+    writeForceOffline(true);
+    renderWithProviders(<DesktopSidebar />);
+    expect(screen.getByTestId('nav-library')).toHaveTextContent('Downloads');
+    expect(screen.queryByTestId('nav-requests')).not.toBeInTheDocument();
+    // The offline list is a lazy chunk (entry-bundle budget) — wait for it.
+    expect(await screen.findByTestId('offline-sidebar')).toBeInTheDocument();
+    expect(screen.queryByTestId('library-list')).not.toBeInTheDocument();
+    expect(screen.getByTestId('desktop-sidebar')).toHaveAttribute('data-offline', 'true');
   });
 });

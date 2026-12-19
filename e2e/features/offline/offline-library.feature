@@ -16,3 +16,27 @@ Feature: Offline library
     Then the offline library shows my downloaded content
     When I open the Songs section of the offline library
     Then I see a downloaded song there
+
+  Scenario: Offline mode turns Cadence into a player for what's on this device
+    Given I am signed in
+    When I open the Search tab
+    And I search for "love"
+    Then I see song results
+    When I download the first song result
+    Then the first song result shows as downloaded
+    When I turn on Offline mode in Settings
+    And I open the offline home
+    Then Home is the offline home, counting 1 downloaded song
+    And the offline home has an "Albums" shelf with my downloaded album
+    And the library tab is labelled "Downloads"
+    When I open the Search tab
+    Then search offers only my downloads
+    When I open the Books tab in offline mode
+    Then Books says I have no downloaded books
+    When I open the first album on the offline home
+    Then I see the album's downloaded songs
+    When I open that album's regular page by URL
+    Then I land on its downloaded songs instead
+    When I turn Offline mode off from the offline home
+    Then the library tab is labelled "Your Library"
+    And Home shows the streaming shelves again

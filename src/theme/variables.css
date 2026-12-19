@@ -143,6 +143,18 @@
   --ion-item-background: var(--cad-surface);
 }
 
+/* Offline mode re-skins the accent — the same canvas and type, but a warm amber
+ * instead of the green — so the on-device player is recognisably a different
+ * mode at a glance (useOfflineShell sets the class on <html>). Set on :root so
+ * the Ionic mappings above re-resolve to it as well. */
+:root.app-offline {
+  --cad-accent: #f5a524;
+  --cad-accent-text: #f5a524;
+  --cad-accent-pressed: #d98f17;
+  --ion-color-primary-rgb: 245, 165, 36;
+  --ion-color-primary-tint: #f7b445;
+}
+
 /* Dark is the default color-scheme. */
 :root {
   color-scheme: dark;
@@ -179,6 +191,12 @@
   --ion-background-color-rgb: 255, 255, 255;
   --ion-text-color-rgb: 18, 18, 18;
   --ion-tab-bar-background: #f7f7f7;
+}
+
+/* Light + Offline mode: the amber needs to darken to stay readable as text. */
+:root[data-theme='light'].app-offline {
+  --cad-accent-text: #8a5a00;
+  --cad-accent-pressed: #c47f12;
 }
 
 /* ============================================================
