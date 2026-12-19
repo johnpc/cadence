@@ -68,6 +68,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // A lock-screen / Bluetooth remote command → the matching DOM event.
         nowPlaying.onCommand = { [weak self] cmd in self?.dispatchNowPlayingCommand(cmd) }
         nowPlaying.onSeek = { [weak self] seconds in self?.dispatchNowPlayingSeek(seconds) }
+        nowPlaying.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
         nowPlaying.activate()
     }
 
@@ -130,6 +131,17 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         ]
         guard let evt = events[command] else { return }
         webView?.evaluateJavaScript("window.dispatchEvent(new Event('\(evt)'))", completionHandler: nil)
+    }
+
+    /// Record a native-side event into the web diagnostics timeline (opt-in on the
+    /// JS side; a no-op when the global isn't installed). Same relay AppDelegate uses.
+    private func nativeLog(_ category: String, _ message: String) {
+        let c = category.replacingOccurrences(of: "'", with: "")
+        let m = message.replacingOccurrences(of: "'", with: "")
+        webView?.evaluateJavaScript(
+            "window.__cadenceNativeLog && window.__cadenceNativeLog('\(c)','\(m)')",
+            completionHandler: nil
+        )
     }
 
     /// The lock-screen scrubber's absolute seek → a CustomEvent carrying the

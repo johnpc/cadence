@@ -74,7 +74,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
             AVAudioSession.InterruptionType(rawValue: raw) == .ended
         else {
-            nativeLog("interruption", "began")
+            // Name the reason: a Bluetooth / headphone disconnect interrupts with
+            // `routeDisconnected`, and THAT interruption never gets an `.ended` —
+            // so nothing below re-activates the session. The lock-screen command
+            // path covers it instead (NowPlayingBridge.handle); the log line is
+            // how a device diagnostics trace tells the two apart.
+            nativeLog("interruption", "began (\(interruptionReason(notification.userInfo)))")
             return
         }
         nativeLog("interruption", "ended")
@@ -95,6 +100,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // user's play intent, so this never overrides a deliberate pause.
         guard shouldResume else { return }
         nudgeWebPlayerToResume()
+    }
+
+    /// The interruption's reason as a diagnostics label. `routeDisconnected` (iOS 17+)
+    /// is the one with no matching `.ended` notification.
+    private func interruptionReason(_ info: [AnyHashable: Any]?) -> String {
+        guard let raw = info?[AVAudioSessionInterruptionReasonKey] as? UInt else { return "reason=unknown" }
+        if #available(iOS 17.0, *), raw == AVAudioSession.InterruptionReason.routeDisconnected.rawValue {
+            return "reason=routeDisconnected, no end will follow"
+        }
+        return "reason=\(raw)"
     }
 
     // Tell the web player to re-assert playback (it only acts if it still intends

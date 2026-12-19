@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import MediaPlayer
+import AVFoundation
 
 /// Registers Cadence as a DURABLE OS "Now Playing" app via MPNowPlayingInfoCenter
 /// + MPRemoteCommandCenter, and relays the remote transport commands back to the
@@ -22,6 +23,18 @@ final class NowPlayingBridge: NSObject {
     var onCommand: ((String) -> Void)?
     /// Absolute-seek target in seconds from the lock-screen scrubber.
     var onSeek: ((Double) -> Void)?
+    /// Native-side diagnostics (category, message) → the web diagnostics timeline.
+    var onLog: ((String, String) -> Void)?
+    /// Re-activate the app's AVAudioSession; returns whether iOS accepted. Injectable
+    /// so tests can observe the call without an audio session.
+    var reactivateAudioSession: () -> Bool = {
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+            return true
+        } catch {
+            return false
+        }
+    }
 
     private var artworkURL: String?
     private var artworkCache: MPMediaItemArtwork?
@@ -33,14 +46,14 @@ final class NowPlayingBridge: NSObject {
     /// player and returns `.success` so iOS keeps sending us commands.
     func activate() {
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.addTarget { [weak self] _ in self?.forward("play") ?? .commandFailed }
-        center.pauseCommand.addTarget { [weak self] _ in self?.forward("pause") ?? .commandFailed }
+        center.playCommand.addTarget { [weak self] _ in self?.handle("play") ?? .commandFailed }
+        center.pauseCommand.addTarget { [weak self] _ in self?.handle("pause") ?? .commandFailed }
         // A toggle from some accessories → derive from the last known state.
         center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            self?.forward(self?.isPlaying == true ? "pause" : "play") ?? .commandFailed
+            self?.handle(self?.isPlaying == true ? "pause" : "play") ?? .commandFailed
         }
-        center.nextTrackCommand.addTarget { [weak self] _ in self?.forward("next") ?? .commandFailed }
-        center.previousTrackCommand.addTarget { [weak self] _ in self?.forward("prev") ?? .commandFailed }
+        center.nextTrackCommand.addTarget { [weak self] _ in self?.handle("next") ?? .commandFailed }
+        center.previousTrackCommand.addTarget { [weak self] _ in self?.handle("prev") ?? .commandFailed }
         // Explicitly enable track skip. addTarget enables a command implicitly, but
         // asserting it here guards against any later OS/state reset silently
         // disabling it — the skip buttons are the whole point of a music player's
@@ -61,7 +74,33 @@ final class NowPlayingBridge: NSObject {
 
     private var isPlaying = false
 
-    private func forward(_ command: String) -> MPRemoteCommandHandlerStatus {
+    /// Whether a remote command will START sound on a currently silent player —
+    /// the case that needs the audio session re-activated first (see `handle`).
+    /// Pause never does; play/next/prev while already playing have a live
+    /// session, and re-activating one mid-playback itself fires an interruption
+    /// that pauses the WKWebView's <audio> (the #318 pause loop).
+    static func startsAudio(_ command: String, isPlaying: Bool) -> Bool {
+        !isPlaying && ["play", "next", "prev"].contains(command)
+    }
+
+    /// A remote command arrived: re-assert the audio session when it is about to
+    /// start sound, then relay it to the web player.
+    ///
+    /// Why: when Bluetooth / headphones disconnect, iOS pauses us AND interrupts
+    /// the audio session with reason `routeDisconnected` — and that interruption
+    /// never gets an `.ended` notification, so the session stays inactive and
+    /// WebKit's media session stays "interrupted". A lock-screen play then reaches
+    /// the web player, which calls `audio.play()`, and WebKit silently refuses
+    /// (it cannot activate the session from the background on its own). Opening
+    /// the app was the only way out. The MPRemoteCommandCenter handler is the one
+    /// background context where iOS lets the Now Playing app activate its session,
+    /// so do it HERE, synchronously, before the play travels to the web layer —
+    /// the same cure that fixed the dead first tap after a call (#362).
+    func handle(_ command: String) -> MPRemoteCommandHandlerStatus {
+        if NowPlayingBridge.startsAudio(command, isPlaying: isPlaying) {
+            let ok = reactivateAudioSession()
+            onLog?("remote-command", "\(command) from silence — audio session reactivated: \(ok)")
+        }
         DispatchQueue.main.async { [weak self] in self?.onCommand?(command) }
         return .success
     }
