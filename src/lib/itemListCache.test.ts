@@ -49,4 +49,15 @@ describe('createItemListCache', () => {
     const c = createItemListCache('cadence.test-cache');
     expect(c.get('a')).toBeUndefined();
   });
+
+  it('lists cached ids newest-first', () => {
+    const c = createItemListCache('test.ids');
+    c.set('old', []);
+    const store = JSON.parse(localStorage.getItem('test.ids') ?? '{}');
+    store.old.at = 1;
+    localStorage.setItem('test.ids', JSON.stringify(store));
+    c.set('new', []);
+    expect(c.ids()).toEqual(['new', 'old']);
+    expect(createItemListCache('test.empty').ids()).toEqual([]);
+  });
 });

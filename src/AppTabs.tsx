@@ -28,9 +28,15 @@ import './appTabs.css';
  * Library, not a tab. Detail pages are code-split (lazyPages). IonRouterOutlet
  * MUST be a direct child of IonTabs (Ionic inspects its direct children).
  *
- * With Offline mode on (useOfflineShell) the same four tabs become the
- * on-device player: an offline Home, downloads-only Search, "Downloads" in
- * place of Your Library, and downloaded Books; Requests (server-only) hides.
+ * The shell has two modes (ShellMode, useOfflineShell): `streaming`, and
+ * `offline` where the same four tabs become the on-device player — an offline
+ * Home, downloads-only Search, "Downloads" in place of Your Library, downloaded
+ * Books; Requests (server-only) hides. IonTabs is KEYED by the mode so a change
+ * remounts the whole tab shell: Ionic's router outlet caches each tab's page
+ * element per view item and swapping the component inside a mounted route
+ * leaves stale/invisible pages (a dead Back button in Settings, the Search tab
+ * showing Downloads). A fresh outlet renders the current URL with the right
+ * pages. The player lives above this component, so audio is unaffected.
  */
 export function AppTabs() {
   // body sidebar class + "/" search hotkey + "?" shortcuts-help overlay state
@@ -43,18 +49,19 @@ export function AppTabs() {
   // Keep the iOS "Continue listening" widget fed (no-op off native iOS). Deep
   // links are routed at the root (AppRoutes) so they work while signed out too.
   useWidgetSync();
-  const offline = useOfflineShell();
+  const mode = useOfflineShell();
+  const offline = mode === 'offline';
   return (
     <>
       <OfflineBanner />
       <NowPlayingAnnouncer />
       <LazyKeyboardShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <DesktopSidebar />
-      <IonTabs>
+      <IonTabs key={mode}>
         <div className="apptabs__npbar" slot="bottom">
           <NowPlayingBar />
         </div>
-        <IonRouterOutlet>{appRouteList({ offline })}</IonRouterOutlet>
+        <IonRouterOutlet>{appRouteList(mode)}</IonRouterOutlet>
         <IonTabBar slot="bottom" data-offline={offline || undefined}>
           <IonTabButton tab="home" href="/home" onClick={retap('/home')}>
             <IonIcon aria-hidden="true" icon={home} />

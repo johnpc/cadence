@@ -5,16 +5,17 @@ import { Search } from './features/search/Search';
 import { Library } from './features/library/Library';
 import { OfflineRedirect } from './features/offline/OfflineRedirect';
 import * as L from './lazyPages';
+import type { ShellMode } from './features/shell/useOfflineShell';
 
 interface AppRoute {
   key: string;
   path?: string;
   element: ReactElement;
-  /** What the route renders while Offline mode is on (default: the same). */
+  /** What the route renders in the `offline` shell (default: the same). */
   offline?: ReactElement;
 }
 
-/** The signed-in routes. In Offline mode the tab roots become their on-device
+/** The signed-in routes. In the offline shell the tab roots become their on-device
  * counterparts and a collection's page is served from the downloads
  * (OfflineRedirect) — so every link still lands somewhere that works with no
  * server. The `/artist/:id/tracks` route precedes `/artist/:id` so the more
@@ -76,10 +77,10 @@ const ROUTES: AppRoute[] = [
 /** The signed-in route table. Returned as an array (not a wrapper component) so
  * these stay DIRECT children of IonRouterOutlet — Ionic inspects the outlet's
  * direct children to drive page transitions, so they can't be nested. */
-export function appRouteList({ offline }: { offline: boolean }) {
+export function appRouteList(mode: ShellMode) {
   return ROUTES.map((r) => (
     <Route exact={r.path !== undefined} path={r.path} key={r.key}>
-      {offline && r.offline ? r.offline : r.element}
+      {mode === 'offline' && r.offline ? r.offline : r.element}
     </Route>
   ));
 }

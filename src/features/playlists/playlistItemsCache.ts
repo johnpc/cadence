@@ -22,3 +22,8 @@ export function fetchAndCachePlaylistItems(playlistId: string): Promise<Jellyfin
 export function setCachedPlaylistItems(playlistId: string, tracks: JellyfinItem[]): void {
   cache.set(playlistId, tracks);
 }
+
+/** Ids of every playlist whose tracks are cached (most recently seen first). */
+export function getCachedPlaylistIds(): string[] {
+  return cache.ids();
+}
