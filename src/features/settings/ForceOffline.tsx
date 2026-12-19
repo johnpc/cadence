@@ -13,7 +13,8 @@ export function ForceOffline() {
         <div className="autoplay__text">
           <h2 className="autoplay__title cad-kicker">Offline mode</h2>
           <p className="cad-meta">
-            Play only downloaded content, with no connection to your server.
+            Turns Cadence into a player for what’s on this device: Home, Search, Downloads and Books
+            show only downloaded music and audiobooks, and nothing touches your server.
           </p>
         </div>
         <IonToggle

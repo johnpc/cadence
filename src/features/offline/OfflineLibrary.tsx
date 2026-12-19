@@ -1,7 +1,8 @@
 import { IonSegment, IonSegmentButton, IonLabel } from '@ionic/react';
+import { useLocation } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
 import { useOfflineLibrary } from './useOfflineLibrary';
-import { useOfflineSegment, type OfflineSegment } from './useOfflineSegment';
+import { segmentFromSearch, useOfflineSegment, type OfflineSegment } from './useOfflineSegment';
 import { OfflineSegmentView } from './OfflineSegmentView';
 import './offlineLibrary.css';
 import { cloudOfflineOutline } from 'ionicons/icons';
@@ -21,7 +22,9 @@ const LABELS: Record<OfflineSegment, string> = {
  * unreachable. */
 export function OfflineLibrary() {
   const lib = useOfflineLibrary();
-  const { segment, setSegment, available } = useOfflineSegment(lib);
+  // `?section=albums` (the offline home's "Show all") opens on that category.
+  const { search } = useLocation();
+  const { segment, setSegment, available } = useOfflineSegment(lib, segmentFromSearch(search));
   return (
     <LoadState
       isLoading={false}

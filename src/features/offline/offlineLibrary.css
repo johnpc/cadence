@@ -16,3 +16,30 @@
 .offline-library ion-segment {
   margin-bottom: 12px;
 }
+
+/* Desktop sidebar: the downloaded categories as a compact list. */
+.offline-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-1);
+  padding: var(--cad-space-2) 0;
+}
+
+.offline-sidebar__title {
+  margin: 0 0 var(--cad-space-2);
+}
+
+.offline-sidebar__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--cad-space-2);
+  border-radius: var(--cad-radius-sm);
+  color: var(--cad-text);
+  text-decoration: none;
+}
+
+.offline-sidebar__row:hover {
+  background: var(--cad-elevated);
+}

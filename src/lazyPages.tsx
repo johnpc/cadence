@@ -42,6 +42,11 @@ export const OfflineLibraryPage = lazyPage(
   () => import('./features/offline/OfflineLibraryPage'),
   'OfflineLibraryPage',
 );
+export const OfflineHome = lazyPage(() => import('./features/offline/OfflineHome'), 'OfflineHome');
+export const OfflineBooksPage = lazyPage(
+  () => import('./features/offline/OfflineBooksPage'),
+  'OfflineBooksPage',
+);
 export const OfflineGroupPage = lazyPage(
   () => import('./features/offline/OfflineGroupPage'),
   'OfflineGroupPage',

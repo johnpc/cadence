@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { offlineSegments, useOfflineSegment } from './useOfflineSegment';
+import { offlineSegments, segmentFromSearch, useOfflineSegment } from './useOfflineSegment';
 import type { OfflineLibrary } from './offlineLibraryData';
 import type { OfflineGroup } from './offlineGroups';
 
@@ -36,7 +36,21 @@ describe('offlineSegments', () => {
   });
 });
 
+describe('segmentFromSearch', () => {
+  it('reads a known ?section=, ignoring unknown or missing values', () => {
+    expect(segmentFromSearch('?section=albums')).toBe('albums');
+    expect(segmentFromSearch('?section=videos')).toBeNull();
+    expect(segmentFromSearch('')).toBeNull();
+  });
+});
+
 describe('useOfflineSegment', () => {
+  it('opens on the requested initial segment when it has content', () => {
+    const l = lib({ albums: [group('a')], songs: [{ Id: 's' } as never] });
+    const { result } = renderHook(() => useOfflineSegment(l, 'songs'));
+    expect(result.current.segment).toBe('songs');
+  });
+
   it('defaults to the first NON-EMPTY segment', () => {
     const { result } = renderHook(() => useOfflineSegment(lib({ albums: [group('a')] })));
     expect(result.current.segment).toBe('albums');
