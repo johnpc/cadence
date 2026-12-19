@@ -9,12 +9,14 @@
 /* Begin PBXBuildFile section */
 		05EB72B361EE94932C9DD101 /* CadenceWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 519962128EBC80DE63B1C0F1 /* CadenceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		06FB7FA2C553EFB5C6EB325E /* NativeLogRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8619F417D781A54035520F /* NativeLogRelay.swift */; };
+		17D7E403335C1A2800AF10C0 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 76492D77F086747B1CCE6656 /* Foundation.framework */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		31C7FB382C2071A57A8C9CBB /* CadenceWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4AA906D0B31C43C856A1AA /* CadenceWatchApp.swift */; };
 		350F3B9DF6F8AF3CD4465228 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A84EEBC9D31C11133109D470 /* WatchBridge.swift */; };
 		35D8CE6FA7DFBBA6BEE33622 /* SecureSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B4ED573CC64CE8D491138D /* SecureSessionPlugin.swift */; };
 		3E3056C85FFA6B3F9CA84220 /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A59A34A80A879CE4B8DEE72 /* NowPlayingBridge.swift */; };
 		414C5494E4BBB78C65CEC6AE /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A5876C6A35F186B54F2470C /* Foundation.framework */; };
+		483A626D66738DD3BAD29A88 /* BackgroundDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF824CC2D92D66BF0387DA1 /* BackgroundDownloads.swift */; };
 		4D978A0E5C6F38FDAC29B74A /* NowPlayingBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0163BDF99D0259F77F142360 /* NowPlayingBridgeTests.swift */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
@@ -23,6 +25,7 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		540DFAF3143FB561256CCD3F /* CadenceWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F66FECF45855AB0C18B6DF52 /* CadenceWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5BEC0B299676E56044D7AA9C /* BackgroundDownloadPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD90FFCB7789BA3AF7719C8 /* BackgroundDownloadPlugin.swift */; };
 		5C5D617F06958BF208D94CBF /* AudioRouteLossTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 076395A451C5A3DD81ADD1A5 /* AudioRouteLossTests.swift */; };
 		5E962226B0035BCE6FA0302C /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 397A5C8B4E39BC3D12138D57 /* NowPlayingView.swift */; };
 		605B9E63B1AAE1A8AFCA6383 /* AudioRouteLoss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */; };
@@ -34,19 +37,29 @@
 		8081D63667A22DC11D497D8B /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59239E0340951BA7C4BA0DE7 /* WatchConnector.swift */; };
 		84C14619E5519B0BE807CDCE /* NativeLogRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8619F417D781A54035520F /* NativeLogRelay.swift */; };
 		95B24884DEC5A4FE3B06605D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACDF531C157768DA1A056434 /* Foundation.framework */; };
+		9DA13F895E4322AED098AC14 /* NativeDownloadUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DFEBA7AD069C457DEB5DBF4 /* NativeDownloadUITests.swift */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
 		A3072D8D620D9E7494FCF074 /* NativeLogRelayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */; };
 		A31C77D6188325D4B1AE2AC4 /* CadenceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3F29B5EA859F1ED43AB847 /* CadenceWidget.swift */; };
 		A68C31D9952D11896D53A687 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */; };
 		B503B3DF097D8161F07526DC /* AudioRouteLoss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */; };
+		B718D5C19711A872D8D6CA5D /* BackgroundDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AF0C94ACFBBC884DB2BDB07 /* BackgroundDownloadsTests.swift */; };
 		CAD0000100000000000000A1 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD0000100000000000000A2 /* MainViewController.swift */; };
 		CAD0000300000000000000A3 /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD0000200000000000000A2 /* NowPlayingBridge.swift */; };
+		D4AA5AB2C2870C4CF151D723 /* BackgroundDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FF824CC2D92D66BF0387DA1 /* BackgroundDownloads.swift */; };
 		D6ACF6F3D9EB618CD7B39C59 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A5876C6A35F186B54F2470C /* Foundation.framework */; };
 		EA1F42702D69C2801FBC503D /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */; };
 		F346BB7D2CE8107B3F00A7C7 /* KeychainStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		B24E1A365F76CE626F47853A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 504EC3031FED79650016851F;
+			remoteInfo = App;
+		};
 		B641CE289D8D26CE714A4EA8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -91,8 +104,10 @@
 /* Begin PBXFileReference section */
 		0163BDF99D0259F77F142360 /* NowPlayingBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NowPlayingBridgeTests.swift; path = AppTests/NowPlayingBridgeTests.swift; sourceTree = "<group>"; };
 		076395A451C5A3DD81ADD1A5 /* AudioRouteLossTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AudioRouteLossTests.swift; path = AppTests/AudioRouteLossTests.swift; sourceTree = "<group>"; };
+		0AF0C94ACFBBC884DB2BDB07 /* BackgroundDownloadsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackgroundDownloadsTests.swift; path = AppTests/BackgroundDownloadsTests.swift; sourceTree = "<group>"; };
 		171589B31ECA1A2069F672D1 /* CadenceWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CadenceWatchApp.swift; sourceTree = "<group>"; };
 		2A3F29B5EA859F1ED43AB847 /* CadenceWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CadenceWidget.swift; sourceTree = "<group>"; };
+		2AE23A2A32D465493BACEAD8 /* AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NativeLogRelayTests.swift; path = AppTests/NativeLogRelayTests.swift; sourceTree = "<group>"; };
 		397A5C8B4E39BC3D12138D57 /* NowPlayingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
@@ -100,6 +115,7 @@
 		3C8619F417D781A54035520F /* NativeLogRelay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeLogRelay.swift; sourceTree = "<group>"; };
 		3D3F4C3F48EABA90BA2A80CF /* ContinueListeningSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContinueListeningSnapshot.swift; sourceTree = "<group>"; };
 		491E91C975EFE844F1AAD6C8 /* NowPlaying.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
+		4FF824CC2D92D66BF0387DA1 /* BackgroundDownloads.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundDownloads.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -112,6 +128,7 @@
 		59239E0340951BA7C4BA0DE7 /* WatchConnector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
 		5B014422AD610BAAB3D26A69 /* NowPlayingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
 		6A4AA906D0B31C43C856A1AA /* CadenceWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CadenceWatchApp.swift; sourceTree = "<group>"; };
+		76492D77F086747B1CCE6656 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		7881036B54209EC3C031AB69 /* WatchConnector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchConnector.swift; sourceTree = "<group>"; };
 		7A59A34A80A879CE4B8DEE72 /* NowPlayingBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NowPlayingBridge.swift; path = App/NowPlayingBridge.swift; sourceTree = "<group>"; };
 		7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
@@ -119,6 +136,8 @@
 		849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioRouteLoss.swift; sourceTree = "<group>"; };
 		88DBF60A5C0D1460BB24F5C5 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9360C97C34E467F29E851D74 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9AD90FFCB7789BA3AF7719C8 /* BackgroundDownloadPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundDownloadPlugin.swift; sourceTree = "<group>"; };
+		9DFEBA7AD069C457DEB5DBF4 /* NativeDownloadUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NativeDownloadUITests.swift; path = AppUITests/NativeDownloadUITests.swift; sourceTree = "<group>"; };
 		A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeychainStoreTests.swift; path = AppTests/KeychainStoreTests.swift; sourceTree = "<group>"; };
 		A25E2FA59F5BFAF7676520BE /* CadenceWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CadenceWidget.entitlements; sourceTree = "<group>"; };
 		A84EEBC9D31C11133109D470 /* WatchBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
@@ -171,6 +190,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8EAF9BE29F4EEF17A74A5B29 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				17D7E403335C1A2800AF10C0 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -195,6 +222,7 @@
 				8BD602D278B18D1481F123B7 /* CadenceWatch */,
 				865D8728F10CE1CF1D0C06E5 /* CadenceWatch */,
 				CCF100514F8914F0F3B6C052 /* AppTests */,
+				D039346FECAC2BBF00F60F3D /* AppUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -206,6 +234,7 @@
 				E96F1DCAFD982F6232B2F8F4 /* CadenceWatch.app */,
 				F66FECF45855AB0C18B6DF52 /* CadenceWatch.app */,
 				F05076A09667A7FF9215BC3C /* AppTests.xctest */,
+				2AE23A2A32D465493BACEAD8 /* AppUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -230,6 +259,8 @@
 				849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */,
 				7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */,
 				3C8619F417D781A54035520F /* NativeLogRelay.swift */,
+				4FF824CC2D92D66BF0387DA1 /* BackgroundDownloads.swift */,
+				9AD90FFCB7789BA3AF7719C8 /* BackgroundDownloadPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -298,14 +329,24 @@
 				076395A451C5A3DD81ADD1A5 /* AudioRouteLossTests.swift */,
 				A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */,
 				32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */,
+				0AF0C94ACFBBC884DB2BDB07 /* BackgroundDownloadsTests.swift */,
 			);
 			name = AppTests;
+			sourceTree = "<group>";
+		};
+		D039346FECAC2BBF00F60F3D /* AppUITests */ = {
+			isa = PBXGroup;
+			children = (
+				9DFEBA7AD069C457DEB5DBF4 /* NativeDownloadUITests.swift */,
+			);
+			name = AppUITests;
 			sourceTree = "<group>";
 		};
 		F3EDF254EDFA4E67967221A9 /* iOS */ = {
 			isa = PBXGroup;
 			children = (
 				3A5876C6A35F186B54F2470C /* Foundation.framework */,
+				76492D77F086747B1CCE6656 /* Foundation.framework */,
 			);
 			name = iOS;
 			sourceTree = "<group>";
@@ -313,6 +354,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		292BC412912F2046504DCF42 /* AppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 24D1E841333FAC50330B22C2 /* Build configuration list for PBXNativeTarget "AppUITests" */;
+			buildPhases = (
+				97E2B7E2695FD68DB9FC6FD8 /* Sources */,
+				8EAF9BE29F4EEF17A74A5B29 /* Frameworks */,
+				BD9AE1FA44B3EC76DAF421FA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1279C9052B0FBF5128CDA650 /* PBXTargetDependency */,
+			);
+			name = AppUITests;
+			productName = AppUITests;
+			productReference = 2AE23A2A32D465493BACEAD8 /* AppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		504EC3031FED79650016851F /* App */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
@@ -421,6 +480,7 @@
 				68D6362D61C37F9DC6769C1C /* CadenceWidget */,
 				AF445D8D2B8ED166A97AEACF /* CadenceWatch */,
 				B0B4B5E9D85BDC74CAAA2BB0 /* AppTests */,
+				292BC412912F2046504DCF42 /* AppUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -440,6 +500,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		888B5662B60CFBEA6B01884E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD9AE1FA44B3EC76DAF421FA /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -529,6 +596,8 @@
 				B503B3DF097D8161F07526DC /* AudioRouteLoss.swift in Sources */,
 				A68C31D9952D11896D53A687 /* KeychainStore.swift in Sources */,
 				84C14619E5519B0BE807CDCE /* NativeLogRelay.swift in Sources */,
+				D4AA5AB2C2870C4CF151D723 /* BackgroundDownloads.swift in Sources */,
+				5BEC0B299676E56044D7AA9C /* BackgroundDownloadPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -552,6 +621,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		97E2B7E2695FD68DB9FC6FD8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9DA13F895E4322AED098AC14 /* NativeDownloadUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BCBC0AE58DFD615DCAD65C98 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -564,12 +641,20 @@
 				F346BB7D2CE8107B3F00A7C7 /* KeychainStoreTests.swift in Sources */,
 				06FB7FA2C553EFB5C6EB325E /* NativeLogRelay.swift in Sources */,
 				A3072D8D620D9E7494FCF074 /* NativeLogRelayTests.swift in Sources */,
+				483A626D66738DD3BAD29A88 /* BackgroundDownloads.swift in Sources */,
+				B718D5C19711A872D8D6CA5D /* BackgroundDownloadsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1279C9052B0FBF5128CDA650 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = App;
+			target = 504EC3031FED79650016851F /* App */;
+			targetProxy = B24E1A365F76CE626F47853A /* PBXContainerItemProxy */;
+		};
 		82372A3D7E7E9A08C8D2D7E4 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = CadenceWidget;
@@ -824,6 +909,21 @@
 			};
 			name = Release;
 		};
+		8B337A34B940EE1DA598EA8C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.johncorser.cadence.AppUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = App;
+			};
+			name = Debug;
+		};
 		9DA091427C6F3985C5AD0DFD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -844,6 +944,22 @@
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A747A63B7000D6B3BA383972 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.johncorser.cadence.AppUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = App;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -894,6 +1010,15 @@
 			buildConfigurations = (
 				9DA091427C6F3985C5AD0DFD /* Release */,
 				2D11EE5DCE22D73AF90A0021 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		24D1E841333FAC50330B22C2 /* Build configuration list for PBXNativeTarget "AppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A747A63B7000D6B3BA383972 /* Release */,
+				8B337A34B940EE1DA598EA8C /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

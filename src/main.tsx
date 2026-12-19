@@ -1,4 +1,5 @@
 import React from 'react';
+import { Capacitor } from '@capacitor/core';
 import { startLikeOutboxSync } from './features/library/likeOutboxSync';
 import { queryClient } from './lib/queryClient';
 import { createRoot } from 'react-dom/client';
@@ -26,6 +27,14 @@ void import('./lib/diagnostics/initDiagnostics').then((m) => m.initDiagnostics()
 
 // Send likes made offline (kept on disk) whenever the server is reachable again.
 startLikeOutboxSync(queryClient);
+
+// iOS app: index downloads the background URLSession finished while the web
+// layer was away, and re-attach to the ones still running (own chunk; native only).
+if (Capacitor.isNativePlatform()) {
+  void import('./features/downloads/nativeDownloadResume').then((m) =>
+    m.startNativeDownloadResume(),
+  );
+}
 
 // The offline index lives in IndexedDB; load it before the first render so an
 // offline launch sees its downloads (bounded — see hydrateDownloads).

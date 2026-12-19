@@ -36,9 +36,11 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// Key under which the snapshot JSON string is stored in the shared defaults.
     static let widgetSnapshotKey = "continueListeningSnapshot"
 
-    /// App-local Capacitor plugins (not from npm): the Keychain session store.
+    /// App-local Capacitor plugins (not from npm): the Keychain session store and
+    /// the background downloader (BackgroundDownloads.swift).
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SecureSessionPlugin())
+        bridge?.registerPluginInstance(BackgroundDownloadPlugin())
     }
 
     override func viewDidLoad() {
