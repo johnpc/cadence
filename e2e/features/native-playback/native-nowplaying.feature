@@ -29,6 +29,11 @@ Feature: Native iOS Now Playing bridge
     Then the first track is current again
     When native sends a seek command to 42 seconds
     Then the audio position is about 42 seconds
+    When native sends the "pause" transport command
+    And the app goes to the background
+    Then the player hands the lock screen to native
+    When native sends the "play" transport command
+    Then playback resumes from about 42 seconds
 
   Scenario: The web MediaSession publishes alongside the native bridge
     When I play a playlist

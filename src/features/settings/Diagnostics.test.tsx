@@ -11,6 +11,9 @@ const hook = {
   entries: [] as unknown[],
   clear: vi.fn(),
   asText: () => 'the log text',
+  handoffAvailable: false,
+  handoff: true,
+  setHandoff: vi.fn(),
 };
 vi.mock('./useDiagnostics', () => ({ useDiagnostics: () => hook }));
 vi.mock('../toast/useToast', () => ({ useToast: () => vi.fn() }));
@@ -35,7 +38,18 @@ afterEach(() => {
   hook.enabled = false;
   hook.uploadConfigured = true;
   hook.entries = [];
+  hook.handoffAvailable = false;
   vi.clearAllMocks();
+});
+
+describe('lock-screen handoff switch', () => {
+  it('is only offered in the native iOS app, and reflects the stored choice', () => {
+    const { rerender } = render(<Diagnostics />);
+    expect(screen.queryByTestId('diagnostics-handoff-toggle')).toBeNull();
+    hook.handoffAvailable = true;
+    rerender(<Diagnostics />);
+    expect(screen.getByTestId('diagnostics-handoff-toggle')).toBeChecked();
+  });
 });
 
 describe('Diagnostics', () => {

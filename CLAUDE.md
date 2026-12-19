@@ -314,12 +314,17 @@ Non-obvious things that have cost real time — check here before rediscovering 
   `AudioRouteLoss.swift` → `cadence:audioroutelost` → `attachAudioRouteLost`); the lock screen
   advances at the real playback speed (`rate` in the Now Playing state). New native source files are
   added to the Xcode targets with `cd ios/App && ruby add_app_sources.rb`.
-- **A Bluetooth/headphone drop also INTERRUPTS the audio session (`routeDisconnected`) with no
-  `.ended` ever coming**, so the session stays inactive and WebKit refuses `audio.play()` from the
-  background — a lock-screen play did nothing until the app was opened. `NowPlayingBridge.handle`
-  re-activates the session synchronously inside the MPRemoteCommandCenter handler (the one background
-  context iOS allows it in) for any command that starts sound from silence; never while playing
-  (`setActive(true)` mid-playback fires an interruption that pauses the element — the #318 loop).
+- **Lock-screen taps go to WebKit, not native, while the `<audio>` holds a stream — even paused.**
+  Device traces (Dec-19 2026): after a pause in the background iOS suspends the web content process;
+  the lock-screen play is delivered to WebKit's Now Playing client, forwarded into that suspended
+  process, and runs only when the app is foregrounded ("I have to open the app to resume"). The native
+  `MPRemoteCommandCenter` handler never received a command. Hence `attachLockScreenHandoff`: paused +
+  hidden for 1 s on native → `engine.release()` unloads the element (place kept via pendingSeek,
+  `health: 'released'`), WebKit drops its claim, native re-asserts its card (`released` in the pushed
+  state) and the next tap reaches the UI process, which iOS does wake. `NowPlayingBridge.handle`
+  also re-activates the audio session before relaying a play from silence (never while playing —
+  `setActive(true)` mid-playback fires an interruption, the #318 loop). Native log lines go through
+  `NativeLogRelay` so they survive a suspended web process. Switch: Settings → Diagnostics.
 - **Ionic `IonReorderGroup` in a React list:** call `event.detail.complete(false)` so Ionic does NOT
   mutate the DOM (React owns the list), then apply the move to your own state. The event is
   `onIonItemReorder` → DOM `ionItemReorder`.
