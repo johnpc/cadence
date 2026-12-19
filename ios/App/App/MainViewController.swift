@@ -93,10 +93,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         switch message.name {
         case "cadenceAudioSession":
             reassertAudioSession()
-            webView?.evaluateJavaScript(
-                "window.__cadenceNativeLog && window.__cadenceNativeLog('native-session','reasserted')",
-                completionHandler: nil
-            )
+            nativeLog("native-session", "reasserted")
         case "cadenceWidget":
             storeWidgetSnapshot(message.body as? String)
         case "cadenceWatch":
@@ -133,15 +130,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         webView?.evaluateJavaScript("window.dispatchEvent(new Event('\(evt)'))", completionHandler: nil)
     }
 
-    /// Record a native-side event into the web diagnostics timeline (opt-in on the
-    /// JS side; a no-op when the global isn't installed). Same relay AppDelegate uses.
+    /// Record a native-side event into the web diagnostics timeline through the
+    /// app delegate's relay, so it survives a suspended web process.
     private func nativeLog(_ category: String, _ message: String) {
-        let c = category.replacingOccurrences(of: "'", with: "")
-        let m = message.replacingOccurrences(of: "'", with: "")
-        webView?.evaluateJavaScript(
-            "window.__cadenceNativeLog && window.__cadenceNativeLog('\(c)','\(m)')",
-            completionHandler: nil
-        )
+        (UIApplication.shared.delegate as? AppDelegate)?.nativeLog(category, message)
     }
 
     /// The lock-screen scrubber's absolute seek → a CustomEvent carrying the

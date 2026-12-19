@@ -8,6 +8,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     /// Set by SceneDelegate when the scene connects (the scene owns the window).
     var window: UIWindow?
 
+    /// Native diagnostics → the web timeline, surviving a suspended web process
+    /// (see NativeLogRelay). Shared with MainViewController.
+    lazy var logRelay = NativeLogRelay(evaluate: { [weak self] js, done in
+        DispatchQueue.main.async {
+            let vc = self?.window?.rootViewController as? CAPBridgeViewController
+            guard let webView = vc?.webView else { return done(false) }
+            webView.evaluateJavaScript(js) { _, error in done(error == nil) }
+        }
+    })
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Play audio in the background and drive the lock screen / Control Center.
         // The `.playback` category keeps the WKWebView's <audio> alive when the
@@ -129,17 +139,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     // Record a native-side event into the web diagnostics log (opt-in on the JS
     // side; a no-op when the global isn't installed). Keeps native audio-session
-    // events in the same timeline as the JS player events for diagnosis.
+    // events in the same timeline as the JS player events for diagnosis — and,
+    // via the relay, keeps them even when the web process is suspended.
     func nativeLog(_ category: String, _ message: String) {
-        DispatchQueue.main.async {
-            let vc = self.window?.rootViewController as? CAPBridgeViewController
-            let c = category.replacingOccurrences(of: "'", with: "")
-            let m = message.replacingOccurrences(of: "'", with: "")
-            vc?.webView?.evaluateJavaScript(
-                "window.__cadenceNativeLog && window.__cadenceNativeLog('\(c)','\(m)')",
-                completionHandler: nil
-            )
-        }
+        logRelay.log(category, message)
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
@@ -184,6 +187,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // AVAudioSession interruption that pauses the WKWebView's <audio>. Just ask
         // the web player to resume; it no-ops unless it still intends to play.
         nativeLog("foreground", "resume after background")
+        // Anything native logged while the web process was suspended lands now.
+        logRelay.replayPending()
         nudgeWebPlayerToResume()
     }
 

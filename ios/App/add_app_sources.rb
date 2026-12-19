@@ -23,12 +23,15 @@ ensure_file(project, app, "App", "App/SceneDelegate.swift")
 ensure_file(project, app, "App", "App/SecureSessionPlugin.swift")
 ensure_file(project, app, "App", "App/AudioRouteLoss.swift")
 ensure_file(project, app, "App", "App/KeychainStore.swift")
+ensure_file(project, app, "App", "App/NativeLogRelay.swift")
 if tests
   # Host-less tests compile the pure sources under test directly (see add_test_target.rb).
   ensure_file(project, tests, "App", "App/AudioRouteLoss.swift")
   ensure_file(project, tests, "AppTests", "AppTests/AudioRouteLossTests.swift")
   ensure_file(project, tests, "App", "App/KeychainStore.swift")
   ensure_file(project, tests, "AppTests", "AppTests/KeychainStoreTests.swift")
+  ensure_file(project, tests, "App", "App/NativeLogRelay.swift")
+  ensure_file(project, tests, "AppTests", "AppTests/NativeLogRelayTests.swift")
 end
 project.save
 puts "add_app_sources: targets up to date."

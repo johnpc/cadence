@@ -35,6 +35,13 @@ final class NowPlayingBridge: NSObject {
             return false
         }
     }
+    /// What the handler says about the audio session at command time (route,
+    /// other-audio) — diagnostics only. Injectable so tests need no session.
+    var describeAudioSession: () -> String = {
+        let s = AVAudioSession.sharedInstance()
+        let outs = s.currentRoute.outputs.map(\.portType.rawValue).joined(separator: ",")
+        return "route=\(outs.isEmpty ? "none" : outs) otherAudio=\(s.isOtherAudioPlaying)"
+    }
 
     private var artworkURL: String?
     private var artworkCache: MPMediaItemArtwork?
@@ -97,6 +104,10 @@ final class NowPlayingBridge: NSObject {
     /// so do it HERE, synchronously, before the play travels to the web layer —
     /// the same cure that fixed the dead first tap after a call (#362).
     func handle(_ command: String) -> MPRemoteCommandHandlerStatus {
+        // Logged on RECEIPT, before anything else: device traces showed NO remote
+        // command reaching the web layer after a Bluetooth drop, and this is how
+        // we learn whether the native handler ever saw the tap.
+        onLog?("remote-command", "\(command) received by native (lastKnownPlaying=\(isPlaying), \(describeAudioSession()))")
         if NowPlayingBridge.startsAudio(command, isPlaying: isPlaying) {
             let ok = reactivateAudioSession()
             onLog?("remote-command", "\(command) from silence — audio session reactivated: \(ok)")

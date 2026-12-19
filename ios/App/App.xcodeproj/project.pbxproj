@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		05EB72B361EE94932C9DD101 /* CadenceWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 519962128EBC80DE63B1C0F1 /* CadenceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		06FB7FA2C553EFB5C6EB325E /* NativeLogRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8619F417D781A54035520F /* NativeLogRelay.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		31C7FB382C2071A57A8C9CBB /* CadenceWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4AA906D0B31C43C856A1AA /* CadenceWatchApp.swift */; };
 		350F3B9DF6F8AF3CD4465228 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A84EEBC9D31C11133109D470 /* WatchBridge.swift */; };
@@ -31,8 +32,10 @@
 		7655C22A107A6C1A06F1BEB0 /* ContinueListeningSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D3F4C3F48EABA90BA2A80CF /* ContinueListeningSnapshot.swift */; };
 		7D401D2C26D67B9DEB8927BE /* NowPlayingShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DB857EA324E7196D451C21 /* NowPlayingShape.swift */; };
 		8081D63667A22DC11D497D8B /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59239E0340951BA7C4BA0DE7 /* WatchConnector.swift */; };
+		84C14619E5519B0BE807CDCE /* NativeLogRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8619F417D781A54035520F /* NativeLogRelay.swift */; };
 		95B24884DEC5A4FE3B06605D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACDF531C157768DA1A056434 /* Foundation.framework */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
+		A3072D8D620D9E7494FCF074 /* NativeLogRelayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */; };
 		A31C77D6188325D4B1AE2AC4 /* CadenceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3F29B5EA859F1ED43AB847 /* CadenceWidget.swift */; };
 		A68C31D9952D11896D53A687 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */; };
 		B503B3DF097D8161F07526DC /* AudioRouteLoss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */; };
@@ -91,8 +94,10 @@
 		171589B31ECA1A2069F672D1 /* CadenceWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CadenceWatchApp.swift; sourceTree = "<group>"; };
 		2A3F29B5EA859F1ED43AB847 /* CadenceWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CadenceWidget.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NativeLogRelayTests.swift; path = AppTests/NativeLogRelayTests.swift; sourceTree = "<group>"; };
 		397A5C8B4E39BC3D12138D57 /* NowPlayingView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
 		3A5876C6A35F186B54F2470C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		3C8619F417D781A54035520F /* NativeLogRelay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NativeLogRelay.swift; sourceTree = "<group>"; };
 		3D3F4C3F48EABA90BA2A80CF /* ContinueListeningSnapshot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContinueListeningSnapshot.swift; sourceTree = "<group>"; };
 		491E91C975EFE844F1AAD6C8 /* NowPlaying.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -224,6 +229,7 @@
 				E2B4ED573CC64CE8D491138D /* SecureSessionPlugin.swift */,
 				849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */,
 				7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */,
+				3C8619F417D781A54035520F /* NativeLogRelay.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -291,6 +297,7 @@
 				0163BDF99D0259F77F142360 /* NowPlayingBridgeTests.swift */,
 				076395A451C5A3DD81ADD1A5 /* AudioRouteLossTests.swift */,
 				A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */,
+				32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */,
 			);
 			name = AppTests;
 			sourceTree = "<group>";
@@ -521,6 +528,7 @@
 				35D8CE6FA7DFBBA6BEE33622 /* SecureSessionPlugin.swift in Sources */,
 				B503B3DF097D8161F07526DC /* AudioRouteLoss.swift in Sources */,
 				A68C31D9952D11896D53A687 /* KeychainStore.swift in Sources */,
+				84C14619E5519B0BE807CDCE /* NativeLogRelay.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -554,6 +562,8 @@
 				5C5D617F06958BF208D94CBF /* AudioRouteLossTests.swift in Sources */,
 				EA1F42702D69C2801FBC503D /* KeychainStore.swift in Sources */,
 				F346BB7D2CE8107B3F00A7C7 /* KeychainStoreTests.swift in Sources */,
+				06FB7FA2C553EFB5C6EB325E /* NativeLogRelay.swift in Sources */,
+				A3072D8D620D9E7494FCF074 /* NativeLogRelayTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
