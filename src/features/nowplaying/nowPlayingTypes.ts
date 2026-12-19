@@ -42,6 +42,10 @@ export interface NowPlayingState {
   /** Playback speed (1 = normal) — the lock-screen scrubber advances at this rate,
    * so a 1.5× audiobook's progress bar doesn't drift behind. */
   rate: number;
+  /** True while the web player has UNLOADED its paused element so WebKit gives
+   * up the OS Now Playing slot (see lockScreenHandoff). Native re-asserts its
+   * own registration on this so the lock-screen card survives the handoff. */
+  released: boolean;
 }
 
 /** Transport commands native (MPRemoteCommandCenter) can send back to the player. */

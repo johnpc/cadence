@@ -109,6 +109,44 @@ Then('the first track is current again', async ({ page }) => {
   await expect.poll(async () => (await lastPush(page))?.queueIndex, { timeout: DATA_WAIT }).toBe(0);
 });
 
+/** What iOS does when the phone locks or the app is backgrounded: the document
+ * becomes hidden. Playwright cannot hide a page, so the property is overridden
+ * and the event the browser would fire is dispatched. */
+When('the app goes to the background', async ({ page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+});
+
+Then('the player hands the lock screen to native', async ({ page }) => {
+  // Paused + hidden for a moment → the element is unloaded (WebKit drops its
+  // Now Playing claim) and native is told, so it re-asserts its own card.
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector('audio')?.getAttribute('src')), {
+      timeout: DATA_WAIT,
+    })
+    .toBeNull();
+  await expect
+    .poll(async () => (await lastPush(page))?.released, { timeout: DATA_WAIT })
+    .toBe(true);
+});
+
+Then('playback resumes from about {int} seconds', async ({ page }, seconds: number) => {
+  // The native play reloads the stream at the remembered place and plays it.
+  await page.waitForFunction(
+    (s) => {
+      const audio = document.querySelector('audio');
+      return !!audio && !audio.paused && audio.currentTime >= s - 5;
+    },
+    seconds,
+    { timeout: DATA_WAIT },
+  );
+  await expect
+    .poll(async () => (await lastPush(page))?.released, { timeout: DATA_WAIT })
+    .toBe(false);
+});
+
 Then('the audio position is about {int} seconds', async ({ page }, seconds: number) => {
   // The seek command drove the real audio element's currentTime.
   await expect

@@ -13,6 +13,7 @@ const state: NowPlayingState = {
   rate: 1,
   hasTrack: true,
   queueIndex: 0,
+  released: false,
   queueCount: 3,
 };
 

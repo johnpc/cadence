@@ -36,6 +36,24 @@ export function Diagnostics() {
         />
       </div>
 
+      {d.handoffAvailable && (
+        <div className="diagnostics__row">
+          <div className="diagnostics__text">
+            <h3 className="cad-meta diagnostics__subtitle">Lock screen while paused</h3>
+            <p className="cad-meta">
+              Hand the lock-screen controls to the native player when paused in the background, so
+              Play works without opening the app.
+            </p>
+          </div>
+          <IonToggle
+            checked={d.handoff}
+            onIonChange={(e) => d.setHandoff(e.detail.checked)}
+            aria-label="Lock screen while paused"
+            data-testid="diagnostics-handoff-toggle"
+          />
+        </div>
+      )}
+
       {d.enabled && (
         <>
           <div className="diagnostics__row">

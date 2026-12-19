@@ -36,6 +36,7 @@ describe('nowPlayingSnapshot', () => {
       queueIndex: 1,
       queueCount: 2,
       rate: 1,
+      released: false,
     });
   });
 });

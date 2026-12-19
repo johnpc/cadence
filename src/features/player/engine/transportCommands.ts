@@ -1,4 +1,5 @@
 import * as q from '../queue';
+import { setPendingSeek } from '../pendingSeek';
 import { prevAction } from '../prevAction';
 import { mediaKind } from '../mediaKind';
 import { clampRate, clampVolume } from '../playbackPrefs';
@@ -21,6 +22,7 @@ type TransportCommands = Omit<
   | 'clearQueue'
   | 'toggleShuffle'
   | 'cycleRepeat'
+  | 'release'
 >;
 
 /** Transport, sleep and level commands. While casting, play/pause/seek drive
@@ -30,7 +32,7 @@ export function transportCommands(
   core: EngineCore,
   offline?: OfflineRecovery,
 ): TransportCommands & { dispose(): void } {
-  const { deps, get, patch, setQueue } = core;
+  const { deps, get, patch, setQueue, progress } = core;
   const { audio, cast, log } = deps;
   const ignore = () => undefined;
   let sleepTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,8 +98,17 @@ export function transportCommands(
       else setQueue(q.prev(s.queue, s.repeat === 'all'));
     },
     seek: (seconds) => {
-      if (isCasting(get().status)) void cast.seek(seconds).catch(ignore);
-      else audio.currentTime = seconds;
+      const s = get();
+      if (isCasting(s.status)) return void cast.seek(seconds).catch(ignore);
+      // A released element has no stream to seek: remember the target for the
+      // reload (lock-screen scrubbing while paused in the background).
+      const current = q.currentTrack(s.queue);
+      if (s.health === 'released' && current) {
+        setPendingSeek(current.Id, seconds);
+        progress.set({ ...progress.get(), position: seconds });
+        return;
+      }
+      audio.currentTime = seconds;
     },
     seekBy: (delta) => {
       const max = Number.isFinite(audio.duration) ? audio.duration : audio.currentTime + delta;

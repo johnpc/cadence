@@ -51,6 +51,9 @@ export function bindElementEvents(audio: AudioLike, h: ElementHandlers, log: Log
     [
       'timeupdate',
       () => {
+        // Unloading the element (release / hard reload) resets its position to
+        // 0 and fires one timeupdate; that 0 is not where the listener is.
+        if (!audio.src) return;
         h.position(audio.currentTime);
         const beat = Math.floor(audio.currentTime / 10);
         if (beat === lastBeat) return;

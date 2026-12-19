@@ -40,8 +40,13 @@ export type TransportStatus =
  *            load, so the next play discards the element instead of calling
  *            `play()` on a corpse (which is why "press play, nothing happens,
  *            kill the app and it works" was possible).
+ * - `released` the element was unloaded ON PURPOSE while paused in the
+ *            background on iOS, so WebKit gives up the OS Now Playing slot and
+ *            the native layer — whose remote-command handler iOS DOES wake —
+ *            owns the lock screen (see lockScreenHandoff). Nothing is wrong:
+ *            the next play reloads at the remembered place, with no hint.
  */
-export type PlaybackHealth = 'ok' | 'failed';
+export type PlaybackHealth = 'ok' | 'failed' | 'released';
 
 export interface PlayerState {
   queue: QueueState;
@@ -106,6 +111,9 @@ export interface PlayerCommands {
   pause(): void;
   /** Re-assert playback after an OS interruption, without touching intent. */
   resume(): void;
+  /** Unload the paused element but remember the place, so the next play is a
+   * fresh load there. Hands the OS Now Playing slot to native (iOS). */
+  release(): void;
   seek(seconds: number): void;
   seekBy(delta: number): void;
   toggleShuffle(): void;
