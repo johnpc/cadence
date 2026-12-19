@@ -1,7 +1,7 @@
 import { audioStreamUrl, imageUrl } from '../../lib/jellyfinStream';
 import { addToIndex, removeFromIndex, readIndex } from './downloadIndex';
-import { selectBlobStore } from './blobStore';
-import { fetchWithProgress } from './fetchWithProgress';
+import { loadBlobStore } from './blobStore';
+import { streamDownload } from './streamDownload';
 import { setProgress, clearProgress, getProgress, onProgressChange } from './downloadProgress';
 import { emitDownloadsChange as emit, onDownloadsChange } from './downloadEmitter';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -12,7 +12,6 @@ import type { JellyfinItem } from '../../lib/jellyfinTypes';
  * and its metadata to a localStorage index so the Downloads screen renders with
  * NO server round-trip. Listeners repaint on change (see downloadEmitter).
  */
-const store = selectBlobStore();
 
 export { onDownloadsChange };
 
@@ -22,14 +21,14 @@ const artKey = (id: string): string => `art:${id}`;
 
 /** A local, playable URL for a downloaded track, or null if not downloaded. */
 export async function localAudioUrl(id: string): Promise<string | null> {
-  return store.blobUrl(id);
+  return (await loadBlobStore()).blobUrl(id);
 }
 
 /** A local URL for a downloaded track's CACHED cover art, or null if not cached.
  * Lets the Downloads screen (and any row for a downloaded track) show art fully
  * OFFLINE instead of a placeholder. */
 export async function localArtUrl(id: string): Promise<string | null> {
-  return store.blobUrl(artKey(id));
+  return (await loadBlobStore()).blobUrl(artKey(id));
 }
 
 /** Best-effort: fetch + cache the track's cover art so it shows offline. Never
@@ -39,14 +38,15 @@ async function cacheArt(item: JellyfinItem): Promise<void> {
   if (!url) return;
   try {
     const res = await fetch(url);
-    if (res.ok) await store.putBlob(artKey(item.Id), await res.blob());
+    if (res.ok) await (await loadBlobStore()).putBlob(artKey(item.Id), await res.blob());
   } catch {
     /* offline art is optional; ignore */
   }
 }
 
 /** Fetch the track's audio and store it for offline playback, then index its
- * metadata. Streams the body so it can publish live 0..1 progress (see
+ * metadata. The body streams straight into the store (streamDownload) — memory
+ * stays flat for a 500 MB audiobook — publishing live 0..1 progress (see
  * downloadProgress) that badges/buttons reflect. Retries once on a transient
  * failure — downloading a whole album at once can drop the odd connection, and
  * one blip shouldn't permanently fail a track. Throws only if both attempts
@@ -57,8 +57,8 @@ async function fetchAndStore(item: JellyfinItem): Promise<void> {
   setProgress(item.Id, 0);
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const blob = await fetchWithProgress(audioStreamUrl(item.Id), (f) => setProgress(item.Id, f));
-      await store.putBlob(item.Id, blob);
+      const store = await loadBlobStore();
+      await streamDownload(audioStreamUrl(item.Id), store, item.Id, (f) => setProgress(item.Id, f));
       await cacheArt(item);
       addToIndex(item);
       clearProgress(item.Id);
@@ -106,6 +106,7 @@ export function onDownloadStateChange(listener: () => void): () => void {
 
 /** Delete a downloaded track's bytes (audio + cached art) + index entry. */
 export async function removeDownload(id: string): Promise<void> {
+  const store = await loadBlobStore();
   await store.removeBlob(id);
   await store.removeBlob(artKey(id));
   removeFromIndex(id);
@@ -116,6 +117,7 @@ export async function removeDownload(id: string): Promise<void> {
  * best-effort inside the backend), then clears the index and emits once so the
  * UI updates a single time rather than per track. */
 export async function removeAllDownloads(): Promise<void> {
+  const store = await loadBlobStore();
   const ids = readIndex().map((t) => t.Id);
   await Promise.all(ids.flatMap((id) => [store.removeBlob(id), store.removeBlob(artKey(id))]));
   for (const id of ids) removeFromIndex(id);

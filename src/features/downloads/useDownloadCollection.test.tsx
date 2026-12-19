@@ -69,7 +69,7 @@ describe('useDownloadCollection', () => {
     expect(toast).toHaveBeenCalledWith('Downloaded');
   });
 
-  it('reports a partial count when some downloads fail', async () => {
+  it('says plainly how many downloads failed, and how to retry', async () => {
     vi.mocked(downloadTrack).mockImplementation((t: JellyfinItem) =>
       t.Id === 'b' ? Promise.reject(new Error('nope')) : Promise.resolve(),
     );
@@ -77,7 +77,7 @@ describe('useDownloadCollection', () => {
     await act(async () => {
       await result.current.downloadAll();
     });
-    expect(toast).toHaveBeenCalledWith('Downloaded 2 of 3');
+    expect(toast).toHaveBeenCalledWith('Couldn’t download 1 of 3 — tap Download to retry');
   });
 
   it('removeAll removes every track', async () => {

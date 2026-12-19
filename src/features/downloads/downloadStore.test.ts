@@ -7,12 +7,29 @@ vi.mock('../../lib/jellyfinStream', () => ({
 
 // A fake in-memory blob backend so the store logic (fetch → put → index → emit,
 // retry, remove) is tested independently of Cache Storage / Filesystem.
-const { backing, put, url, remove } = vi.hoisted(() => {
+const { backing, put, openSink, url, remove } = vi.hoisted(() => {
   const backing = new Map<string, Blob>();
   return {
     backing,
     put: vi.fn(async (id: string, blob: Blob) => {
       backing.set(id, blob);
+    }),
+    // A sink that collects chunks and stores them as one blob at commit — and
+    // records the id under `put` too, so the assertions below see audio + art.
+    openSink: vi.fn((id: string) => {
+      const chunks: Uint8Array[] = [];
+      return {
+        write: async (c: Uint8Array) => {
+          chunks.push(c);
+        },
+        commit: async () => {
+          backing.set(id, new Blob(chunks as BlobPart[]));
+          put(id, backing.get(id) as Blob);
+        },
+        abort: async () => {
+          backing.delete(id);
+        },
+      };
     }),
     url: vi.fn(async (id: string) => (backing.has(id) ? `blob:mock/${id}` : null)),
     remove: vi.fn(async (id: string) => {
@@ -21,7 +38,8 @@ const { backing, put, url, remove } = vi.hoisted(() => {
   };
 });
 vi.mock('./blobStore', () => ({
-  selectBlobStore: () => ({ putBlob: put, blobUrl: url, removeBlob: remove }),
+  loadBlobStore: () =>
+    Promise.resolve({ putBlob: put, openSink, blobUrl: url, removeBlob: remove }),
 }));
 
 import {

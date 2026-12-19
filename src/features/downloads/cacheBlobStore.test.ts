@@ -6,10 +6,11 @@ function fakeCaches() {
   const s = new Map<string, Response>();
   return {
     open: vi.fn().mockResolvedValue({
-      match: (k: string) => Promise.resolve(s.get(k)),
-      put: (k: string, res: Response) => {
-        s.set(k, res);
-        return Promise.resolve();
+      match: (k: string) => Promise.resolve(s.get(k)?.clone()),
+      // Like the real Cache API, consume the body as it streams.
+      put: async (k: string, res: Response) => {
+        const bytes = await res.arrayBuffer();
+        s.set(k, new Response(bytes, { headers: res.headers }));
       },
       delete: (k: string) => Promise.resolve(s.delete(k)),
     }),
@@ -47,5 +48,25 @@ describe('cacheBlobStore', () => {
     await cacheBlobStore.removeBlob('a');
     expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
     expect(await cacheBlobStore.blobUrl('a')).toBeNull();
+  });
+
+  it('a sink streams chunks into the cache and the track reads back whole', async () => {
+    const sink = cacheBlobStore.openSink('s', 'audio/mpeg');
+    await sink.write(new TextEncoder().encode('audio-'));
+    await sink.write(new TextEncoder().encode('bytes'));
+    expect(await cacheBlobStore.blobUrl('s')).toBeNull(); // not until commit
+    await sink.commit();
+    const cache = await caches.open('cadence-downloads');
+    const stored = await cache.match('/cadence-download/s');
+    expect(await stored?.text()).toBe('audio-bytes');
+    expect(stored?.headers.get('Content-Type')).toBe('audio/mpeg');
+    expect(await cacheBlobStore.blobUrl('s')).toMatch(/^blob:mock\//);
+  });
+
+  it('abort leaves nothing behind', async () => {
+    const sink = cacheBlobStore.openSink('s', '');
+    await sink.write(new TextEncoder().encode('partial'));
+    await sink.abort();
+    expect(await cacheBlobStore.blobUrl('s')).toBeNull();
   });
 });
