@@ -3,6 +3,7 @@ import { cloudOfflineOutline } from 'ionicons/icons';
 import { Link } from 'react-router-dom';
 import { useReachability } from './useOnlineStatus';
 import { useForceOffline } from '../settings/useForceOffline';
+import { offlineBannerState } from './offlineBannerState';
 import './offlineBanner.css';
 
 /** A slim banner shown while the app is offline (the server is unreachable OR
@@ -16,11 +17,12 @@ import './offlineBanner.css';
 export function OfflineBanner() {
   const reachability = useReachability();
   const { forceOffline, setForceOffline } = useForceOffline();
-  if (!forceOffline && reachability !== 'offline') return null;
+  const state = offlineBannerState(forceOffline, reachability);
+  if (state === 'hidden') return null;
   return (
-    <div className="offline-banner" role="status" data-testid="offline-banner">
+    <div className="offline-banner" role="status" data-testid="offline-banner" data-state={state}>
       <IonIcon icon={cloudOfflineOutline} aria-hidden="true" />
-      {forceOffline ? (
+      {state === 'offline-mode' ? (
         <span>
           Offline mode is on · Turn off in{' '}
           <Link className="offline-banner__link" to="/settings" data-testid="offline-settings-link">

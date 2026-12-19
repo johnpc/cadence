@@ -21,6 +21,9 @@ export interface ItemListCache {
     id: string,
     fetcher: (id: string) => Promise<JellyfinItem[]>,
   ): Promise<JellyfinItem[]>;
+  /** Every cached id (newest write first) — lets a local-only view (the offline
+   * library) enumerate what has been seen without a fetch. */
+  ids(): string[];
   /** The localStorage key (so Clear-cache can flush it). */
   readonly storageKey: string;
 }
@@ -58,6 +61,10 @@ export function createItemListCache(storageKey: string, max = 30): ItemListCache
   return {
     storageKey,
     get: (id) => read()[id]?.items,
+    ids: () => {
+      const store = read();
+      return Object.keys(store).sort((a, b) => store[b].at - store[a].at);
+    },
     set,
     fetchAndCache: async (id, fetcher) => {
       const items = await fetcher(id);

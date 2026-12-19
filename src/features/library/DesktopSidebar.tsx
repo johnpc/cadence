@@ -13,7 +13,7 @@ import { NavLink } from 'react-router-dom';
 import { LibraryList } from './LibraryList';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { isExtensionEnabled } from '../../extensions/flags';
-import { useForceOffline } from '../settings/useForceOffline';
+import { useShellMode } from '../shell/useOfflineShell';
 import { lazy, Suspense } from 'react';
 import './desktopSidebar.css';
 
@@ -40,7 +40,7 @@ const OfflineSidebarNav = lazy(() =>
   import('../offline/OfflineSidebarNav').then((m) => ({ default: m.OfflineSidebarNav })),
 );
 
-// Offline mode: the library entry is the Downloads tab, and Requests (a server
+// Offline shell: the library entry is the Downloads tab, and Requests (a server
 // feature) is gone — mirroring the mobile tab bar.
 const OFFLINE_LIBRARY_NAV = {
   to: '/library',
@@ -56,17 +56,17 @@ function navItems(offline: boolean) {
 
 /** Spotify-style persistent left sidebar, shown only at desktop widths (CSS).
  * Top: primary nav + a collapse toggle. Below: the full Your Library list — or,
- * in Offline mode, the downloaded categories (OfflineSidebarNav).
+ * in the offline shell, the downloaded categories (OfflineSidebarNav).
  * Collapsed, it becomes an icons-only rail so the main area gets more room. */
 export function DesktopSidebar() {
   const { collapsed, toggle } = useSidebarCollapsed();
-  const { forceOffline } = useForceOffline();
-  const nav = navItems(forceOffline);
+  const offline = useShellMode() === 'offline';
+  const nav = navItems(offline);
   return (
     <aside
       className={collapsed ? 'sidebar sidebar--collapsed' : 'sidebar'}
       data-testid="desktop-sidebar"
-      data-offline={forceOffline || undefined}
+      data-offline={offline || undefined}
     >
       <button
         type="button"
@@ -94,7 +94,7 @@ export function DesktopSidebar() {
         ))}
       </nav>
       <div className="sidebar__library">
-        {forceOffline ? (
+        {offline ? (
           <Suspense fallback={null}>
             <OfflineSidebarNav />
           </Suspense>
