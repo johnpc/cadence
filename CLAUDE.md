@@ -314,6 +314,12 @@ Non-obvious things that have cost real time — check here before rediscovering 
   `AudioRouteLoss.swift` → `cadence:audioroutelost` → `attachAudioRouteLost`); the lock screen
   advances at the real playback speed (`rate` in the Now Playing state). New native source files are
   added to the Xcode targets with `cd ios/App && ruby add_app_sources.rb`.
+- **A Bluetooth/headphone drop also INTERRUPTS the audio session (`routeDisconnected`) with no
+  `.ended` ever coming**, so the session stays inactive and WebKit refuses `audio.play()` from the
+  background — a lock-screen play did nothing until the app was opened. `NowPlayingBridge.handle`
+  re-activates the session synchronously inside the MPRemoteCommandCenter handler (the one background
+  context iOS allows it in) for any command that starts sound from silence; never while playing
+  (`setActive(true)` mid-playback fires an interruption that pauses the element — the #318 loop).
 - **Ionic `IonReorderGroup` in a React list:** call `event.detail.complete(false)` so Ionic does NOT
   mutate the DOM (React owns the list), then apply the move to your own state. The event is
   `onIonItemReorder` → DOM `ionItemReorder`.

@@ -130,6 +130,58 @@ final class NowPlayingBridgeTests: XCTestCase {
         XCTAssertFalse(center.skipBackwardCommand.isEnabled)
     }
 
+    func testOnlyCommandsThatStartSoundFromSilenceNeedTheSession() {
+        // A Bluetooth drop leaves the audio session interrupted with no `.ended`
+        // to come; only a command that must START sound re-activates it.
+        for cmd in ["play", "next", "prev"] {
+            XCTAssertTrue(NowPlayingBridge.startsAudio(cmd, isPlaying: false), cmd)
+            XCTAssertFalse(NowPlayingBridge.startsAudio(cmd, isPlaying: true), "\(cmd) while playing")
+        }
+        XCTAssertFalse(NowPlayingBridge.startsAudio("pause", isPlaying: false))
+        XCTAssertFalse(NowPlayingBridge.startsAudio("pause", isPlaying: true))
+    }
+
+    func testLockScreenPlayFromSilenceReactivatesTheSessionBeforeRelaying() {
+        var reactivations = 0
+        var relayed: [String] = []
+        let delivered = expectation(description: "command relayed to the web player")
+        bridge.reactivateAudioSession = {
+            reactivations += 1
+            return true
+        }
+        bridge.onCommand = { cmd in
+            relayed.append(cmd)
+            delivered.fulfill()
+        }
+        bridge.update(snapshot(isPlaying: false)) // paused: e.g. after headphones went away
+
+        XCTAssertEqual(bridge.handle("play"), .success)
+
+        // Re-activation happens synchronously inside the remote-command handler —
+        // the one background context iOS grants it to — not after the async relay.
+        XCTAssertEqual(reactivations, 1)
+        wait(for: [delivered], timeout: 2)
+        XCTAssertEqual(relayed, ["play"])
+    }
+
+    func testPauseAndPlayWhileAlreadyPlayingLeaveTheSessionAlone() {
+        var reactivations = 0
+        let delivered = expectation(description: "commands relayed")
+        delivered.expectedFulfillmentCount = 2
+        bridge.reactivateAudioSession = {
+            reactivations += 1
+            return true
+        }
+        bridge.onCommand = { _ in delivered.fulfill() }
+        bridge.update(snapshot(isPlaying: true))
+
+        _ = bridge.handle("pause")
+        _ = bridge.handle("play") // a stale play while audio runs: re-activating would interrupt it
+
+        wait(for: [delivered], timeout: 2)
+        XCTAssertEqual(reactivations, 0)
+    }
+
     func testSnapshotDecodesFromWebPayload() throws {
         // The exact JSON shape the web layer posts (see nowPlayingTypes.ts).
         let json = """
