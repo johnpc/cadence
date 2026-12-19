@@ -73,7 +73,13 @@ export function useDownloadCollection(
     setBusy(false);
     // Persist the playlist's membership so it's browsable offline (order preserved).
     if (playlist) saveOfflinePlaylist({ ...playlist, trackIds: tracks.map((t) => t.Id) });
-    toast(ok === missing.length ? 'Downloaded' : `Downloaded ${ok} of ${missing.length}`);
+    // Say plainly when something did NOT make it — a quiet "2 of 3" read as done.
+    const failed = missing.length - ok;
+    toast(
+      failed === 0
+        ? 'Downloaded'
+        : `Couldn’t download ${failed} of ${missing.length} — tap Download to retry`,
+    );
   };
 
   const removeAll = async () => {

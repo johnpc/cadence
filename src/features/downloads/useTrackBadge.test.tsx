@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // Cache/Filesystem backend.
 const backing = new Map<string, Blob>();
 vi.mock('./blobStore', () => ({
-  selectBlobStore: () => ({
+  loadBlobStore: async () => ({
     putBlob: async (id: string, b: Blob) => void backing.set(id, b),
     blobUrl: async (id: string) => (backing.has(id) ? `blob:${id}` : null),
     removeBlob: async (id: string) => void backing.delete(id),
