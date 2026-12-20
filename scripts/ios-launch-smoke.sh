@@ -215,6 +215,6 @@ say "PASS — launched, Home rendered real data, alive after ${ALIVE}s, no scene
 # SMOKE_AFTER_HOOK=<script> runs with the simulator, proxy and server still up
 # (e.g. scripts/ios-native-audio-sim.sh drives the native audio engine).
 if [ -n "${SMOKE_AFTER_HOOK:-}" ]; then
-  export UDID OUT REQUESTS APP_URL JF_URL SESSION SMOKE_DEVICE_ID USER_ID BUNDLE_ID STARTED
+  export UDID OUT REQUESTS APP_URL JF_URL SESSION SMOKE_DEVICE_ID USER_ID BUNDLE_ID STARTED DERIVED CONFIGURATION
   bash "$SMOKE_AFTER_HOOK" || fail "after-hook $SMOKE_AFTER_HOOK failed"
 fi

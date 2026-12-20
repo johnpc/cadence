@@ -1,4 +1,7 @@
 import Foundation
+import os
+
+private let sourceLog = Logger(subsystem: "com.johncorser.cadence", category: "audio")
 
 /// Turns the `src` the web hands the native engine into a URL AVPlayer can open.
 ///
@@ -61,9 +64,12 @@ enum NativeAudioSource {
             if sameFile(link, file) { return link }
             try? fm.removeItem(at: link)
         }
-        if (try? fm.linkItem(at: file, to: link)) != nil { return link }
-        if (try? fm.createSymbolicLink(at: link, withDestinationURL: file)) != nil { return link }
-        return file
+        do { try fm.linkItem(at: file, to: link); return link } catch {
+            do { try fm.createSymbolicLink(at: link, withDestinationURL: file); return link } catch {
+                sourceLog.error("could not link \(file.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                return file
+            }
+        }
     }
 
     /// Same inode: the link still points at the bytes on disk today.

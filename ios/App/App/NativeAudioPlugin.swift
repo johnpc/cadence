@@ -184,7 +184,7 @@ final class NativeAudioEngine: NSObject {
     // MARK: - Commands (the web mirror and the remote-command relay both land here)
 
     func load(src: String, id: String?, autoplay: Bool, resumeAt: Double? = nil) {
-        audioLog.info("load autoplay=\(autoplay, privacy: .public) resumeAt=\(resumeAt ?? -1, privacy: .public) src=\(src.prefix(60), privacy: .public)")
+        audioLog.notice("load autoplay=\(autoplay, privacy: .public) resumeAt=\(resumeAt ?? -1, privacy: .public) src=\(src.prefix(60), privacy: .public)")
         advanceTimer?.cancel()
         playWatchdog?.cancel()
         let sameTrack = src == self.src && resumeAt != nil
@@ -201,6 +201,7 @@ final class NativeAudioEngine: NSObject {
         guard let url = NativeAudioEngine.resolve(src) else {
             errorCode = 4 // MEDIA_ERR_SRC_NOT_SUPPORTED
             emit("error")
+            skipAfterGraceIfWebSilent()
             return
         }
         let newItem = AVPlayerItem(url: url)
@@ -218,6 +219,7 @@ final class NativeAudioEngine: NSObject {
                 self.errorCode = 2 // MEDIA_ERR_NETWORK
                 self.paused = true
                 self.emit("error")
+                self.skipAfterGraceIfWebSilent()
             default: break
             }
         })
@@ -244,13 +246,13 @@ final class NativeAudioEngine: NSObject {
         if idle > NativeAudioEngine.staleAfter, !src.isEmpty, item != nil {
             // Paused long enough to have been suspended: the stream is dead. One
             // reload at the same place is faster than finding out the hard way.
-            audioLog.info("play after \(Int(idle), privacy: .public)s idle — reloading the stream at \(self.currentTime, privacy: .public)s")
+            audioLog.notice("play after \(Int(idle), privacy: .public)s idle — reloading the stream at \(self.currentTime, privacy: .public)s")
             reloadedForThisPlay = true
             load(src: src, id: currentId, autoplay: true, resumeAt: currentTime)
             emit("play")
             return
         }
-        audioLog.info("play rate=\(self.rate, privacy: .public) at \(self.currentTime, privacy: .public)s")
+        audioLog.notice("play rate=\(self.rate, privacy: .public) at \(self.currentTime, privacy: .public)s")
         positionAtPlay = currentTime
         player.playImmediately(atRate: Float(rate))
         emit("play")
@@ -271,6 +273,7 @@ final class NativeAudioEngine: NSObject {
                 self.errorCode = 2
                 self.paused = true
                 self.emit("error")
+                self.skipAfterGraceIfWebSilent()
                 return
             }
             self.reloadedForThisPlay = true
@@ -283,7 +286,7 @@ final class NativeAudioEngine: NSObject {
     }
 
     func pause() {
-        audioLog.info("pause at \(self.currentTime, privacy: .public)s")
+        audioLog.notice("pause at \(self.currentTime, privacy: .public)s")
         paused = true
         pausedAt = Date()
         playWatchdog?.cancel()
@@ -325,7 +328,7 @@ final class NativeAudioEngine: NSObject {
     /// A lock-screen / headset command. Handled here at once (no web round trip),
     /// so it works while the web process is suspended.
     func remote(_ command: String) {
-        audioLog.info("remote command: \(command, privacy: .public) (paused=\(self.paused, privacy: .public), src set=\(!self.src.isEmpty, privacy: .public))")
+        audioLog.notice("remote command: \(command, privacy: .public) (paused=\(self.paused, privacy: .public), src set=\(!self.src.isEmpty, privacy: .public))")
         switch command {
         case "play": if !src.isEmpty { play() }
         case "pause": pause()
@@ -370,7 +373,7 @@ final class NativeAudioEngine: NSObject {
     // MARK: - End of track + native advance
 
     private func didEnd() {
-        audioLog.info("ended at \(self.currentTime, privacy: .public)s; next in window: \(self.queue.next?.id ?? "none", privacy: .public)")
+        audioLog.notice("ended at \(self.currentTime, privacy: .public)s; next in window: \(self.queue.next?.id ?? "none", privacy: .public)")
         ended = true
         paused = true
         stopProgressTimer()
@@ -380,6 +383,20 @@ final class NativeAudioEngine: NSObject {
         // suspended it never will, and native carries on with its window.
         let work = DispatchWorkItem { [weak self] in
             guard let self = self, self.ended else { return }
+            self.goTo(self.queue.next, afterAdvancing: { self.queue.advance() })
+        }
+        advanceTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NativeAudioEngine.advanceGrace, execute: work)
+    }
+
+    /// A track that will not play while the web is suspended would otherwise end
+    /// the session: after `advanceGrace` with the error still standing (the web
+    /// retries or skips itself when it is awake), move on to the next track.
+    private func skipAfterGraceIfWebSilent() {
+        let failed = src
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.errorCode != nil, self.src == failed else { return }
+            audioLog.notice("skipping a track that failed (web did not react); next: \(self.queue.next?.id ?? "none", privacy: .public)")
             self.goTo(self.queue.next, afterAdvancing: { self.queue.advance() })
         }
         advanceTimer = work
@@ -433,7 +450,7 @@ final class NativeAudioEngine: NSObject {
     static func resolve(_ src: String) -> URL? {
         let url = NativeAudioSource.resolve(src)
         if let url = url, url.isFileURL {
-            audioLog.info("local file → \(url.lastPathComponent, privacy: .public)")
+            audioLog.notice("local file → \(url.lastPathComponent, privacy: .public)")
         }
         return url
     }

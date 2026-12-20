@@ -332,6 +332,12 @@ Non-obvious things that have cost real time — check here before rediscovering 
   connection; mediaremoted drops the app 5 s after an unanswered Play), and pauses on route loss natively.
   The web mirror re-syncs on `visibilitychange`; an adopted track is not restarted or seeked to 0.
   The native-bridge subscribers and keyboard shortcuts are lazy chunks (entry size budget).
+  **Downloads need `NativeAudioSource`:** AVFoundation picks a LOCAL file's container from its path
+  extension and refuses `downloads/<id>.audio` ("Cannot Open" — the WKWebView sniffed bytes, AVPlayer
+  does not), so the plugin hard-links the file under its sniffed extension (`tmp/native-audio/<id>.flac`)
+  and plays the link; the Swift test proves the raw file is `isPlayable == false`. Native omits `error`
+  from its state when clear — the mirror must take `error` from each state, not merge it, or a stale
+  error makes the engine hard-reload (duplicate Start report) on the next Play.
 - **Validate the lock screen without a human:** `mac-mini:~/asc/repro.sh [wait-s]` — relaunches
   Cadence on John's iPhone, opens `cadence://play` (a diagnostics-gated deep link that plays liked
   songs; `isPlayLink` in parseDeepLink), foregrounds the dev-only `CadenceTestRemote` companion
@@ -340,8 +346,15 @@ Non-obvious things that have cost real time — check here before rediscovering 
   phone's own log (`sudo /usr/bin/log collect --device-udid`) and prints PASS / FAIL / INCONCLUSIVE.
   `~/asc/dev-install.sh` builds and installs a device-signed dev build in ~3 min (REBUILD_WEB=1
   rebuilds the web bundle with `~/asc/web.env`). Server-side truth for reporting: `jf-check.sh`
-  (Jellyfin `/Sessions` for the Cadence device). Never test this on the simulator: no lock screen, no
-  MediaRemote election, no suspension.
+  (Jellyfin `/Sessions` for the Cadence device). `~/asc/controls.sh` drives next/next/prev/pause/play
+  the same way (a FAIL there found the downloads bug); `~/asc/longrun.sh <min>` leaves it in the
+  background and counts tracks. Never test the lock screen on the simulator: no lock screen, no
+  MediaRemote election, no suspension. **The simulator covers the rest:**
+  `SMOKE_AFTER_HOOK=scripts/ios-native-audio-sim.sh scripts/ios-launch-smoke.sh` (CI runs it) plays the
+  liked songs natively, backgrounds past a track end (auto-advance + reports through the recording
+  proxy), then runs `AppUITests` (XCUITest, `ios/App/add_ui_test_target.rb`) which taps the real app's
+  Next / Previous / Pause / Play and checks a distinct Start report per track reached (the proxy records
+  each report's `ItemId` as `item`). Screenshots land in `ios-smoke-output/uitest-shots/`.
 - **Ionic `IonReorderGroup` in a React list:** call `event.detail.complete(false)` so Ionic does NOT
   mutate the DOM (React owns the list), then apply the move to your own state. The event is
   `onIonItemReorder` → DOM `ionItemReorder`.

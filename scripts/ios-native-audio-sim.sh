@@ -12,7 +12,10 @@
 #      the NATIVE reporter (the web one stands down on iOS);
 #   3. send the app to the background (open Settings), wait past the fixture
 #      songs' length, bring it back → native advanced on its own: more than one
-#      Start, a Stopped, Progress reports; screenshot again (the web re-synced).
+#      Start, a Stopped, Progress reports; screenshot again (the web re-synced);
+#   4. the in-app controls: AppUITests (XCUITest) taps the Now Playing bar's Next,
+#      then the full player's Next / Previous / Pause / Play on the real app, and
+#      the proxy must show a distinct Start report per track the taps reached.
 # The simulator cannot show a lock screen; the real-device rig covers that.
 set -euo pipefail
 say() { echo "native-audio-sim: $*"; }
@@ -63,4 +66,38 @@ starts2=$(report /Sessions/Playing); stops=$(report /Sessions/Playing/Stopped); 
 say "reports from the app: start=$starts2 stopped=$stops progress=$progress"
 [ "$starts2" -ge 2 ] && [ "$stops" -ge 1 ] || { say "FAIL — native did not advance to the next track while backgrounded"; exit 1; }
 [ "$progress" -ge 1 ] || { say "FAIL — no Progress report while playing"; exit 1; }
-say "PASS — native engine played, reported, advanced on its own in the background, and the web re-synced"
+say "native engine played, reported, advanced on its own in the background, and the web re-synced"
+
+# ---- 4. In-app controls: XCUITest on the same app, session and proxy ----------
+say "in-app controls: AppUITests (Next / full player Next, Previous, Pause, Play)"
+BEFORE=$(wc -l < "$REQUESTS" | tr -d ' ')
+(cd ios/App && ruby add_ui_test_target.rb >/dev/null)
+rm -rf "$OUT/AppUITests.xcresult" "$OUT/uitest-shots"
+if ! xcodebuild test -workspace ios/App/App.xcworkspace -scheme AppUITests -configuration "$CONFIGURATION" \
+    -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$DERIVED" \
+    -resultBundlePath "$OUT/AppUITests.xcresult" \
+    CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO >"$OUT/uitest.log" 2>&1; then
+  grep -E "error:|XCTAssert|failed" "$OUT/uitest.log" | grep -v "exit code 0 but" | head -20 >&2
+  xcrun xcresulttool export attachments --path "$OUT/AppUITests.xcresult" --output-path "$OUT/uitest-shots" >/dev/null 2>&1 || true
+  say "FAIL — AppUITests failed (log: $OUT/uitest.log)"; exit 1
+fi
+xcrun xcresulttool export attachments --path "$OUT/AppUITests.xcresult" --output-path "$OUT/uitest-shots" >/dev/null 2>&1 \
+  && say "UI-test screenshots → $OUT/uitest-shots"
+# Server side of the taps: one Start per track reached. Next, Next, Previous
+# visit at least three distinct tracks (the Previous within 3 s goes back).
+TAPPED=$(tail -n +"$((BEFORE + 1))" "$REQUESTS" | python3 -c '
+import json, sys
+device = sys.argv[1]
+ids = []
+for l in sys.stdin:
+    if not l.strip():
+        continue
+    r = json.loads(l)
+    if r["device"] == device and r["method"] == "POST" and r["path"] == "/Sessions/Playing" and r.get("item"):
+        ids.append(r["item"])
+print(len(set(ids)), len(ids))
+' "$SMOKE_DEVICE_ID")
+set -- $TAPPED
+say "in-app controls reached $1 distinct track(s) ($2 Start reports) through the native reporter"
+[ "${1:-0}" -ge 3 ] || { say "FAIL — the in-app Next/Previous taps did not start 3 distinct tracks"; exit 1; }
+say "PASS — native engine: autoplay, background auto-advance, reporting, and the in-app controls all verified"

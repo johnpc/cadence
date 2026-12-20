@@ -67,7 +67,7 @@ final class JellyfinReporter {
             reportLog.error("no reporting config — dropped \(path, privacy: .public) for \(id, privacy: .public)")
             return
         }
-        reportLog.info("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public)")
+        reportLog.notice("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public)")
         post(url, c.headers, JellyfinReporter.body(id: id, position: position))
     }
 
@@ -87,7 +87,7 @@ final class JellyfinReporter {
         URLSession.shared.dataTask(with: req) { _, response, error in
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             if let error = error { reportLog.error("\(url.path, privacy: .public) failed: \(error.localizedDescription, privacy: .public)") }
-            else { reportLog.info("\(url.path, privacy: .public) -> \(code, privacy: .public)") }
+            else { reportLog.notice("\(url.path, privacy: .public) -> \(code, privacy: .public)") }
         }.resume()
     }
 }
