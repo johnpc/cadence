@@ -1,3 +1,4 @@
+import { favoriteWrittenFor } from './favoriteGuard';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   addFavorite,
@@ -139,8 +140,9 @@ describe('jellyfinItems', () => {
     vi.stubGlobal('fetch', f);
     await addFavorite('song1');
     const [url, init] = f.mock.calls[0];
-    expect(url).toContain('/Users/uid/FavoriteItems/song1');
+    expect(url).toContain('/UserFavoriteItems/song1?userId=uid');
     expect(init.method).toBe('POST');
+    expect(favoriteWrittenFor('song1')).toBe(true); // re-asserted after play reports
   });
 
   it('removeFavorite DELETEs from the user favorite endpoint', async () => {
@@ -151,7 +153,8 @@ describe('jellyfinItems', () => {
     vi.stubGlobal('fetch', f);
     await removeFavorite('song1');
     const [url, init] = f.mock.calls[0];
-    expect(url).toContain('/Users/uid/FavoriteItems/song1');
+    expect(url).toContain('/UserFavoriteItems/song1?userId=uid');
     expect(init.method).toBe('DELETE');
+    expect(favoriteWrittenFor('song1')).toBe(false);
   });
 });

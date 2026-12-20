@@ -1,11 +1,13 @@
-import { useState } from 'react';
 import { useDebounced } from '../../lib/useDebounced';
+import { useStore } from '../../lib/store';
+import { searchQueryStore } from './searchQueryStore';
 import { useSearchResults } from './searchApi';
 import { isEmptyGroups, topResult } from './searchGroups';
 
 /** Orchestrates the search box: query state, debounced fetch, grouped results. */
 export function useSearch() {
-  const [query, setQuery] = useState('');
+  const query = useStore(searchQueryStore);
+  const setQuery = (q: string) => searchQueryStore.set(q);
   const debounced = useDebounced(query, 300);
   const { groups, isLoading, isError, refetch, offline } = useSearchResults(debounced);
 
