@@ -22,11 +22,16 @@ WAIT_BG="${NATIVE_SIM_BACKGROUND_SECS:-75}"   # fixture songs run 62 s+: one aut
 # more (through the proxy, as the app would) to give native something to advance to.
 TOKEN=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["token"])' "$SESSION")
 AUTH="MediaBrowser Client=\"Cadence\", Device=\"ios-smoke\", DeviceId=\"$SMOKE_DEVICE_ID\", Version=\"1\", Token=\"$TOKEN\""
-for id in $(curl -sf "$JF_URL/Users/$USER_ID/Items?IncludeItemTypes=Audio&Recursive=true&Limit=4&SortBy=SortName" -H "Authorization: $AUTH" \
-  | python3 -c 'import json,sys; print(" ".join(i["Id"] for i in json.load(sys.stdin)["Items"]))'); do
-  curl -sf -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$id" -H "Authorization: $AUTH" >/dev/null || true
+IDS=$(curl -s --max-time 30 "$JF_URL/Items?IncludeItemTypes=Audio&Recursive=true&Limit=4&SortBy=SortName&userId=$USER_ID" \
+  -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH" \
+  | python3 -c 'import json,sys; print(" ".join(i["Id"] for i in json.load(sys.stdin).get("Items", [])))' 2>/dev/null)
+for id in $IDS; do
+  curl -s -o /dev/null --max-time 30 -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$id" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
 done
-say "liked 4 fixture songs for the sim user"
+LIKED=$(curl -s --max-time 30 "$JF_URL/Items?IncludeItemTypes=Audio&Recursive=true&Filters=IsFavorite&userId=$USER_ID" \
+  -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("TotalRecordCount", 0))' 2>/dev/null)
+say "sim user now has $LIKED liked songs"
+[ "${LIKED:-0}" -ge 2 ] || { say "FAIL — could not like fixture songs for the sim user"; exit 1; }
 
 # `simctl openurl cadence://play` stops at an "Open in Cadence?" sheet, so the
 # simulator build takes the request from its launch environment instead

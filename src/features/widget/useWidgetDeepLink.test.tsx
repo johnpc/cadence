@@ -9,6 +9,23 @@ let capturedHandler: ((e: { url: string }) => void) | null = null;
 const removeMock = vi.fn();
 const getLaunchUrl = vi.fn<[], Promise<{ url: string } | undefined>>();
 const playQueueMock = vi.fn();
+let session: { token: string } | null = { token: 't' };
+let sessionListener: (() => void) | null = null;
+vi.mock('../../lib/sessionStore', () => ({
+  getSession: () => session,
+  onSessionChange: (l: () => void) => {
+    sessionListener = l;
+    return () => {
+      sessionListener = null;
+    };
+  },
+}));
+let nativeAvailable = false;
+let environment = { simulator: false, autoplay: false };
+vi.mock('../player/engine/nativeAudio', () => ({
+  nativeAudioAvailable: () => nativeAvailable,
+  NativeAudio: { getEnvironment: () => Promise.resolve(environment) },
+}));
 vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue: playQueueMock }) }));
 const favoriteSongs = vi.fn(() => Promise.resolve([{ Id: 't1', Name: 'Song', Type: 'Audio' }]));
 vi.mock('../../lib/jellyfinItems', () => ({ getFavoriteSongs: () => favoriteSongs() }));
@@ -109,16 +126,31 @@ describe('cadence://play (diagnostics hook)', () => {
     localStorage.removeItem('cadence.diagnostics');
   });
 
-  it('also honours the play link in the iOS simulator (native marks the window)', async () => {
+  it('a simulator launch that asks for autoplay starts the liked songs (no URL needed)', async () => {
     localStorage.setItem('cadence.diagnostics', 'off');
-    (window as { __cadenceSimulator?: { autoplay?: boolean } }).__cadenceSimulator = {
-      autoplay: true,
-    };
+    nativeAvailable = true;
+    environment = { simulator: true, autoplay: true };
     playQueueMock.mockClear();
-    getLaunchUrl.mockResolvedValue(undefined); // no URL: the simulator autoplay flag stands in
+    getLaunchUrl.mockResolvedValue(undefined);
     renderHook(() => useWidgetDeepLink());
     await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
-    delete (window as { __cadenceSimulator?: unknown }).__cadenceSimulator;
+    nativeAvailable = false;
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
+  it('waits for the session before fetching the liked songs at a cold start', async () => {
+    localStorage.setItem('cadence.diagnostics', 'on');
+    session = null;
+    favoriteSongs.mockClear();
+    playQueueMock.mockClear();
+    getLaunchUrl.mockResolvedValue({ url: 'cadence://play' });
+    renderHook(() => useWidgetDeepLink());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(favoriteSongs).not.toHaveBeenCalled();
+    session = { token: 't' };
+    sessionListener?.();
+    await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
     localStorage.removeItem('cadence.diagnostics');
   });
 });

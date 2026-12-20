@@ -43,6 +43,7 @@ function fakePlugin() {
       calls.push(['setReporting', o]);
       return Promise.resolve();
     },
+    getEnvironment: () => Promise.resolve({ simulator: false, autoplay: false }),
     addListener: ((event: string, cb: (e: never) => void) => {
       (listeners[event] ??= []).push(cb);
       return Promise.resolve({ remove: () => Promise.resolve() });

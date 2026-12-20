@@ -58,6 +58,9 @@ export interface NativeAudioPlugin {
     headers?: Record<string, string>;
     userId?: string;
   }): Promise<void>;
+  /** Simulator validation support: whether this is the simulator, and whether the
+   * launch asked for the liked songs to start playing at boot. */
+  getEnvironment(): Promise<{ simulator: boolean; autoplay: boolean }>;
   addListener(event: 'state', cb: (state: NativeAudioState) => void): Promise<PluginListenerHandle>;
   addListener(event: 'reported', cb: (e: { id: string }) => void): Promise<PluginListenerHandle>;
 }

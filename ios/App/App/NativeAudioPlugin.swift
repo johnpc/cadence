@@ -28,7 +28,7 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativeAudioPlugin"
     public let jsName = "NativeAudio"
     public let pluginMethods: [CAPPluginMethod] = [
-        "load", "play", "pause", "seek", "setRate", "setVolume", "unload", "getState", "setQueue", "setReporting",
+        "load", "play", "pause", "seek", "setRate", "setVolume", "unload", "getState", "setQueue", "setReporting", "getEnvironment",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     static weak var shared: NativeAudioPlugin?
@@ -59,8 +59,22 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setVolume(_ call: CAPPluginCall) { engine.setVolume(Float(call.getDouble("volume") ?? 1)); call.resolve(engine.state()) }
     @objc func unload(_ call: CAPPluginCall) { engine.unload(); call.resolve(engine.state()) }
     @objc func getState(_ call: CAPPluginCall) { call.resolve(engine.state()) }
+
+    /// Where the app runs. The simulator validation (scripts/ios-native-audio-sim.sh)
+    /// launches with CADENCE_SIM_AUTOPLAY=1 so the web starts the liked songs at
+    /// boot — `simctl openurl cadence://play` stops at an "Open in Cadence?" sheet.
+    @objc func getEnvironment(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        let simulator = true
+        #else
+        let simulator = false
+        #endif
+        let autoplay = simulator && ProcessInfo.processInfo.environment["CADENCE_SIM_AUTOPLAY"] == "1"
+        audioLog.info("environment: simulator=\(simulator, privacy: .public) autoplay=\(autoplay, privacy: .public)")
+        call.resolve(["simulator": simulator, "autoplay": autoplay])
+    }
     @objc func setQueue(_ call: CAPPluginCall) {
-        engine.queue = NativeQueue.decode(call.options) ?? .empty
+        engine.setQueue(NativeQueue.decode(call.options) ?? .empty)
         call.resolve()
     }
     @objc func setReporting(_ call: CAPPluginCall) {
@@ -82,7 +96,21 @@ final class NativeAudioEngine: NSObject {
     /// waiting, canplay, loadedmetadata, timeupdate, seeking, ended, error,
     /// trackchange (native advanced on its own).
     var onState: (([String: Any], String) -> Void)?
-    var queue = NativeQueue.empty
+    private(set) var queue = NativeQueue.empty
+
+    /// The web pushed its queue window. The mirror's `load` carries only a src
+    /// (it arrives before the window does at a cold start), so this is where the
+    /// playing track learns its id — and reports its Start if it already plays.
+    func setQueue(_ q: NativeQueue) {
+        queue = q
+        guard !src.isEmpty else { return }
+        if currentId == nil || queue.current?.src != src { queue.select(src: src) }
+        if let t = queue.current, t.src == src {
+            currentId = t.id
+            audiobook = t.audiobook
+            if !paused, player.timeControlStatus == .playing { reportStartIfNeeded() }
+        }
+    }
     let reporter = JellyfinReporter()
     /// How long after `ended` native waits for the web to load the next track
     /// before advancing on its own (the web is suspended if it never does).

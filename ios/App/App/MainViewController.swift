@@ -52,18 +52,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         controller?.add(self, name: "cadenceWidget")
         controller?.add(self, name: "cadenceWatch")
         controller?.add(self, name: "cadenceNowPlaying")
-        #if targetEnvironment(simulator)
-        // Simulator validation (scripts/ios-native-audio-sim.sh): a launch with
-        // CADENCE_SIM_AUTOPLAY=1 asks the web player to start the liked songs at
-        // boot — `simctl openurl` would stop at an "Open in Cadence?" sheet.
-        let autoplay = ProcessInfo.processInfo.environment["CADENCE_SIM_AUTOPLAY"] == "1"
-        audioLog.info("simulator marker: autoplay=\(autoplay, privacy: .public) webView=\(self.webView != nil, privacy: .public)")
-        controller?.addUserScript(WKUserScript(
-            source: "window.__cadenceSimulator = { autoplay: \(autoplay) };",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        ))
-        #endif
         // Force the WEBVIEW's MediaSession into the track-skip shape (see
         // NowPlayingShape.swift). WebKit's GPU process registers its OWN Now
         // Playing client and iOS elects it over our NowPlayingBridge because it

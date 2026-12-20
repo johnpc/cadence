@@ -76,6 +76,8 @@ collect() {
   [ -n "$UDID" ] || return 0
   xcrun simctl io "$UDID" screenshot "$OUT/home.png" >/dev/null 2>&1 && say "screenshot → $OUT/home.png" || true
   if [ -n "$STARTED" ]; then
+    xcrun simctl spawn "$UDID" log show --style compact --info --debug --start "$STARTED" \
+      --predicate 'subsystem == "com.johncorser.cadence"' > "$OUT/native-audio.log" 2>/dev/null || true
     xcrun simctl spawn "$UDID" log show --style compact --start "$STARTED" \
       --predicate 'process == "App" AND NOT subsystem BEGINSWITH "com.apple.WebKit"' >"$OUT/device.log" 2>&1 || true
   fi

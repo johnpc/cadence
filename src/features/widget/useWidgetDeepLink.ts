@@ -4,7 +4,9 @@ import { App } from '@capacitor/app';
 import { isPlayLink, parseOpenPath } from './parseDeepLink';
 import { diagnosticsEnabled, log } from '../../lib/diagnostics/diagnosticsStore';
 import { getFavoriteSongs } from '../../lib/jellyfinItems';
+import { getSession, onSessionChange } from '../../lib/sessionStore';
 import { usePlayer } from '../player/usePlayer';
+import { NativeAudio, nativeAudioAvailable } from '../player/engine/nativeAudio';
 
 /**
  * Route the app when the OS opens it with a URL — a widget link
@@ -16,25 +18,32 @@ import { usePlayer } from '../player/usePlayer';
  * URL, and the sign-in screen sends the user there once they sign in
  * (useSignInForm). Unknown URLs are ignored (stays put). No-op off native.
  */
-/** Set by the iOS app in the simulator (MainViewController) for validation runs. */
-const simulator = () =>
-  (window as { __cadenceSimulator?: { autoplay?: boolean } }).__cadenceSimulator;
-
 export function useWidgetDeepLink(): void {
   const history = useHistory();
   const { playQueue } = usePlayer();
   useEffect(() => {
     let alive = true;
+    let simulatorAutoplay = false;
     const route = (url: string | undefined) => {
       if (url && isPlayLink(url)) {
-        // A test hook: diagnostics on, or the iOS simulator (native marks it).
-        if (!diagnosticsEnabled() && !simulator()) return;
-        log('deep-link', 'cadence://play — starting liked songs (diagnostics hook)');
-        void getFavoriteSongs(50)
-          .then((tracks) => {
-            if (alive && tracks.length) playQueue(tracks, 0);
-          })
-          .catch(() => undefined);
+        // A test hook: diagnostics on, or a simulator launch that asked for it.
+        if (!diagnosticsEnabled() && !simulatorAutoplay) return;
+        log('deep-link', 'play liked songs');
+        // At a cold start the session lands after the launch URL; wait for it.
+        const start = () =>
+          void getFavoriteSongs(50)
+            .then((tracks) => {
+              if (alive && tracks.length) playQueue(tracks, 0);
+            })
+            .catch(() => undefined);
+        if (getSession()?.token) start();
+        else {
+          const off = onSessionChange(() => {
+            if (!getSession()?.token) return;
+            off();
+            if (alive) start();
+          });
+        }
         return;
       }
       const path = url ? parseOpenPath(url) : null;
@@ -43,10 +52,20 @@ export function useWidgetDeepLink(): void {
       }
     };
     void App.getLaunchUrl()
-      .then((launch) =>
-        route(launch?.url ?? (simulator()?.autoplay ? 'cadence://play' : undefined)),
-      )
+      .then((launch) => route(launch?.url))
       .catch(() => undefined);
+    // The iOS simulator validation launches with an autoplay request (see
+    // NativeAudioPlugin.getEnvironment); the device and the web never set it.
+    if (nativeAudioAvailable()) {
+      void NativeAudio.getEnvironment()
+        .then((env) => {
+          if (env.autoplay) {
+            simulatorAutoplay = true;
+            route('cadence://play');
+          }
+        })
+        .catch(() => undefined);
+    }
     const handle = App.addListener('appUrlOpen', ({ url }) => route(url));
     return () => {
       alive = false;

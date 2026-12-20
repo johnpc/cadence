@@ -1,6 +1,4 @@
 import { attachPlaybackReporting } from './playbackReporting';
-import { attachEndlessPlay } from './endlessPlay';
-import { attachNextTrackPrefetch } from './nextTrackPrefetch';
 import { attachDocumentTitle } from './documentTitle';
 import { attachInterruptionResume } from './interruptionResume';
 import { attachAudioRouteLost } from './audioRouteLost';
@@ -26,8 +24,16 @@ export function attachIntegrations(
   const native = nativeAudioAvailable() && !!opts.audio && 'resync' in opts.audio;
   const detach = [
     native ? () => undefined : attachPlaybackReporting(engine, opts.onReported),
-    attachEndlessPlay(engine),
-    attachNextTrackPrefetch(engine),
+    // Not needed in the first second of a session: their own chunks keep the
+    // entry inside its size budget.
+    attachLazily(
+      () => import('./endlessPlay'),
+      (m) => m.attachEndlessPlay(engine),
+    ),
+    attachLazily(
+      () => import('./nextTrackPrefetch'),
+      (m) => m.attachNextTrackPrefetch(engine),
+    ),
     attachDocumentTitle(engine),
     attachInterruptionResume(engine),
     attachAudioRouteLost(engine),
