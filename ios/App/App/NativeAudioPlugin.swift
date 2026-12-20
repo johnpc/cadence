@@ -131,6 +131,8 @@ final class NativeAudioEngine: NSObject {
     private var reloadedForThisPlay = false
     private var pausedAt: Date?
     private var positionAtPlay: Double = 0
+    /// When the current play() was asked for (the watchdog's buffering budget runs from here).
+    private var playRequestedAt = Date()
     /// A pause longer than this has almost certainly outlived the stream's
     /// connection (the app was suspended): reload before playing, don't probe.
     static let staleAfter: TimeInterval = 20
@@ -256,6 +258,7 @@ final class NativeAudioEngine: NSObject {
         }
         audioLog.notice("play rate=\(self.rate, privacy: .public) at \(self.currentTime, privacy: .public)s")
         positionAtPlay = currentTime
+        playRequestedAt = Date()
         player.playImmediately(atRate: Float(rate))
         emit("play")
         startProgressTimer()
@@ -270,8 +273,16 @@ final class NativeAudioEngine: NSObject {
             guard let self = self, !self.paused else { return }
             // Progress, not AVPlayer's own opinion: a dead stream can sit in any state.
             if self.currentTime > self.positionAtPlay + 0.3 { return }
-            audioLog.error("play produced no progress in \(NativeAudioEngine.playWatchdogDelay, privacy: .public)s (reloaded already: \(self.reloadedForThisPlay, privacy: .public))")
-            if self.reloadedForThisPlay {
+            let waited = Date().timeIntervalSince(self.playRequestedAt)
+            let verdict = PlayStallPolicy.verdict(buffering: self.isBuffering, waited: waited, reloadedAlready: self.reloadedForThisPlay)
+            if verdict == .keepWaiting {
+                // A 10-hour audiobook or a cold transcode: first audio takes a while, and the player says so.
+                audioLog.notice("no audio yet after \(Int(waited), privacy: .public)s but the player is still trying — waiting")
+                self.armPlayWatchdog()
+                return
+            }
+            audioLog.error("play produced no progress in \(Int(waited), privacy: .public)s (reloaded already: \(self.reloadedForThisPlay, privacy: .public))")
+            if verdict == .fail {
                 self.errorCode = 2
                 self.paused = true
                 self.emit("error")
@@ -285,6 +296,14 @@ final class NativeAudioEngine: NSObject {
         }
         playWatchdog = work
         DispatchQueue.main.asyncAfter(deadline: .now() + NativeAudioEngine.playWatchdogDelay, execute: work)
+    }
+
+    /// AVPlayer is still trying to get audio out: it reports `playing` or `waiting`
+    /// (a 10-hour m4b sat at "playing at 0.0s" for 2+ s before the first sample)
+    /// and the item has not failed. Only a player that went `paused` by itself, or
+    /// a failed item, is a stall worth acting on before the buffering budget.
+    private var isBuffering: Bool {
+        player.timeControlStatus != .paused && item?.status != .failed
     }
 
     func pause() {

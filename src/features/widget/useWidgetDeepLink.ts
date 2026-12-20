@@ -2,9 +2,7 @@ import { useEffect } from 'react';
 import { useHistory } from 'react-router-dom';
 import { App } from '@capacitor/app';
 import { isPlayLink, parseOpenPath } from './parseDeepLink';
-import { diagnosticsEnabled, log } from '../../lib/diagnostics/diagnosticsStore';
-import { getFavoriteSongs } from '../../lib/jellyfinItems';
-import { getSession, onSessionChange } from '../../lib/sessionStore';
+import { diagnosticsEnabled } from '../../lib/diagnostics/diagnosticsStore';
 import { usePlayer } from '../player/usePlayer';
 import { nativeAudioImpl } from '../player/engine/nativeAudioRegistry';
 
@@ -28,22 +26,7 @@ export function useWidgetDeepLink(): void {
       if (url && isPlayLink(url)) {
         // A test hook: diagnostics on, or a simulator launch that asked for it.
         if (!diagnosticsEnabled() && !simulatorAutoplay) return;
-        log('deep-link', 'play liked songs');
-        // At a cold start the session lands after the launch URL; wait for it.
-        const start = () =>
-          void getFavoriteSongs(50)
-            .then((tracks) => {
-              if (alive && tracks.length) playQueue(tracks, 0);
-            })
-            .catch(() => undefined);
-        if (getSession()?.token) start();
-        else {
-          const off = onSessionChange(() => {
-            if (!getSession()?.token) return;
-            off();
-            if (alive) start();
-          });
-        }
+        void import('./playLink').then((m) => m.startFromPlayLink(url, playQueue, () => alive));
         return;
       }
       const path = url ? parseOpenPath(url) : null;
