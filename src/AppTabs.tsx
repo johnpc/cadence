@@ -36,7 +36,8 @@ import './appTabs.css';
  * element per view item and swapping the component inside a mounted route
  * leaves stale/invisible pages (a dead Back button in Settings, the Search tab
  * showing Downloads). A fresh outlet renders the current URL with the right
- * pages. The player lives above this component, so audio is unaffected.
+ * pages. The player engine lives above this component and the player chrome
+ * beside the tabs, so neither audio nor the now-playing screen is affected.
  */
 export function AppTabs() {
   // body sidebar class + "/" search hotkey + "?" shortcuts-help overlay state
@@ -58,9 +59,6 @@ export function AppTabs() {
       <LazyKeyboardShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <DesktopSidebar />
       <IonTabs key={mode}>
-        <div className="apptabs__npbar" slot="bottom">
-          <NowPlayingBar />
-        </div>
         <IonRouterOutlet>{appRouteList(mode)}</IonRouterOutlet>
         <IonTabBar slot="bottom" data-offline={offline || undefined}>
           <IonTabButton tab="home" href="/home" onClick={retap('/home')}>
@@ -87,6 +85,12 @@ export function AppTabs() {
           )}
         </IonTabBar>
       </IonTabs>
+      {/* Outside the keyed IonTabs on purpose: the mini-player and the full player
+          are not part of the tab shell, so a shell swap (going offline mid-listen)
+          leaves them exactly as they were. Fixed-positioned, so layout is the same. */}
+      <div className="apptabs__npbar">
+        <NowPlayingBar />
+      </div>
     </>
   );
 }

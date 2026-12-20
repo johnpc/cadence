@@ -1,20 +1,21 @@
 Feature: Listening with no connection
-  With no connection to the server, Cadence says so plainly, points at the
-  downloads, and plays only what is on the device: a song that isn't downloaded
-  is skipped straight to the next download, search looks through the downloads,
-  and a like made offline is kept (even across a restart) and saved once the
+  With no connection to the server, Cadence becomes the same on-device player
+  Offline mode gives you — the offline Home, Downloads, downloads-only search —
+  and says why in a band at the top. It plays only what is on the device: a
+  song that isn't downloaded is skipped straight to the next download, and a
+  like made offline is kept (even across a restart) and saved once the
   connection comes back.
 
   Background:
     Given I am signed in
     And I have downloaded the 1st and 3rd songs of the album "Saltwater"
 
-  Scenario: Opening the app with no connection shows the offline state and plays downloads
+  Scenario: Opening the app with no connection shows the offline app and plays downloads
     When the server becomes unreachable
     And I reopen the app
     Then I see that I'm offline
-    And Home says it's offline instead of "Something went wrong"
-    When I browse my downloads from the offline message
+    And Home is the offline home
+    When I open the Downloads tab
     And I play my first downloaded song
     Then the audio element is playing from a local download
 

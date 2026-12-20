@@ -2,9 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { OFFLINE_SHELL_CLASS, useOfflineShell, useShellMode } from './useOfflineShell';
 import { writeForceOffline } from '../settings/forceOfflineStore';
+import { markReachable, markUnreachable, __resetReachability } from '../../lib/reachabilityStore';
 
 afterEach(() => {
   localStorage.clear();
+  __resetReachability();
   document.documentElement.className = '';
 });
 
@@ -14,6 +16,14 @@ describe('useShellMode', () => {
     expect(result.current).toBe('streaming');
     act(() => writeForceOffline(true));
     expect(result.current).toBe('offline');
+  });
+
+  it('is offline while the server is unreachable, and streaming again once it answers', () => {
+    const { result } = renderHook(() => useShellMode());
+    act(() => markUnreachable());
+    expect(result.current).toBe('offline');
+    act(() => markReachable());
+    expect(result.current).toBe('streaming');
   });
 });
 

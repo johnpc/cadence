@@ -7,6 +7,7 @@ vi.mock('../player/usePlayItem', () => ({ usePlayItem: () => vi.fn() }));
 import { searchSource } from './searchSource';
 import { PlayerContext } from '../player/PlayerContext';
 import { Search } from './Search';
+import { __resetSearchQuery } from './searchQueryStore';
 import type { PlayerContextValue } from '../player/types';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -33,6 +34,7 @@ async function type(text: string) {
 
 describe('Search', () => {
   afterEach(() => {
+    __resetSearchQuery();
     vi.resetAllMocks();
   });
 

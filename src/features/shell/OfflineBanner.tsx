@@ -1,28 +1,22 @@
 import { IonIcon } from '@ionic/react';
 import { cloudOfflineOutline } from 'ionicons/icons';
 import { Link } from 'react-router-dom';
-import { useReachability } from './useOnlineStatus';
-import { useForceOffline } from '../settings/useForceOffline';
-import { offlineBannerState } from './offlineBannerState';
+import { probeServer } from '../../lib/reachabilityProbe';
+import { useOfflineReason } from './useOfflineShell';
 import './offlineBanner.css';
 
-/** A slim banner shown while the app is offline (the server is unreachable OR
- * the user forced offline mode in Settings), so failed loads read as "no
- * connection" rather than a broken app. When the server merely dropped out it
- * points at the downloads and offers a one-tap switch into Offline mode (the
- * whole app becomes the on-device player); when the mode is on it says so and
- * points at Settings to turn it off. Never shows during the launch `pending`
- * window, so a cold start doesn't flash the banner before the first request can
- * land — unless offline mode is forced, which is intentional and immediate. */
+/** The one-line band above the offline shell saying WHY the app is offline:
+ * Offline mode is on (with the way back: Settings), or the server can't be
+ * reached (with a Retry that probes it now — the shell also probes on its
+ * own and returns to streaming by itself). Hidden while online or during the
+ * launch `pending` window. */
 export function OfflineBanner() {
-  const reachability = useReachability();
-  const { forceOffline, setForceOffline } = useForceOffline();
-  const state = offlineBannerState(forceOffline, reachability);
-  if (state === 'hidden') return null;
+  const reason = useOfflineReason();
+  if (!reason) return null;
   return (
-    <div className="offline-banner" role="status" data-testid="offline-banner" data-state={state}>
+    <div className="offline-banner" role="status" data-testid="offline-banner" data-reason={reason}>
       <IonIcon icon={cloudOfflineOutline} aria-hidden="true" />
-      {state === 'offline-mode' ? (
+      {reason === 'forced' ? (
         <span>
           Offline mode is on · Turn off in{' '}
           <Link className="offline-banner__link" to="/settings" data-testid="offline-settings-link">
@@ -31,20 +25,15 @@ export function OfflineBanner() {
         </span>
       ) : (
         <span>
-          You’re offline — browse your{' '}
-          <Link className="offline-banner__link" to="/offline" data-testid="offline-downloads-link">
-            downloads
-          </Link>
-          , or{' '}
+          You’re offline — showing what’s on this device ·{' '}
           <button
             type="button"
             className="offline-banner__link offline-banner__button"
-            data-testid="offline-switch"
-            onClick={() => setForceOffline(true)}
+            data-testid="offline-retry"
+            onClick={() => void probeServer()}
           >
-            switch to Offline mode
+            Retry
           </button>
-          .
         </span>
       )}
     </div>
