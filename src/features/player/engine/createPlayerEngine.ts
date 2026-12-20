@@ -198,7 +198,6 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
     position: () => audio.currentTime,
     ...queueCmds,
     ...transport,
-    release: () => rec.release(),
     start() {
       deps.attach();
       const unbind = bindElementEvents(

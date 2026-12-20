@@ -55,8 +55,8 @@ export class FakeAudio implements AudioLike {
   load(): void {
     this.loads++;
     this.readyState = 0;
-    // The load algorithm resets the playback position (a released element
-    // reports 0, which is why the engine remembers the place beforehand).
+    // The load algorithm resets the playback position (which is why the
+    // engine remembers the place before a hard reload).
     this.currentTime = 0;
     // A real element starts a new load with no error and a live decoder.
     this.error = null;

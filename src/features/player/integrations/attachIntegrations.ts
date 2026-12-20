@@ -4,7 +4,6 @@ import { attachNextTrackPrefetch } from './nextTrackPrefetch';
 import { attachDocumentTitle } from './documentTitle';
 import { attachInterruptionResume } from './interruptionResume';
 import { attachAudioRouteLost } from './audioRouteLost';
-import { attachLockScreenHandoff } from './lockScreenHandoff';
 import { attachMediaSession } from './mediaSessionSync';
 import { attachNativeNowPlaying } from './nativeNowPlaying';
 import { attachWatchRemote } from './watchRemote';
@@ -27,7 +26,6 @@ export function attachIntegrations(
     attachDocumentTitle(engine),
     attachInterruptionResume(engine),
     attachAudioRouteLost(engine),
-    attachLockScreenHandoff(engine),
     attachMediaSession(engine),
     attachNativeNowPlaying(engine),
     attachWatchRemote(engine),

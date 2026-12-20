@@ -25,6 +25,8 @@ final class NowPlayingBridge: NSObject {
     var onSeek: ((Double) -> Void)?
     /// Native-side diagnostics (category, message) → the web diagnostics timeline.
     var onLog: ((String, String) -> Void)?
+    /// The web player's transport, on every state push: (isPlaying, hasTrack).
+    var onState: ((Bool, Bool) -> Void)?
     /// Re-activate the app's AVAudioSession; returns whether iOS accepted. Injectable
     /// so tests can observe the call without an audio session.
     var reactivateAudioSession: () -> Bool = {
@@ -137,35 +139,13 @@ final class NowPlayingBridge: NSObject {
     func update(_ state: NowPlayingSnapshot) {
         assertCommandPreferences()
         isPlaying = state.isPlaying
-        // MediaPlayer's header: "This property must be set every time the app
-        // begins or halts playback, otherwise remote control functionality may
-        // not work as expected." It is also how this client, rather than
-        // WebKit's, reads as the one to send the lock-screen tap to.
-        MPNowPlayingInfoCenter.default().playbackState =
-            !state.hasTrack ? .stopped : (state.isPlaying ? .playing : .paused)
+        onState?(state.isPlaying, state.hasTrack)
         guard state.hasTrack else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             artworkURL = nil
             artworkCache = nil
             return
         }
-        publish(state)
-        // The web player just unloaded its element so WebKit drops its Now
-        // Playing claim (see lockScreenHandoff). WebKit's clear lands a moment
-        // later than this push; write ours again after it, so the lock-screen
-        // card is still Cadence's and the next tap comes HERE.
-        if state.isReleased {
-            onLog?("lockscreen", "web released its element — re-asserting native Now Playing")
-            DispatchQueue.main.asyncAfter(deadline: .now() + reassertDelay) { [weak self] in
-                self?.publish(state)
-            }
-        }
-    }
-
-    /// Delay before the post-release re-assert. Injectable for tests.
-    var reassertDelay: TimeInterval = 0.7
-
-    private func publish(_ state: NowPlayingSnapshot) {
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: state.title,
             MPMediaItemPropertyArtist: state.artist,
@@ -238,11 +218,6 @@ struct NowPlayingSnapshot: Decodable {
     /// Playback speed (1 = normal). Optional so an older web bundle without it
     /// still decodes; read through `speed`.
     var rate: Double? = nil
-    /// The web player unloaded its paused element to hand the lock screen to
-    /// native (optional: older bundles never send it). Read through `isReleased`.
-    var released: Bool? = nil
-
-    var isReleased: Bool { released ?? false }
 
     /// The playback speed to publish: the web player's, or 1 when absent/invalid.
     var speed: Double { (rate ?? 1) > 0 ? (rate ?? 1) : 1 }

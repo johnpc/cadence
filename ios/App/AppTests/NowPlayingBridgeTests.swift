@@ -31,54 +31,14 @@ final class NowPlayingBridgeTests: XCTestCase {
         duration: Double = 200,
         queueIndex: Int = 2,
         queueCount: Int = 7,
-        rate: Double? = nil,
-        released: Bool? = nil
+        rate: Double? = nil
     ) -> NowPlayingSnapshot {
         NowPlayingSnapshot(
             title: "Song", artist: "The Band", album: "Album", artUrl: nil,
             isPlaying: isPlaying, position: position, duration: duration,
             hasTrack: hasTrack, queueIndex: queueIndex, queueCount: queueCount,
-            rate: rate, released: released
+            rate: rate
         )
-    }
-
-    func testPlaybackStateFollowsTheWebPlayer() {
-        bridge.update(snapshot(isPlaying: true))
-        XCTAssertEqual(MPNowPlayingInfoCenter.default().playbackState, .playing)
-        bridge.update(snapshot(isPlaying: false))
-        XCTAssertEqual(MPNowPlayingInfoCenter.default().playbackState, .paused)
-        bridge.update(snapshot(hasTrack: false))
-        XCTAssertEqual(MPNowPlayingInfoCenter.default().playbackState, .stopped)
-    }
-
-    func testAReleasedElementReassertsNativeNowPlayingAfterWebKitClears() {
-        // The web player unloaded its element so WebKit drops its Now Playing
-        // claim. Simulate WebKit's clear landing AFTER our push: the delayed
-        // re-assert must put Cadence's info back.
-        bridge.reassertDelay = 0.05
-        bridge.update(snapshot(isPlaying: false, position: 42, released: true))
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil // WebKit's clear
-        let restored = expectation(description: "native info re-asserted")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { restored.fulfill() }
-        wait(for: [restored], timeout: 2)
-        let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
-        XCTAssertEqual(info?[MPMediaItemPropertyTitle] as? String, "Song")
-        XCTAssertEqual(info?[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? Double, 42)
-        XCTAssertEqual(MPNowPlayingInfoCenter.default().playbackState, .paused)
-    }
-
-    func testOlderBundlesWithoutReleasedStillDecode() throws {
-        let json = """
-        {"title":"S","artist":"A","album":"Al","artUrl":null,"isPlaying":false,
-         "position":5,"duration":100,"hasTrack":true,"queueIndex":1,"queueCount":4}
-        """
-        let snap = try JSONDecoder().decode(NowPlayingSnapshot.self, from: Data(json.utf8))
-        XCTAssertFalse(snap.isReleased)
-        let released = try JSONDecoder().decode(
-            NowPlayingSnapshot.self,
-            from: Data(json.replacingOccurrences(of: "\"queueCount\":4", with: "\"queueCount\":4,\"released\":true").utf8)
-        )
-        XCTAssertTrue(released.isReleased)
     }
 
     func testPlaybackRateFollowsTheRealSpeed() {

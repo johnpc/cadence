@@ -322,55 +322,15 @@ describe('recovery', () => {
   });
 });
 
-describe('release (lock-screen handoff)', () => {
-  it('unloads a paused element, keeps the place, and the next play reloads there', async () => {
-    const { engine, audio, status } = startedEngine();
+describe('element position', () => {
+  it('ignores the reset-to-0 timeupdate of an element with no src (mid hard reload)', () => {
+    const { engine, audio } = startedEngine();
     engine.playQueue(ab(), 0);
     audio.tick(42);
-    engine.pause();
-    const loads = audio.loads;
-    engine.release();
-    expect(status()).toBe('paused');
-    expect(engine.state.get().health).toBe('released');
-    expect(audio.src).toBe('');
-    expect(engine.progress.get().position).toBe(42);
-    // A src-less element's reset-to-0 timeupdate must not wipe the place.
+    audio.removeAttribute('src');
     audio.currentTime = 0;
     audio.fire('timeupdate');
     expect(engine.progress.get().position).toBe(42);
-
-    engine.play();
-    await flush();
-    expect(audio.loads).toBeGreaterThan(loads);
-    expect(audio.src).toContain('/Audio/a/');
-    audio.loadMetadata(200);
-    expect(audio.currentTime).toBe(42); // the pending seek landed
-    expect(audio.paused).toBe(false);
-    expect(engine.state.get().health).toBe('ok');
-  });
-
-  it('only releases a healthy, paused, local track', () => {
-    const { engine, audio } = startedEngine();
-    engine.release(); // empty queue
-    expect(engine.state.get().status).toBe('idle');
-    engine.playQueue(ab(), 0);
-    engine.release(); // playing
-    expect(engine.state.get().health).toBe('ok');
-    expect(audio.src).toContain('/Audio/a/');
-  });
-
-  it('a seek while released is remembered for the reload', async () => {
-    const { engine, audio } = startedEngine();
-    engine.playQueue(ab(), 0);
-    audio.tick(10);
-    engine.pause();
-    engine.release();
-    engine.seek(77);
-    expect(engine.progress.get().position).toBe(77);
-    engine.play();
-    await flush();
-    audio.loadMetadata(200);
-    expect(audio.currentTime).toBe(77);
   });
 });
 

@@ -33,15 +33,18 @@
 		7D401D2C26D67B9DEB8927BE /* NowPlayingShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3DB857EA324E7196D451C21 /* NowPlayingShape.swift */; };
 		8081D63667A22DC11D497D8B /* WatchConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59239E0340951BA7C4BA0DE7 /* WatchConnector.swift */; };
 		84C14619E5519B0BE807CDCE /* NativeLogRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8619F417D781A54035520F /* NativeLogRelay.swift */; };
+		94E7D1A8F4D680DA984CE65F /* BackgroundWakePoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2547BADC0B60D7DAECD9BA /* BackgroundWakePoke.swift */; };
 		95B24884DEC5A4FE3B06605D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ACDF531C157768DA1A056434 /* Foundation.framework */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
 		A3072D8D620D9E7494FCF074 /* NativeLogRelayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */; };
 		A31C77D6188325D4B1AE2AC4 /* CadenceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3F29B5EA859F1ED43AB847 /* CadenceWidget.swift */; };
 		A68C31D9952D11896D53A687 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */; };
+		AD1B65BBEF4383E354CBD15C /* BackgroundWakePoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D2547BADC0B60D7DAECD9BA /* BackgroundWakePoke.swift */; };
 		B503B3DF097D8161F07526DC /* AudioRouteLoss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */; };
 		CAD0000100000000000000A1 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD0000100000000000000A2 /* MainViewController.swift */; };
 		CAD0000300000000000000A3 /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD0000200000000000000A2 /* NowPlayingBridge.swift */; };
 		D6ACF6F3D9EB618CD7B39C59 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A5876C6A35F186B54F2470C /* Foundation.framework */; };
+		E96649F4238FFA9EA5B61371 /* BackgroundWakePokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8297AB6143DB60368535222F /* BackgroundWakePokeTests.swift */; };
 		EA1F42702D69C2801FBC503D /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */; };
 		F346BB7D2CE8107B3F00A7C7 /* KeychainStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */; };
 /* End PBXBuildFile section */
@@ -116,9 +119,11 @@
 		7A59A34A80A879CE4B8DEE72 /* NowPlayingBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NowPlayingBridge.swift; path = App/NowPlayingBridge.swift; sourceTree = "<group>"; };
 		7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		7E778FFB7EE04E8CF416CCF1 /* NowPlaying.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
+		8297AB6143DB60368535222F /* BackgroundWakePokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BackgroundWakePokeTests.swift; path = AppTests/BackgroundWakePokeTests.swift; sourceTree = "<group>"; };
 		849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioRouteLoss.swift; sourceTree = "<group>"; };
 		88DBF60A5C0D1460BB24F5C5 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9360C97C34E467F29E851D74 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9D2547BADC0B60D7DAECD9BA /* BackgroundWakePoke.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundWakePoke.swift; sourceTree = "<group>"; };
 		A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = KeychainStoreTests.swift; path = AppTests/KeychainStoreTests.swift; sourceTree = "<group>"; };
 		A25E2FA59F5BFAF7676520BE /* CadenceWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = CadenceWidget.entitlements; sourceTree = "<group>"; };
 		A84EEBC9D31C11133109D470 /* WatchBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
@@ -230,6 +235,7 @@
 				849FDD5E0CFA89C37789D8CA /* AudioRouteLoss.swift */,
 				7B207FEB69479F3DADC18DE3 /* KeychainStore.swift */,
 				3C8619F417D781A54035520F /* NativeLogRelay.swift */,
+				9D2547BADC0B60D7DAECD9BA /* BackgroundWakePoke.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -298,6 +304,7 @@
 				076395A451C5A3DD81ADD1A5 /* AudioRouteLossTests.swift */,
 				A0D875AE3F2F2F7A995DDF77 /* KeychainStoreTests.swift */,
 				32B27467E0A88ADFB8708DDE /* NativeLogRelayTests.swift */,
+				8297AB6143DB60368535222F /* BackgroundWakePokeTests.swift */,
 			);
 			name = AppTests;
 			sourceTree = "<group>";
@@ -529,6 +536,7 @@
 				B503B3DF097D8161F07526DC /* AudioRouteLoss.swift in Sources */,
 				A68C31D9952D11896D53A687 /* KeychainStore.swift in Sources */,
 				84C14619E5519B0BE807CDCE /* NativeLogRelay.swift in Sources */,
+				AD1B65BBEF4383E354CBD15C /* BackgroundWakePoke.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -564,6 +572,8 @@
 				F346BB7D2CE8107B3F00A7C7 /* KeychainStoreTests.swift in Sources */,
 				06FB7FA2C553EFB5C6EB325E /* NativeLogRelay.swift in Sources */,
 				A3072D8D620D9E7494FCF074 /* NativeLogRelayTests.swift in Sources */,
+				94E7D1A8F4D680DA984CE65F /* BackgroundWakePoke.swift in Sources */,
+				E96649F4238FFA9EA5B61371 /* BackgroundWakePokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
