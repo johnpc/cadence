@@ -1,0 +1,59 @@
+import XCTest
+
+final class JellyfinReporterTests: XCTestCase {
+    private func rig() -> (JellyfinReporter, () -> [(String, [String: Any])]) {
+        let r = JellyfinReporter()
+        r.config = .init(apiBase: "https://jf.test", headers: ["Authorization": "MediaBrowser Token=\"t\""], userId: "u1")
+        var posts: [(String, [String: Any])] = []
+        r.post = { url, headers, body in
+            XCTAssertEqual(headers["Authorization"], "MediaBrowser Token=\"t\"")
+            posts.append((url.absoluteString, (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]))
+        }
+        return (r, { posts })
+    }
+
+    func testStartProgressStoppedUseTheWebPlayersPayloads() {
+        let (r, posts) = rig()
+        r.start(id: "song1", audiobook: false)
+        r.progress(position: 12.5)
+        r.stop(position: 199.9)
+        let p = posts()
+        XCTAssertEqual(p.map { $0.0 }, [
+            "https://jf.test/Sessions/Playing",
+            "https://jf.test/Sessions/Playing/Progress",
+            "https://jf.test/Sessions/Playing/Stopped",
+        ])
+        XCTAssertEqual(p[0].1["ItemId"] as? String, "song1")
+        XCTAssertEqual(p[1].1["PositionTicks"] as? Int, 125_000_000)
+        XCTAssertEqual(p[2].1["PositionTicks"] as? Int, 1_999_000_000)
+        XCTAssertNil(r.sessionId)
+    }
+
+    func testAudiobooksAlsoSaveTheirPositionAfterEachReport() {
+        let (r, posts) = rig()
+        r.start(id: "book", audiobook: true)
+        r.progress(position: 60)
+        r.stop(position: 61)
+        let urls = posts().map { $0.0 }
+        XCTAssertEqual(urls.filter { $0.hasSuffix("/Users/u1/Items/book/UserData") }.count, 2)
+        XCTAssertEqual(posts().last?.1["PlaybackPositionTicks"] as? Int, 610_000_000)
+    }
+
+    func testStartIsIdempotentAndANewTrackStopsThePreviousOne() {
+        let (r, posts) = rig()
+        r.start(id: "a", audiobook: false)
+        r.start(id: "a", audiobook: false)
+        r.start(id: "b", audiobook: false)
+        XCTAssertEqual(posts().map { $0.0.components(separatedBy: "/Sessions/Playing").last ?? "" }, ["", "/Stopped", ""])
+        XCTAssertEqual(r.sessionId, "b")
+    }
+
+    func testNothingIsSentWithoutAConfig() {
+        let r = JellyfinReporter()
+        var sent = 0
+        r.post = { _, _, _ in sent += 1 }
+        r.start(id: "a", audiobook: false)
+        r.progress(position: 5)
+        XCTAssertEqual(sent, 0)
+    }
+}

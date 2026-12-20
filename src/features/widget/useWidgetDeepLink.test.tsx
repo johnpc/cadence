@@ -8,6 +8,10 @@ vi.mock('react-router-dom', () => ({ useHistory: () => ({ push: pushMock, locati
 let capturedHandler: ((e: { url: string }) => void) | null = null;
 const removeMock = vi.fn();
 const getLaunchUrl = vi.fn<[], Promise<{ url: string } | undefined>>();
+const playQueueMock = vi.fn();
+vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue: playQueueMock }) }));
+const favoriteSongs = vi.fn(() => Promise.resolve([{ Id: 't1', Name: 'Song', Type: 'Audio' }]));
+vi.mock('../../lib/jellyfinItems', () => ({ getFavoriteSongs: () => favoriteSongs() }));
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: vi.fn((_event: string, cb: (e: { url: string }) => void) => {
@@ -81,5 +85,40 @@ describe('useWidgetDeepLink', () => {
     await Promise.resolve();
     expect(removeMock).toHaveBeenCalled();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('cadence://play (diagnostics hook)', () => {
+  it('plays liked songs only while diagnostics capture is on, and never routes', async () => {
+    const { diagnosticsEnabled } = await import('../../lib/diagnostics/diagnosticsStore');
+    localStorage.setItem('cadence.diagnostics', 'off');
+    expect(diagnosticsEnabled()).toBe(false);
+    getLaunchUrl.mockResolvedValue({ url: 'cadence://play' });
+    renderHook(() => useWidgetDeepLink());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(playQueueMock).not.toHaveBeenCalled();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    localStorage.setItem('cadence.diagnostics', 'on');
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() =>
+      expect(playQueueMock).toHaveBeenCalledWith([expect.objectContaining({ Id: 't1' })], 0),
+    );
+    expect(pushMock).not.toHaveBeenCalled();
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
+  it('also honours the play link in the iOS simulator (native marks the window)', async () => {
+    localStorage.setItem('cadence.diagnostics', 'off');
+    (window as { __cadenceSimulator?: { autoplay?: boolean } }).__cadenceSimulator = {
+      autoplay: true,
+    };
+    playQueueMock.mockClear();
+    getLaunchUrl.mockResolvedValue(undefined); // no URL: the simulator autoplay flag stands in
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
+    delete (window as { __cadenceSimulator?: unknown }).__cadenceSimulator;
+    localStorage.removeItem('cadence.diagnostics');
   });
 });

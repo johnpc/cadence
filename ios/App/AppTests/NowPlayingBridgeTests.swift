@@ -164,6 +164,16 @@ final class NowPlayingBridgeTests: XCTestCase {
         XCTAssertEqual(relayed, ["play"])
     }
 
+    func testStateCallbackReportsTransportAndTrackIdentity() {
+        var seen: [(Bool, Bool, String)] = []
+        bridge.onState = { seen.append(($0, $1, $2)) }
+        bridge.update(snapshot(isPlaying: true))
+        bridge.update(snapshot(hasTrack: false, isPlaying: false))
+        XCTAssertEqual(seen.count, 2)
+        XCTAssertTrue(seen[0].0); XCTAssertTrue(seen[0].1); XCTAssertEqual(seen[0].2, "Song|The Band|Album")
+        XCTAssertFalse(seen[1].0); XCTAssertFalse(seen[1].1)
+    }
+
     func testPauseAndPlayWhileAlreadyPlayingLeaveTheSessionAlone() {
         var reactivations = 0
         let delivered = expectation(description: "commands relayed")

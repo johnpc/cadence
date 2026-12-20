@@ -108,9 +108,9 @@ casting-paused` (`engine/types.ts`). `intent` (the user wants sound — survives
   `attachIntegrations.ts`.
 - `PlayerProvider.tsx` only creates/starts the engine, attaches integrations and maps state to the
   unchanged `PlayerContext` (`playerContextValue.ts`). Components keep using `usePlayer()`.
-- Lock-screen / Control Center / Bluetooth use the **W3C MediaSession API** (publishing fully even
-  on native — see Gotchas/memory on iOS Now Playing); the native side sets the `.playback`
-  AVAudioSession (AppDelegate) + `UIBackgroundModes`.
+- Lock-screen / Control Center / Bluetooth use the **W3C MediaSession API** on the web; on iOS the
+  sound itself comes from a **native AVPlayer** (`NativeAudioPlugin.swift` behind `engine/nativeAudio.ts`)
+  and native owns Now Playing, remote commands and Jellyfin reporting — see Gotchas.
 
 ### Code organization (vertical slices)
 
@@ -314,24 +314,34 @@ Non-obvious things that have cost real time — check here before rediscovering 
   `AudioRouteLoss.swift` → `cadence:audioroutelost` → `attachAudioRouteLost`); the lock screen
   advances at the real playback speed (`rate` in the Now Playing state). New native source files are
   added to the Xcode targets with `cd ios/App && ruby add_app_sources.rb`.
-- **Lock-screen taps go to WebKit's Now Playing client, and iOS suspends the web process it forwards
-  them to.** Proven with the iPhone's unified log (Dec-19 2026, `log collect --device-udid` on the
-  mini, `process == "mediaremoted"` / `process == "App"` with WebKit `WebContent[…]` relays): the app
-  has TWO Now Playing clients — ours (`MPNowPlayingInfoCenter`, UI process) and
-  `com.apple.WebKit.GPU/com.johncorser.cadence`. mediaremoted elects the one producing audio, so WebKit's
-  wins and STAYS elected while paused; unloading the `<audio>` does NOT make WebKit unregister
-  (`registered = true` after `prepareForLoad … nothing to load`); `MPNowPlayingInfoCenter.playbackState`
-  is ignored without the private `com.apple.mediaremote.set-playback-state` entitlement. ~10 s after a
-  background pause WebKit drops its 'View is playing audio' activity and RunningBoard suspends the app.
-  A lock-screen tap then WAKES the app for ~10 s and sends Play to the GPU process, which hands it to the
-  still-suspended web content process; nobody resumes it, and 5 s later mediaremoted "Popping
-  nowPlayingAppStack" (the card vanishes). `BackgroundWakePoke.swift`: while paused in the background a
-  1 s timer (silent while suspended, fires on wake) calls `evaluateJavaScript("0")`, which makes WebKit
-  take a foreground activity (`WebPageProxy::runJavaScriptInFrameInScriptWorld`) and resume the web
-  process inside that 5 s window. A BT drop also fires a WebKit-side `AudioSession::beginInterruption`
-  (SystemInterruption) with no end; `NowPlayingBridge.handle` re-activates the session before relaying a
-  play from silence (never while playing — `setActive(true)` mid-playback fires an interruption, the
-  #318 loop). Native log lines go through `NativeLogRelay` so they survive a suspended web process.
+- **On iOS the sound comes from a native AVPlayer, not the WKWebView's `<audio>`** (Dec-19 2026).
+  `NativeAudioPlugin.swift` (+ `NativeQueue`, `JellyfinReporter`) sits behind the engine's `AudioLike`
+  via `engine/nativeAudio.ts` (`createNativeAudioElement`, chosen in `browserEngineDeps` when
+  `nativeAudioAvailable()`). Why: the iPhone's unified log proved the lock-screen bug was structural —
+  with WebKit producing the sound, WebKit's GPU-process client is the one iOS wakes for a lock-screen
+  tap, and it can do nothing while its web process is suspended (every UI-process trick was refused:
+  "not allowed to add foreground activity" under the limited wake, "can't stop others … not the
+  NowPlaying" for a native silent player, no unregister on element unload, `playbackState` ignored
+  without a private entitlement). Native is now the only Now Playing client: it handles
+  play/pause/seek/next/prev itself the instant the tap arrives (`MainViewController` routes
+  `NowPlayingBridge` commands to `engine.remote`; play/pause are also relayed to the web, next/prev are
+  NOT — the web re-syncs from `getState`), advances through a queue window the web pushes
+  (`integrations/nativeQueueSync.ts`, native only advances when the web did not react to `ended`
+  within 1.5 s), reports Start/Progress/Stopped to Jellyfin itself (the web reporter stands down on
+  iOS), reloads a stale stream once if play produces no audio within 1.5 s (a long suspension kills the
+  connection; mediaremoted drops the app 5 s after an unanswered Play), and pauses on route loss natively.
+  The web mirror re-syncs on `visibilitychange`; an adopted track is not restarted or seeked to 0.
+  The native-bridge subscribers and keyboard shortcuts are lazy chunks (entry size budget).
+- **Validate the lock screen without a human:** `mac-mini:~/asc/repro.sh [wait-s]` — relaunches
+  Cadence on John's iPhone, opens `cadence://play` (a diagnostics-gated deep link that plays liked
+  songs; `isPlayLink` in parseDeepLink), foregrounds the dev-only `CadenceTestRemote` companion
+  (`~/remote-app` on the mini; sends the same MediaRemote commands the lock screen does, launched with
+  `devicectl … --payload-url cadenceremote://cmd?c=play|pause`), pauses, waits, plays, then reads the
+  phone's own log (`sudo /usr/bin/log collect --device-udid`) and prints PASS / FAIL / INCONCLUSIVE.
+  `~/asc/dev-install.sh` builds and installs a device-signed dev build in ~3 min (REBUILD_WEB=1
+  rebuilds the web bundle with `~/asc/web.env`). Server-side truth for reporting: `jf-check.sh`
+  (Jellyfin `/Sessions` for the Cadence device). Never test this on the simulator: no lock screen, no
+  MediaRemote election, no suspension.
 - **Ionic `IonReorderGroup` in a React list:** call `event.detail.complete(false)` so Ionic does NOT
   mutate the DOM (React owns the list), then apply the move to your own state. The event is
   `onIonItemReorder` → DOM `ionItemReorder`.
