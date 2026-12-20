@@ -23,7 +23,17 @@ vi.mock('../../../lib/jellyfinConfig', () => ({
   authHeaders: (t: string) => ({ Authorization: `MediaBrowser Token="${t}"` }),
 }));
 
-import { attachNativeQueueSync, queueWindow } from './nativeQueueSync';
+vi.mock('../../../lib/jellyfinFavorites', () => ({
+  addFavorite: vi.fn(() => Promise.resolve()),
+  removeFavorite: vi.fn(() => Promise.resolve()),
+}));
+import { addFavorite, removeFavorite } from '../../../lib/jellyfinFavorites';
+import {
+  __resetFavoriteGuard,
+  favoriteWrittenFor,
+  noteFavoriteWritten,
+} from '../../../lib/favoriteGuard';
+import { attachNativeQueueSync, onNativeReport, queueWindow } from './nativeQueueSync';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -63,7 +73,7 @@ describe('queueWindow', () => {
 
 describe('attachNativeQueueSync', () => {
   const calls: Array<[string, unknown]> = [];
-  let reported: (() => void) | null = null;
+  let reported: ((r: { id: string; kind: 'start' | 'progress' | 'stop' }) => void) | null = null;
   const plugin = {
     setQueue: (o: unknown) => {
       calls.push(['setQueue', o]);
@@ -73,7 +83,7 @@ describe('attachNativeQueueSync', () => {
       calls.push(['setReporting', o]);
       return Promise.resolve();
     },
-    addListener: (event: string, cb: () => void) => {
+    addListener: (event: string, cb: typeof reported) => {
       if (event === 'reported') reported = cb;
       return Promise.resolve({ remove: () => Promise.resolve() });
     },
@@ -128,7 +138,9 @@ describe('attachNativeQueueSync', () => {
     onTrackChange?.('https://jf/Audio/c/universal', 'c');
     expect(engine.state.get().queue.index).toBe(2);
 
-    reported?.();
+    reported?.({ id: 'c', kind: 'start' });
+    expect(onReported).toHaveBeenCalledTimes(1);
+    reported?.({ id: 'c', kind: 'progress' });
     expect(onReported).toHaveBeenCalledTimes(1);
 
     Object.defineProperty(document, 'visibilityState', {
@@ -141,5 +153,27 @@ describe('attachNativeQueueSync', () => {
     sessionListener?.();
     expect(calls.filter(([n]) => n === 'setReporting')).toHaveLength(2);
     off();
+  });
+
+  it('re-asserts a favorite written during the native session and drops it after Stopped', async () => {
+    __resetFavoriteGuard();
+    const started = vi.fn();
+    await onNativeReport({ id: 'x', kind: 'start' }, started);
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(addFavorite).not.toHaveBeenCalled();
+    noteFavoriteWritten('x', true);
+    await onNativeReport({ id: 'x', kind: 'progress' }, started);
+    expect(addFavorite).toHaveBeenCalledWith('x');
+    noteFavoriteWritten('x', false);
+    await onNativeReport({ id: 'x', kind: 'stop' }, started);
+    expect(removeFavorite).toHaveBeenCalledWith('x');
+    expect(favoriteWrittenFor('x')).toBeUndefined();
+    expect(started).toHaveBeenCalledTimes(1);
+    // A failed re-assert still drops the entry after Stopped.
+    noteFavoriteWritten('y', true);
+    await onNativeReport({ id: 'y', kind: 'stop' }, started, () =>
+      Promise.reject(new Error('net')),
+    );
+    expect(favoriteWrittenFor('y')).toBeUndefined();
   });
 });

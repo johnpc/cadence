@@ -7,6 +7,7 @@ import { initTheme } from './features/theme/initTheme';
 import { initInstallPrompt } from './lib/installPrompt';
 import { registerServiceWorker } from './lib/registerServiceWorker';
 import { hydrateDownloads } from './features/downloads/hydrateDownloads';
+import { preloadNativeAudio } from './features/player/engine/nativeAudioRegistry';
 
 // Apply the stored palette before first paint so there's no theme flash.
 initTheme();
@@ -28,10 +29,11 @@ void import('./lib/diagnostics/initDiagnostics').then((m) => m.initDiagnostics()
 startLikeOutboxSync(queryClient);
 
 // The offline index lives in IndexedDB; load it before the first render so an
-// offline launch sees its downloads (bounded — see hydrateDownloads).
+// offline launch sees its downloads (bounded — see hydrateDownloads). The iOS
+// app also needs its native audio mirror (own chunk) before the engine exists.
 const container = document.getElementById('root');
 const root = createRoot(container!);
-void hydrateDownloads().finally(() =>
+void Promise.all([hydrateDownloads(), preloadNativeAudio().catch(() => undefined)]).finally(() =>
   root.render(
     <React.StrictMode>
       <App />

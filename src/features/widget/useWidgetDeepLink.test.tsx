@@ -22,9 +22,9 @@ vi.mock('../../lib/sessionStore', () => ({
 }));
 let nativeAvailable = false;
 let environment = { simulator: false, autoplay: false };
-vi.mock('../player/engine/nativeAudio', () => ({
-  nativeAudioAvailable: () => nativeAvailable,
-  NativeAudio: { getEnvironment: () => Promise.resolve(environment) },
+vi.mock('../player/engine/nativeAudioRegistry', () => ({
+  nativeAudioImpl: () =>
+    nativeAvailable ? { plugin: { getEnvironment: () => Promise.resolve(environment) } } : null,
 }));
 vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue: playQueueMock }) }));
 const favoriteSongs = vi.fn(() => Promise.resolve([{ Id: 't1', Name: 'Song', Type: 'Audio' }]));

@@ -5,11 +5,26 @@ final class JellyfinReporterTests: XCTestCase {
         let r = JellyfinReporter()
         r.config = .init(apiBase: "https://jf.test", headers: ["Authorization": "MediaBrowser Token=\"t\""], userId: "u1")
         var posts: [(String, [String: Any])] = []
-        r.post = { url, headers, body in
+        r.post = { url, headers, body, done in
             XCTAssertEqual(headers["Authorization"], "MediaBrowser Token=\"t\"")
             posts.append((url.absoluteString, (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]))
+            done(true)
         }
         return (r, { posts })
+    }
+
+    func testEachAcceptedReportIsAnnouncedWithItsKind() {
+        let (r, _) = rig()
+        var seen: [String] = []
+        r.onReported = { kind, id in seen.append("\(kind):\(id)") }
+        r.start(id: "song1", audiobook: false)
+        r.progress(position: 5)
+        r.stop(position: 9)
+        XCTAssertEqual(seen, ["start:song1", "progress:song1", "stop:song1"])
+        // A rejected report is not announced.
+        r.post = { _, _, _, done in done(false) }
+        r.start(id: "song2", audiobook: false)
+        XCTAssertEqual(seen.count, 3)
     }
 
     func testStartProgressStoppedUseTheWebPlayersPayloads() {
@@ -51,7 +66,7 @@ final class JellyfinReporterTests: XCTestCase {
     func testNothingIsSentWithoutAConfig() {
         let r = JellyfinReporter()
         var sent = 0
-        r.post = { _, _, _ in sent += 1 }
+        r.post = { _, _, _, _ in sent += 1 }
         r.start(id: "a", audiobook: false)
         r.progress(position: 5)
         XCTAssertEqual(sent, 0)

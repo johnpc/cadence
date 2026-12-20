@@ -32,6 +32,12 @@ export interface NativeAudioState {
   event?: string;
 }
 
+/** A playback report the native reporter got accepted by Jellyfin. */
+export interface NativeReport {
+  id: string;
+  kind: 'start' | 'progress' | 'stop';
+}
+
 export interface NativeQueueItem {
   id: string;
   src: string;
@@ -62,7 +68,7 @@ export interface NativeAudioPlugin {
    * launch asked for the liked songs to start playing at boot. */
   getEnvironment(): Promise<{ simulator: boolean; autoplay: boolean }>;
   addListener(event: 'state', cb: (state: NativeAudioState) => void): Promise<PluginListenerHandle>;
-  addListener(event: 'reported', cb: (e: { id: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'reported', cb: (e: NativeReport) => void): Promise<PluginListenerHandle>;
 }
 
 export const NativeAudio = registerPlugin<NativeAudioPlugin>('NativeAudio');

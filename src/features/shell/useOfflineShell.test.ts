@@ -1,5 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const warm = vi.fn(() => Promise.resolve());
+vi.mock('./warmOfflineShell', () => ({
+  OFFLINE_SHELL_WARM_DELAY_MS: 2000,
+  warmOfflineShell: () => warm(),
+}));
 import { OFFLINE_SHELL_CLASS, useOfflineShell, useShellMode } from './useOfflineShell';
 import { writeForceOffline } from '../settings/forceOfflineStore';
 import { markReachable, markUnreachable, __resetReachability } from '../../lib/reachabilityStore';
@@ -28,6 +34,22 @@ describe('useShellMode', () => {
 });
 
 describe('useOfflineShell', () => {
+  it('warms the offline shell chunks shortly after streaming starts, not while offline', () => {
+    vi.useFakeTimers();
+    warm.mockClear();
+    writeForceOffline(true);
+    const { unmount } = renderHook(() => useOfflineShell());
+    vi.advanceTimersByTime(5000);
+    expect(warm).not.toHaveBeenCalled();
+    act(() => writeForceOffline(false));
+    vi.advanceTimersByTime(1999);
+    expect(warm).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(warm).toHaveBeenCalledTimes(1);
+    unmount();
+    vi.useRealTimers();
+  });
+
   it('leaves the html class alone while streaming', () => {
     const { result } = renderHook(() => useOfflineShell());
     expect(result.current).toBe('streaming');

@@ -45,11 +45,6 @@ describe('attachIntegrations with a native bridge', () => {
 
   it('on the native audio engine the web reporter stands down', async () => {
     vi.resetModules();
-    vi.doMock('../engine/nativeAudio', () => ({
-      NativeAudio: {},
-      nativeAudioAvailable: () => true,
-      createNativeAudioElement: () => ({}),
-    }));
     const { attachIntegrations: attach } = await import('./attachIntegrations');
     const { startedEngine: started, track: t } = await import('../../../test/engineHarness');
     const { reportPlaybackStart: start } = await import('../../../lib/jellyfinPlayback');
@@ -61,6 +56,5 @@ describe('attachIntegrations with a native bridge', () => {
     await flush();
     expect(start).not.toHaveBeenCalled();
     off();
-    vi.doUnmock('../engine/nativeAudio');
   });
 });

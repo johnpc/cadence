@@ -6,7 +6,7 @@ import { attachMediaSession } from './mediaSessionSync';
 import { Capacitor } from '@capacitor/core';
 import { hasNowPlayingBridge } from '../../nowplaying/nowPlayingBridge';
 import { hasWatchBridge } from '../../watch/watchBridge';
-import { nativeAudioAvailable, type NativeAudioElement } from '../engine/nativeAudio';
+import type { NativeAudioElement } from '../engine/nativeAudio';
 import type { EngineDeps, PlayerEngine } from '../engine/types';
 
 /**
@@ -21,7 +21,7 @@ export function attachIntegrations(
   // On iOS the native engine reports to Jellyfin itself (JellyfinReporter.swift)
   // — it keeps reporting while the web is suspended — so the web reporter
   // stands down there, and native drives the queue window instead.
-  const native = nativeAudioAvailable() && !!opts.audio && 'resync' in opts.audio;
+  const native = !!opts.audio && 'resync' in opts.audio;
   const detach = [
     native ? () => undefined : attachPlaybackReporting(engine, opts.onReported),
     // Not needed in the first second of a session: their own chunks keep the

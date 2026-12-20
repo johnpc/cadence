@@ -6,7 +6,7 @@ import { diagnosticsEnabled, log } from '../../lib/diagnostics/diagnosticsStore'
 import { getFavoriteSongs } from '../../lib/jellyfinItems';
 import { getSession, onSessionChange } from '../../lib/sessionStore';
 import { usePlayer } from '../player/usePlayer';
-import { NativeAudio, nativeAudioAvailable } from '../player/engine/nativeAudio';
+import { nativeAudioImpl } from '../player/engine/nativeAudioRegistry';
 
 /**
  * Route the app when the OS opens it with a URL — a widget link
@@ -56,8 +56,10 @@ export function useWidgetDeepLink(): void {
       .catch(() => undefined);
     // The iOS simulator validation launches with an autoplay request (see
     // NativeAudioPlugin.getEnvironment); the device and the web never set it.
-    if (nativeAudioAvailable()) {
-      void NativeAudio.getEnvironment()
+    const native = nativeAudioImpl();
+    if (native) {
+      void native.plugin
+        .getEnvironment()
         .then((env) => {
           if (env.autoplay) {
             simulatorAutoplay = true;

@@ -3,11 +3,18 @@ import { apiUrl, authHeaders } from '../../../lib/jellyfinConfig';
 import { getSession, onSessionChange } from '../../../lib/sessionStore';
 import { imageUrl } from '../../../lib/jellyfinStream';
 import { log } from '../../../lib/diagnostics/diagnosticsStore';
+import { forgetFavoriteWritten } from '../../../lib/favoriteGuard';
+import { jellyfinReassert } from './playbackReporting';
 import { isAudiobook } from '../../audiobook/isAudiobook';
 import { artistLine } from '../playerFormat';
 import { resolveTrackSrc } from '../startPlayback';
 import type { QueueState } from '../queue';
-import type { NativeAudioElement, NativeAudioPlugin, NativeQueueItem } from '../engine/nativeAudio';
+import type {
+  NativeAudioElement,
+  NativeAudioPlugin,
+  NativeQueueItem,
+  NativeReport,
+} from '../engine/nativeAudio';
 import type { PlayerEngine } from '../engine/types';
 import type { RepeatMode } from '../types';
 import type { JellyfinItem } from '../../../lib/jellyfinTypes';
@@ -54,11 +61,29 @@ async function toItem(t: JellyfinItem): Promise<NativeQueueItem> {
   };
 }
 
+/** Native just got a report accepted. Jellyfin 12.4 writes its Start-time
+ * snapshot of the item's user data back on every report, so a favorite written
+ * meanwhile is re-asserted after each one (the web reporter does the same —
+ * see favoriteGuard); after Stopped the last write wins and the entry is dropped. */
+export function onNativeReport(
+  { id, kind }: NativeReport,
+  onStarted: () => void,
+  reassert: (id: string) => Promise<void> = jellyfinReassert,
+): Promise<void> {
+  if (kind === 'start') onStarted();
+  return reassert(id)
+    .catch(() => undefined)
+    .finally(() => {
+      if (kind === 'stop') forgetFavoriteWritten(id);
+    });
+}
+
 /**
  * Keep the native engine able to run alone: push the queue window whenever the
  * queue moves, hand it the Jellyfin reporting context (it reports Start /
  * Progress / Stopped itself on iOS), follow it when it advanced without us,
- * and re-sync the mirror when the app comes back to the foreground.
+ * re-assert favorites around its reports, and re-sync the mirror when the app
+ * comes back to the foreground.
  */
 export function attachNativeQueueSync(
   engine: PlayerEngine,
@@ -109,7 +134,9 @@ export function attachNativeQueueSync(
   };
   document.addEventListener('visibilitychange', onVisible);
 
-  const reported = plugin.addListener('reported', () => onReported()).catch(() => null);
+  const reported = plugin
+    .addListener('reported', (r) => void onNativeReport(r, onReported))
+    .catch(() => null);
 
   return () => {
     offQueue();

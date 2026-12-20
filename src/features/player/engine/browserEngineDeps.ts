@@ -15,7 +15,7 @@ import { getReachability } from '../../../lib/reachabilityStore';
 import { readForceOffline } from '../../settings/forceOfflineStore';
 import { isDownloaded } from '../../downloads/downloadStore';
 import { probeServer } from '../../../lib/serverProbe';
-import { createNativeAudioElement, nativeAudioAvailable } from './nativeAudio';
+import { nativeAudioImpl } from './nativeAudioRegistry';
 import type { EngineDeps } from './types';
 
 /** How long a buffering stall may last before recovery. 45 s is the measured
@@ -31,8 +31,9 @@ export const STALL_TIMEOUT_MS = 45_000;
 export function browserEngineDeps(notify: (message: string) => void): EngineDeps {
   // On the iOS app the sound comes from the native AVPlayer (see nativeAudio.ts);
   // everywhere else from a hidden <audio>.
-  const native = nativeAudioAvailable();
-  const audio = native ? createNativeAudioElement() : new Audio();
+  const nativeImpl = nativeAudioImpl();
+  const native = nativeImpl !== null;
+  const audio = nativeImpl ? nativeImpl.create() : new Audio();
   const modes = loadModes();
   return {
     audio,

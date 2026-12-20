@@ -41,7 +41,9 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
             data["event"] = event
             self?.notifyListeners("state", data: data)
         }
-        engine.reporter.onStarted = { [weak self] id in self?.notifyListeners("reported", data: ["id": id]) }
+        engine.reporter.onReported = { [weak self] kind, id in
+            self?.notifyListeners("reported", data: ["id": id, "kind": kind])
+        }
     }
 
     @objc func load(_ call: CAPPluginCall) {

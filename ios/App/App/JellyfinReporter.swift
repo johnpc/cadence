@@ -22,9 +22,11 @@ final class JellyfinReporter {
 
     var config: Config?
     /// Injectable transport: (url, headers, body) → fire and forget.
-    var post: (URL, [String: String], Data) -> Void = JellyfinReporter.urlSessionPost
-    /// Fires once a Start has been sent (the web refreshes play-derived shelves).
-    var onStarted: ((String) -> Void)?
+    var post: (URL, [String: String], Data, @escaping (Bool) -> Void) -> Void = JellyfinReporter.urlSessionPost
+    /// Fires once the server accepted a report: (kind "start" | "progress" | "stop", item id).
+    /// The web refreshes play-derived shelves on "start" and re-asserts a favorite
+    /// written during the session after every one (Jellyfin 12.4 reverts it otherwise).
+    var onReported: ((String, String) -> Void)?
 
     private(set) var sessionId: String?
     private var audiobook = false
@@ -35,14 +37,13 @@ final class JellyfinReporter {
         if sessionId != nil { stop(position: 0) }
         sessionId = id
         self.audiobook = audiobook
-        report("/Sessions/Playing", id: id, position: 0)
-        onStarted?(id)
+        report("/Sessions/Playing", id: id, position: 0, kind: "start")
     }
 
     /// Periodic position while playing (caller supplies the 10 s cadence).
     func progress(position: Double) {
         guard let id = sessionId, position > 0 else { return }
-        report("/Sessions/Playing/Progress", id: id, position: position)
+        report("/Sessions/Playing/Progress", id: id, position: position, kind: "progress")
         if audiobook { save(id: id, position: position) }
     }
 
@@ -50,7 +51,7 @@ final class JellyfinReporter {
     func stop(position: Double) {
         guard let id = sessionId else { return }
         sessionId = nil
-        report("/Sessions/Playing/Stopped", id: id, position: position)
+        report("/Sessions/Playing/Stopped", id: id, position: position, kind: "stop")
         if audiobook && position > 0 { save(id: id, position: position) }
     }
 
@@ -62,23 +63,25 @@ final class JellyfinReporter {
         (try? JSONSerialization.data(withJSONObject: ["ItemId": id, "PositionTicks": ticks(position)])) ?? Data()
     }
 
-    private func report(_ path: String, id: String, position: Double) {
+    private func report(_ path: String, id: String, position: Double, kind: String) {
         guard let c = config, let url = URL(string: c.apiBase + path) else {
             reportLog.error("no reporting config — dropped \(path, privacy: .public) for \(id, privacy: .public)")
             return
         }
         reportLog.notice("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public)")
-        post(url, c.headers, JellyfinReporter.body(id: id, position: position))
+        post(url, c.headers, JellyfinReporter.body(id: id, position: position)) { [weak self] ok in
+            if ok { self?.onReported?(kind, id) }
+        }
     }
 
     private func save(id: String, position: Double) {
         guard let c = config, !c.userId.isEmpty,
               let url = URL(string: "\(c.apiBase)/Users/\(c.userId)/Items/\(id)/UserData") else { return }
         let body = (try? JSONSerialization.data(withJSONObject: ["PlaybackPositionTicks": JellyfinReporter.ticks(position)])) ?? Data()
-        post(url, c.headers, body)
+        post(url, c.headers, body) { _ in }
     }
 
-    static func urlSessionPost(_ url: URL, _ headers: [String: String], _ body: Data) {
+    static func urlSessionPost(_ url: URL, _ headers: [String: String], _ body: Data, _ done: @escaping (Bool) -> Void) {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.httpBody = body
@@ -88,6 +91,7 @@ final class JellyfinReporter {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             if let error = error { reportLog.error("\(url.path, privacy: .public) failed: \(error.localizedDescription, privacy: .public)") }
             else { reportLog.notice("\(url.path, privacy: .public) -> \(code, privacy: .public)") }
+            DispatchQueue.main.async { done(error == nil && (200..<400).contains(code)) }
         }.resume()
     }
 }
