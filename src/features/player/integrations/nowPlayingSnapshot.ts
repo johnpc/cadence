@@ -15,9 +15,6 @@ export interface NowPlayingSnapshot {
   queueCount: number;
   /** Playback speed (1 = normal). */
   rate: number;
-  /** The element was unloaded while paused in the background (iOS): native is
-   * the sole Now Playing owner until the next play reloads. */
-  released: boolean;
 }
 
 export function nowPlayingSnapshot(s: PlayerState, p: PlayerProgress): NowPlayingSnapshot {
@@ -29,7 +26,6 @@ export function nowPlayingSnapshot(s: PlayerState, p: PlayerProgress): NowPlayin
     queueIndex: s.queue.index,
     queueCount: s.queue.tracks.length,
     rate: s.rate,
-    released: s.health === 'released',
   };
 }
 

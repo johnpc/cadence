@@ -31,9 +31,6 @@ export interface PlaybackRecovery {
   /** An explicit play was requested. Returns true when it took the play over
    * (a spent element must be reloaded, not asked to play again). */
   playRequested(): boolean;
-  /** Deliberately unload the paused element, remembering the place — see
-   * `PlaybackHealth.released`. A no-op unless a track is paused and healthy. */
-  release(): void;
   /** Real audio is coming out: the element has proved itself. */
   playing(): Partial<PlayerState>;
   dispose(): void;
@@ -148,23 +145,9 @@ export function playbackRecovery(
     playRequested: () => {
       deadReloads = 0;
       playWatch.arm();
-      if (get().health === 'ok' && !audio.error) return false;
+      if (get().health !== 'failed' && !audio.error) return false;
       hardReload(true);
       return true;
-    },
-    release: () => {
-      const s = get();
-      const track = current();
-      if (!track || s.status !== 'paused' || s.health !== 'ok') return;
-      const at = keepPlace(track);
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      deps.log('release', 'stream unloaded while paused — native owns the lock screen', {
-        id: track.Id,
-        pos: at.toFixed(1),
-      });
-      transition('paused', { health: 'released' });
     },
     recover: () => {
       const s = get();

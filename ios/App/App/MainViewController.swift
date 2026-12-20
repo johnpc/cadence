@@ -29,6 +29,10 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// Apple Podcasts/Music. See NowPlayingBridge.swift.
     private let nowPlaying = NowPlayingBridge()
 
+    /// Resumes the suspended web process when iOS wakes us for a lock-screen tap
+    /// while paused in the background. See BackgroundWakePoke.swift.
+    private let wakePoke = BackgroundWakePoke()
+
     /// App Group shared with the widget extension — the ONLY channel between the
     /// app and the widget. Must match the extension's entitlement + the id used
     /// in CadenceWidget.swift.
@@ -69,8 +73,26 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         nowPlaying.onCommand = { [weak self] cmd in self?.dispatchNowPlayingCommand(cmd) }
         nowPlaying.onSeek = { [weak self] seconds in self?.dispatchNowPlayingSeek(seconds) }
         nowPlaying.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
+        nowPlaying.onState = { [weak self] isPlaying, hasTrack in
+            self?.wakePoke.playbackChanged(isPlaying: isPlaying, hasTrack: hasTrack)
+        }
         nowPlaying.activate()
+        // A trivial script is enough: WebKit takes a foreground activity for the
+        // web content process for the duration of any evaluateJavaScript.
+        wakePoke.poke = { [weak self] in self?.webView?.evaluateJavaScript("0", completionHandler: nil) }
+        wakePoke.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(didEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(willEnterForeground),
+            name: UIApplication.willEnterForegroundNotification, object: nil
+        )
     }
+
+    @objc private func didEnterBackground() { wakePoke.appDidEnterBackground() }
+    @objc private func willEnterForeground() { wakePoke.appWillEnterForeground() }
 
     /// Map a watch transport command to the `cadence:watch:*` event the web
     /// player listens for (see src/features/watch/watchTypes.ts).

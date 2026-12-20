@@ -24,6 +24,7 @@ ensure_file(project, app, "App", "App/SecureSessionPlugin.swift")
 ensure_file(project, app, "App", "App/AudioRouteLoss.swift")
 ensure_file(project, app, "App", "App/KeychainStore.swift")
 ensure_file(project, app, "App", "App/NativeLogRelay.swift")
+ensure_file(project, app, "App", "App/BackgroundWakePoke.swift")
 if tests
   # Host-less tests compile the pure sources under test directly (see add_test_target.rb).
   ensure_file(project, tests, "App", "App/AudioRouteLoss.swift")
@@ -32,6 +33,8 @@ if tests
   ensure_file(project, tests, "AppTests", "AppTests/KeychainStoreTests.swift")
   ensure_file(project, tests, "App", "App/NativeLogRelay.swift")
   ensure_file(project, tests, "AppTests", "AppTests/NativeLogRelayTests.swift")
+  ensure_file(project, tests, "App", "App/BackgroundWakePoke.swift")
+  ensure_file(project, tests, "AppTests", "AppTests/BackgroundWakePokeTests.swift")
 end
 project.save
 puts "add_app_sources: targets up to date."

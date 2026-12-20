@@ -314,17 +314,24 @@ Non-obvious things that have cost real time — check here before rediscovering 
   `AudioRouteLoss.swift` → `cadence:audioroutelost` → `attachAudioRouteLost`); the lock screen
   advances at the real playback speed (`rate` in the Now Playing state). New native source files are
   added to the Xcode targets with `cd ios/App && ruby add_app_sources.rb`.
-- **Lock-screen taps go to WebKit, not native, while the `<audio>` holds a stream — even paused.**
-  Device traces (Dec-19 2026): after a pause in the background iOS suspends the web content process;
-  the lock-screen play is delivered to WebKit's Now Playing client, forwarded into that suspended
-  process, and runs only when the app is foregrounded ("I have to open the app to resume"). The native
-  `MPRemoteCommandCenter` handler never received a command. Hence `attachLockScreenHandoff`: paused +
-  hidden for 1 s on native → `engine.release()` unloads the element (place kept via pendingSeek,
-  `health: 'released'`), WebKit drops its claim, native re-asserts its card (`released` in the pushed
-  state) and the next tap reaches the UI process, which iOS does wake. `NowPlayingBridge.handle`
-  also re-activates the audio session before relaying a play from silence (never while playing —
-  `setActive(true)` mid-playback fires an interruption, the #318 loop). Native log lines go through
-  `NativeLogRelay` so they survive a suspended web process. Switch: Settings → Diagnostics.
+- **Lock-screen taps go to WebKit's Now Playing client, and iOS suspends the web process it forwards
+  them to.** Proven with the iPhone's unified log (Dec-19 2026, `log collect --device-udid` on the
+  mini, `process == "mediaremoted"` / `process == "App"` with WebKit `WebContent[…]` relays): the app
+  has TWO Now Playing clients — ours (`MPNowPlayingInfoCenter`, UI process) and
+  `com.apple.WebKit.GPU/com.johncorser.cadence`. mediaremoted elects the one producing audio, so WebKit's
+  wins and STAYS elected while paused; unloading the `<audio>` does NOT make WebKit unregister
+  (`registered = true` after `prepareForLoad … nothing to load`); `MPNowPlayingInfoCenter.playbackState`
+  is ignored without the private `com.apple.mediaremote.set-playback-state` entitlement. ~10 s after a
+  background pause WebKit drops its 'View is playing audio' activity and RunningBoard suspends the app.
+  A lock-screen tap then WAKES the app for ~10 s and sends Play to the GPU process, which hands it to the
+  still-suspended web content process; nobody resumes it, and 5 s later mediaremoted "Popping
+  nowPlayingAppStack" (the card vanishes). `BackgroundWakePoke.swift`: while paused in the background a
+  1 s timer (silent while suspended, fires on wake) calls `evaluateJavaScript("0")`, which makes WebKit
+  take a foreground activity (`WebPageProxy::runJavaScriptInFrameInScriptWorld`) and resume the web
+  process inside that 5 s window. A BT drop also fires a WebKit-side `AudioSession::beginInterruption`
+  (SystemInterruption) with no end; `NowPlayingBridge.handle` re-activates the session before relaying a
+  play from silence (never while playing — `setActive(true)` mid-playback fires an interruption, the
+  #318 loop). Native log lines go through `NativeLogRelay` so they survive a suspended web process.
 - **Ionic `IonReorderGroup` in a React list:** call `event.detail.complete(false)` so Ionic does NOT
   mutate the DOM (React owns the list), then apply the move to your own state. The event is
   `onIonItemReorder` → DOM `ionItemReorder`.

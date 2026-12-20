@@ -22,7 +22,6 @@ function toNativeState(s: NowPlayingSnapshot): NowPlayingState {
     queueIndex: s.queueIndex,
     queueCount: s.queueCount,
     rate: s.rate,
-    released: s.released,
   };
 }
 
