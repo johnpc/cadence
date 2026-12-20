@@ -27,6 +27,7 @@ ensure_file(project, app, "App", "App/NativeLogRelay.swift")
 ensure_file(project, app, "App", "App/NativeQueue.swift")
 ensure_file(project, app, "App", "App/JellyfinReporter.swift")
 ensure_file(project, app, "App", "App/NativeAudioSource.swift")
+ensure_file(project, app, "App", "App/PlayStallPolicy.swift")
 ensure_file(project, app, "App", "App/NativeAudioPlugin.swift")
 if tests
   # Host-less tests compile the pure sources under test directly (see add_test_target.rb).
@@ -42,6 +43,8 @@ if tests
   ensure_file(project, tests, "AppTests", "AppTests/JellyfinReporterTests.swift")
   ensure_file(project, tests, "App", "App/NativeAudioSource.swift")
   ensure_file(project, tests, "AppTests", "AppTests/NativeAudioSourceTests.swift")
+  ensure_file(project, tests, "App", "App/PlayStallPolicy.swift")
+  ensure_file(project, tests, "AppTests", "AppTests/PlayStallPolicyTests.swift")
 end
 project.save
 puts "add_app_sources: targets up to date."

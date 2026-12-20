@@ -28,7 +28,15 @@ vi.mock('../player/engine/nativeAudioRegistry', () => ({
 }));
 vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue: playQueueMock }) }));
 const favoriteSongs = vi.fn(() => Promise.resolve([{ Id: 't1', Name: 'Song', Type: 'Audio' }]));
-vi.mock('../../lib/jellyfinItems', () => ({ getFavoriteSongs: () => favoriteSongs() }));
+const getItemMock = vi.fn((id: string) =>
+  Promise.resolve({ Id: id, Name: 'Hogfather', Type: 'AudioBook' }),
+);
+vi.mock('../../lib/jellyfinItems', () => ({
+  getFavoriteSongs: () => favoriteSongs(),
+  getItem: (id: string) => getItemMock(id),
+}));
+const setPlayContextMock = vi.fn();
+vi.mock('../player/playContext', () => ({ setPlayContext: (c: unknown) => setPlayContextMock(c) }));
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: vi.fn((_event: string, cb: (e: { url: string }) => void) => {
@@ -106,6 +114,24 @@ describe('useWidgetDeepLink', () => {
 });
 
 describe('cadence://play (diagnostics hook)', () => {
+  it('plays one audiobook as its own queue when the link names a book', async () => {
+    localStorage.setItem('cadence.diagnostics', 'on');
+    getLaunchUrl.mockResolvedValue({ url: 'cadence://play?book=49614fe6d469235cfd595b6e31bd34da' });
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() =>
+      expect(playQueueMock).toHaveBeenCalledWith(
+        [expect.objectContaining({ Name: 'Hogfather' })],
+        0,
+      ),
+    );
+    expect(getItemMock).toHaveBeenCalledWith('49614fe6d469235cfd595b6e31bd34da');
+    expect(setPlayContextMock).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'audiobook', label: 'Hogfather', path: '/audiobooks' }),
+    );
+    expect(pushMock).not.toHaveBeenCalled();
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
   it('plays liked songs only while diagnostics capture is on, and never routes', async () => {
     const { diagnosticsEnabled } = await import('../../lib/diagnostics/diagnosticsStore');
     localStorage.setItem('cadence.diagnostics', 'off');

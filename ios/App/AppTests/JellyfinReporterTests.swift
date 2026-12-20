@@ -63,6 +63,27 @@ final class JellyfinReporterTests: XCTestCase {
         XCTAssertEqual(r.sessionId, "b")
     }
 
+    func testAnAudiobookPositionIsSavedOnlyAfterItsReportLanded() {
+        let r = JellyfinReporter()
+        r.config = .init(apiBase: "https://jf.test", headers: [:], userId: "u1")
+        var posts: [String] = []
+        var pending: [(Bool) -> Void] = []
+        r.post = { url, _, _, done in
+            posts.append(url.path)
+            pending.append(done)
+        }
+        r.start(id: "book1", audiobook: true)
+        pending.removeFirst()(true)
+        r.progress(position: 30)
+        XCTAssertEqual(posts, ["/Sessions/Playing", "/Sessions/Playing/Progress"], "no save while the report is in flight")
+        pending.removeFirst()(true)
+        XCTAssertEqual(posts.last, "/Users/u1/Items/book1/UserData")
+        r.stop(position: 40)
+        XCTAssertEqual(posts.last, "/Sessions/Playing/Stopped")
+        pending.removeFirst()(false)
+        XCTAssertEqual(posts.last, "/Sessions/Playing/Stopped", "a rejected report saves nothing")
+    }
+
     func testNothingIsSentWithoutAConfig() {
         let r = JellyfinReporter()
         var sent = 0

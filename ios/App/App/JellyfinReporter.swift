@@ -41,18 +41,25 @@ final class JellyfinReporter {
     }
 
     /// Periodic position while playing (caller supplies the 10 s cadence).
+    /// An audiobook's position is saved AFTER the report has landed: Jellyfin
+    /// writes position 0 for audio items on every Progress/Stopped report, so a
+    /// save racing the report loses whenever the report's reply comes last.
     func progress(position: Double) {
         guard let id = sessionId, position > 0 else { return }
-        report("/Sessions/Playing/Progress", id: id, position: position, kind: "progress")
-        if audiobook { save(id: id, position: position) }
+        let book = audiobook
+        report("/Sessions/Playing/Progress", id: id, position: position, kind: "progress") { [weak self] ok in
+            if ok, book { self?.save(id: id, position: position) }
+        }
     }
 
     /// The track changed or playback was torn down.
     func stop(position: Double) {
         guard let id = sessionId else { return }
         sessionId = nil
-        report("/Sessions/Playing/Stopped", id: id, position: position, kind: "stop")
-        if audiobook && position > 0 { save(id: id, position: position) }
+        let book = audiobook
+        report("/Sessions/Playing/Stopped", id: id, position: position, kind: "stop") { [weak self] ok in
+            if ok, book, position > 0 { self?.save(id: id, position: position) }
+        }
     }
 
     static func ticks(_ seconds: Double) -> Int {
@@ -63,7 +70,7 @@ final class JellyfinReporter {
         (try? JSONSerialization.data(withJSONObject: ["ItemId": id, "PositionTicks": ticks(position)])) ?? Data()
     }
 
-    private func report(_ path: String, id: String, position: Double, kind: String) {
+    private func report(_ path: String, id: String, position: Double, kind: String, then: ((Bool) -> Void)? = nil) {
         guard let c = config, let url = URL(string: c.apiBase + path) else {
             reportLog.error("no reporting config — dropped \(path, privacy: .public) for \(id, privacy: .public)")
             return
@@ -71,6 +78,7 @@ final class JellyfinReporter {
         reportLog.notice("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public)")
         post(url, c.headers, JellyfinReporter.body(id: id, position: position)) { [weak self] ok in
             if ok { self?.onReported?(kind, id) }
+            then?(ok)
         }
     }
 

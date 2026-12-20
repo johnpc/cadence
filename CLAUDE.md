@@ -345,6 +345,14 @@ Non-obvious things that have cost real time — check here before rediscovering 
   and plays the link; the Swift test proves the raw file is `isPlayable == false`. Native omits `error`
   from its state when clear — the mirror must take `error` from each state, not merge it, or a stale
   error makes the engine hard-reload (duplicate Start report) on the next Play.
+  **Two audiobook lessons from the device (Dec-19):** (1) the play watchdog must believe AVPlayer while it
+  says it is buffering (`PlayStallPolicy`, up to 20 s) — a 10-hour m4b took >5 s to first audio and the
+  1.5 s "no progress" rule reloaded it, declared it failed and would have skipped it in a queue; (2)
+  **Jellyfin writes position 0 for audio items on every Progress/Stopped report**, so the audiobook
+  position save must go out AFTER the report's reply (the web reporter chains it; the native reporter
+  saves in the report's completion) — fired concurrently, whichever reply lands last wins and the
+  position reads 0. `~/asc/book.sh <itemId> [wait]` plays one book on the phone through the
+  diagnostics-gated `cadence://play?book=<id>` link and prints the reporting + save lines.
 - **Validate the lock screen without a human:** `mac-mini:~/asc/repro.sh [wait-s]` — relaunches
   Cadence on John's iPhone, opens `cadence://play` (a diagnostics-gated deep link that plays liked
   songs; `isPlayLink` in parseDeepLink), foregrounds the dev-only `CadenceTestRemote` companion

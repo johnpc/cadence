@@ -29,6 +29,15 @@ export function isPlayLink(url: string): boolean {
   }
 }
 
+/** `cadence://play?book=<itemId>` — the same hook, for one audiobook instead of
+ * the liked songs (the device rig checks book position saves + speed natively).
+ * Null for the plain liked-songs link or anything else. */
+export function playLinkBook(url: string): string | null {
+  if (!isPlayLink(url)) return null;
+  const id = new URL(url).searchParams.get('book');
+  return id && /^[0-9a-f]{32}$/i.test(id) ? id : null;
+}
+
 export function parseOpenPath(url: string): string | null {
   let parsed: URL;
   try {
