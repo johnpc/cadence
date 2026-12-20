@@ -428,12 +428,12 @@ final class NativeAudioEngine: NSObject {
         item = nil
     }
 
-    /// `capacitor://localhost/_capacitor_file_/<path>` (a download on disk, see
-    /// filesystemBlobStore.ts) → file URL; http(s) and file URLs pass through.
+    /// Streams pass through; a download (`capacitor://…/_capacitor_file_/…`) becomes
+    /// a file URL AVPlayer can open — see NativeAudioSource.
     static func resolve(_ src: String) -> URL? {
-        guard let url = URL(string: src) else { return nil }
-        if url.scheme == "capacitor", url.path.hasPrefix("/_capacitor_file_/") {
-            return URL(fileURLWithPath: String(url.path.dropFirst("/_capacitor_file_".count)))
+        let url = NativeAudioSource.resolve(src)
+        if let url = url, url.isFileURL {
+            audioLog.info("local file → \(url.lastPathComponent, privacy: .public)")
         }
         return url
     }

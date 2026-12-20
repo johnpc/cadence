@@ -125,7 +125,9 @@ export function createNativeAudioElement(
   const fire = (type: string) => listeners.get(type)?.forEach((fn) => fn());
   const apply = (next: NativeAudioState) => {
     const before = state;
-    state = { ...state, ...next };
+    // Native sends its whole state each time and omits `error` when there is
+    // none — a stale error must not outlive the load that cleared it.
+    state = { ...state, ...next, error: next.error };
     if (next.src && next.src !== before.src && next.src !== pendingSrc) {
       // Native moved on without us.
       adopting = next.src;

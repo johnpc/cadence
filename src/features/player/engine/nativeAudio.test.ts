@@ -23,11 +23,20 @@ function fakePlugin() {
   const reply = (name: string, arg?: unknown, patch: Partial<NativeAudioState> = {}) => {
     calls.push([name, arg]);
     state = { ...state, ...patch };
+    // Like the Swift side: a nil field is left out of the dictionary entirely.
+    for (const k of Object.keys(state) as Array<keyof NativeAudioState>)
+      if (state[k] === undefined) delete state[k];
     return Promise.resolve(state);
   };
   const plugin: NativeAudioPlugin = {
     load: (o) =>
-      reply('load', o, { src: o.src, paused: !o.autoplay, readyState: 0, currentId: o.id }),
+      reply('load', o, {
+        src: o.src,
+        paused: !o.autoplay,
+        readyState: 0,
+        currentId: o.id,
+        error: undefined,
+      }),
     play: () => reply('play', undefined, { paused: false, ended: false }),
     pause: () => reply('pause', undefined, { paused: true }),
     seek: (o) => reply('seek', o, { currentTime: o.seconds }),
@@ -211,5 +220,19 @@ describe('createNativeAudioElement', () => {
     el.addEventListener('play', fn);
     el.removeEventListener('play', fn);
     el.removeEventListener('never', fn);
+  });
+  it('forgets a failure once native reports a clean state (no stale hard reload)', async () => {
+    const f = fakePlugin();
+    const el = createNativeAudioElement(f.plugin);
+    el.src = 'https://jf/Audio/a';
+    await tick();
+    f.emit({ error: 2, paused: true }, 'error');
+    expect(el.error).toEqual({ code: 2 });
+    // The engine retries the same src: native's reply carries no `error`.
+    el.load();
+    await tick();
+    expect(el.error).toBeNull();
+    f.emit({ paused: false, readyState: 2, currentTime: 3 }, 'playing');
+    expect(el.error).toBeNull();
   });
 });
