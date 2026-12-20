@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { parseOpenPath } from './parseDeepLink';
+import { isPlayLink, parseOpenPath } from './parseDeepLink';
 
 describe('parseOpenPath', () => {
   it('extracts the decoded path from a cadence open link', () => {
     expect(parseOpenPath('cadence://open?path=%2Faudiobooks')).toBe('/audiobooks');
     expect(parseOpenPath('cadence://open?path=%2Falbum%2Fa1')).toBe('/album/a1');
+  });
+
+  it('recognises the diagnostics play link and nothing else as it', () => {
+    expect(isPlayLink('cadence://play')).toBe(true);
+    expect(isPlayLink('cadence://play?x=1')).toBe(true);
+    expect(isPlayLink('cadence://open?path=/play')).toBe(false);
+    expect(isPlayLink('https://cadence.jpc.io/play')).toBe(false);
+    expect(isPlayLink('not a url')).toBe(false);
   });
 
   it('rejects a non-cadence scheme', () => {

@@ -76,6 +76,8 @@ collect() {
   [ -n "$UDID" ] || return 0
   xcrun simctl io "$UDID" screenshot "$OUT/home.png" >/dev/null 2>&1 && say "screenshot → $OUT/home.png" || true
   if [ -n "$STARTED" ]; then
+    xcrun simctl spawn "$UDID" log show --style compact --info --debug --start "$STARTED" \
+      --predicate 'subsystem == "com.johncorser.cadence"' > "$OUT/native-audio.log" 2>/dev/null || true
     xcrun simctl spawn "$UDID" log show --style compact --start "$STARTED" \
       --predicate 'process == "App" AND NOT subsystem BEGINSWITH "com.apple.WebKit"' >"$OUT/device.log" 2>&1 || true
   fi
@@ -208,3 +210,11 @@ CRASHES=$(find "$HOME/Library/Logs/DiagnosticReports" -name 'App*.ips' -newermt 
   | xargs -0 grep -l "\"bundleID\":\"$BUNDLE_ID\"\|\"$BUNDLE_ID\"" 2>/dev/null || true)
 [ -z "$CRASHES" ] || fail "crash report(s) for $BUNDLE_ID since launch: $CRASHES"
 say "PASS — launched, Home rendered real data, alive after ${ALIVE}s, no scene fault or crash"
+
+# ---- 6. Optional: a deeper check on the same booted app -----------------------
+# SMOKE_AFTER_HOOK=<script> runs with the simulator, proxy and server still up
+# (e.g. scripts/ios-native-audio-sim.sh drives the native audio engine).
+if [ -n "${SMOKE_AFTER_HOOK:-}" ]; then
+  export UDID OUT REQUESTS APP_URL JF_URL SESSION SMOKE_DEVICE_ID USER_ID BUNDLE_ID STARTED DERIVED CONFIGURATION
+  bash "$SMOKE_AFTER_HOOK" || fail "after-hook $SMOKE_AFTER_HOOK failed"
+fi

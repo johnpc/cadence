@@ -3,6 +3,7 @@ import { useForceOffline } from '../settings/useForceOffline';
 import { useReachability } from './useOnlineStatus';
 import { offlineReason, type OfflineReason } from './offlineReason';
 import { useReachabilityProbe } from './useReachabilityProbe';
+import { OFFLINE_SHELL_WARM_DELAY_MS, warmOfflineShell } from './warmOfflineShell';
 
 /**
  * Which shell the signed-in app shows — ONE explicit state:
@@ -40,6 +41,13 @@ export function useOfflineShell(): ShellMode {
   useEffect(() => {
     document.documentElement.classList.toggle(OFFLINE_SHELL_CLASS, mode === 'offline');
     return () => document.documentElement.classList.remove(OFFLINE_SHELL_CLASS);
+  }, [mode]);
+  // While streaming, fetch the offline shell's chunks so losing the connection
+  // can swap shells without the network (see warmOfflineShell).
+  useEffect(() => {
+    if (mode !== 'streaming') return;
+    const timer = setTimeout(() => void warmOfflineShell(), OFFLINE_SHELL_WARM_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [mode]);
   return mode;
 }

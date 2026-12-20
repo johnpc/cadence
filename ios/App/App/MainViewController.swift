@@ -29,10 +29,6 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// Apple Podcasts/Music. See NowPlayingBridge.swift.
     private let nowPlaying = NowPlayingBridge()
 
-    /// Resumes the suspended web process when iOS wakes us for a lock-screen tap
-    /// while paused in the background. See BackgroundWakePoke.swift.
-    private let wakePoke = BackgroundWakePoke()
-
     /// App Group shared with the widget extension — the ONLY channel between the
     /// app and the widget. Must match the extension's entitlement + the id used
     /// in CadenceWidget.swift.
@@ -43,6 +39,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// App-local Capacitor plugins (not from npm): the Keychain session store.
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SecureSessionPlugin())
+        bridge?.registerPluginInstance(NativeAudioPlugin())
     }
 
     override func viewDidLoad() {
@@ -69,34 +66,32 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // A watch command → the matching DOM event on the web player.
         watch.onCommand = { [weak self] cmd in self?.dispatchWatchCommand(cmd) }
         watch.activate()
-        // A lock-screen / Bluetooth remote command → the matching DOM event.
-        nowPlaying.onCommand = { [weak self] cmd in self?.dispatchNowPlayingCommand(cmd) }
-        nowPlaying.onSeek = { [weak self] seconds in self?.dispatchNowPlayingSeek(seconds) }
-        nowPlaying.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
-        nowPlaying.onState = { [weak self] isPlaying, hasTrack in
-            self?.wakePoke.playbackChanged(isPlaying: isPlaying, hasTrack: hasTrack)
+        // A lock-screen / headset command: the native engine acts on it at once (it
+        // works while the web process is suspended), then the web is told so its
+        // state follows. next/prev are NOT relayed — native already moved and the
+        // web re-syncs from getState, so relaying would skip a second track.
+        nowPlaying.onCommand = { [weak self] cmd in
+            NativeAudioPlugin.shared?.engine.remote(cmd)
+            if cmd == "play" || cmd == "pause" { self?.dispatchNowPlayingCommand(cmd) }
         }
+        nowPlaying.onSeek = { [weak self] seconds in
+            NativeAudioPlugin.shared?.engine.seek(to: seconds)
+            self?.dispatchNowPlayingSeek(seconds)
+        }
+        nowPlaying.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
         nowPlaying.activate()
-        // A trivial script is enough: WebKit takes a foreground activity for the
-        // web content process for the duration of any evaluateJavaScript.
-        wakePoke.poke = { [weak self] in self?.webView?.evaluateJavaScript("0", completionHandler: nil) }
-        wakePoke.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(didEnterBackground),
-            name: UIApplication.didEnterBackgroundNotification, object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(willEnterForeground),
-            name: UIApplication.willEnterForegroundNotification, object: nil
-        )
     }
-
-    @objc private func didEnterBackground() { wakePoke.appDidEnterBackground() }
-    @objc private func willEnterForeground() { wakePoke.appWillEnterForeground() }
 
     /// Map a watch transport command to the `cadence:watch:*` event the web
     /// player listens for (see src/features/watch/watchTypes.ts).
     private func dispatchWatchCommand(_ command: String) {
+        // The native engine acts on the watch at once — including while the web
+        // process is suspended — and the web learns the result from the engine's
+        // state events (or its re-sync), so nothing is relayed to the web here.
+        if let engine = NativeAudioPlugin.shared?.engine, !engine.src.isEmpty {
+            engine.remote(command)
+            return
+        }
         let events: [String: String] = [
             "toggle": "cadence:watch:toggle",
             "next": "cadence:watch:next",
@@ -195,9 +190,9 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // the direct cause of the pause loop. Only (re)set the category if it has
         // somehow drifted off .playback (cheap, no interruption when unchanged).
         let session = AVAudioSession.sharedInstance()
-        guard session.category != .playback else { return }
+        guard session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) else { return }
         do {
-            try session.setCategory(.playback, mode: .default)
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         } catch {
             print("cadenceAudioSession: failed to set playback category: \(error)")
         }

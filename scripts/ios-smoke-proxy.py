@@ -40,6 +40,15 @@ def item_ids(body):
     return [i["Id"] for i in items if isinstance(i, dict) and isinstance(i.get("Id"), str)]
 
 
+def request_item(body):
+    """The ItemId a playback report (POST /Sessions/Playing*) is about, or ""."""
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return ""
+    return data.get("ItemId", "") if isinstance(data, dict) and isinstance(data.get("ItemId"), str) else ""
+
+
 def make_handler(upstream, log):
     up = urllib.parse.urlsplit(upstream)
 
@@ -52,6 +61,7 @@ def make_handler(upstream, log):
         def proxy(self):
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else None
+            self.request_item = request_item(body) if body else ""
             # No Accept-Encoding upstream: an uncompressed reply is what lets record()
             # read the item ids out of it (WKWebView asks for gzip).
             drop = HOP_BY_HOP | {"host", "accept-encoding"}
@@ -88,6 +98,7 @@ def make_handler(upstream, log):
                 "status": status,
                 "device": m.group(1) if m else "",
                 "ids": item_ids(json_body) if json_body else [],
+                "item": getattr(self, "request_item", ""),
             }
             with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")

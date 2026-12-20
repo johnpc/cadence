@@ -5,6 +5,7 @@ import { PlayerContext } from './PlayerContext';
 import { PlayerProgressContext } from './PlayerProgressContext';
 import { createPlayerEngine } from './engine/createPlayerEngine';
 import { browserEngineDeps } from './engine/browserEngineDeps';
+import type { EngineDeps } from './engine/types';
 import { attachIntegrations } from './integrations/attachIntegrations';
 import { playerContextValue } from './playerContextValue';
 import { useDiagnosticsContext } from './useDiagnosticsContext';
@@ -31,9 +32,10 @@ export function PlayerProvider({
   const toast = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;
-  const [engine] = useState(
-    () => injected ?? createPlayerEngine(browserEngineDeps((m) => toastRef.current(m))),
-  );
+  // The platform deps outlive the engine so the integrations can reach the
+  // audio element (the native iOS engine needs it for queue/report sync).
+  const [deps] = useState(() => (injected ? null : browserEngineDeps((m) => toastRef.current(m))));
+  const [engine] = useState(() => injected ?? createPlayerEngine(deps as EngineDeps));
   const queryClient = useQueryClient();
 
   useEffect(() => engine.start(), [engine]);
@@ -41,8 +43,9 @@ export function PlayerProvider({
     () =>
       attachIntegrations(engine, {
         onReported: () => void refreshPlayDerivedShelves(queryClient),
+        audio: deps?.audio,
       }),
-    [engine, queryClient],
+    [engine, deps, queryClient],
   );
 
   const state = useStore(engine.state);

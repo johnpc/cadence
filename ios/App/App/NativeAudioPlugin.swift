@@ -1,0 +1,459 @@
+import AVFoundation
+import Capacitor
+import Foundation
+import os.log
+
+/// Native-side trace of the audio engine, readable in the device's unified log
+/// (`subsystem == "com.johncorser.cadence"`), independent of the web process.
+let audioLog = Logger(subsystem: "com.johncorser.cadence", category: "audio")
+
+/// The iOS audio engine behind the web player's `AudioLike` interface
+/// (src/features/player/engine/nativeAudio.ts): an AVPlayer in the UI process.
+///
+/// Why native: with the WKWebView's <audio> producing the sound, WebKit's GPU
+/// process is the Now Playing client iOS wakes for a lock-screen tap, and that
+/// client can do nothing while its web process is suspended — proven step by
+/// step in the iPhone's unified log (Dec-19 2026). With the sound coming from
+/// here, native is the only client; it handles play/pause/seek/next itself the
+/// instant the tap arrives, advances to the next track and reports playback to
+/// Jellyfin (JellyfinReporter) even while the web is frozen, and the web mirror
+/// re-syncs from `getState` when it runs again.
+///
+/// The web stays the source of truth for the queue: it hands native a short
+/// window around the current track (NativeQueue). Native only advances on its
+/// own when the web has not reacted to `ended` within `advanceGrace` — i.e. it
+/// is suspended.
+@objc(NativeAudioPlugin)
+public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NativeAudioPlugin"
+    public let jsName = "NativeAudio"
+    public let pluginMethods: [CAPPluginMethod] = [
+        "load", "play", "pause", "seek", "setRate", "setVolume", "unload", "getState", "setQueue", "setReporting", "getEnvironment",
+    ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    static weak var shared: NativeAudioPlugin?
+    let engine = NativeAudioEngine()
+
+    override public func load() {
+        NativeAudioPlugin.shared = self
+        engine.onState = { [weak self] state, event in
+            var data = state
+            data["event"] = event
+            self?.notifyListeners("state", data: data)
+        }
+        engine.reporter.onReported = { [weak self] kind, id in
+            self?.notifyListeners("reported", data: ["id": id, "kind": kind])
+        }
+    }
+
+    @objc func load(_ call: CAPPluginCall) {
+        guard let src = call.getString("src") else { return call.reject("src is required") }
+        engine.load(src: src, id: call.getString("id"), autoplay: call.getBool("autoplay") ?? false)
+        call.resolve(engine.state())
+    }
+    @objc func play(_ call: CAPPluginCall) { engine.play(); call.resolve(engine.state()) }
+    @objc func pause(_ call: CAPPluginCall) { engine.pause(); call.resolve(engine.state()) }
+    @objc func seek(_ call: CAPPluginCall) {
+        engine.seek(to: call.getDouble("seconds") ?? 0)
+        call.resolve(engine.state())
+    }
+    @objc func setRate(_ call: CAPPluginCall) { engine.setRate(call.getDouble("rate") ?? 1); call.resolve(engine.state()) }
+    @objc func setVolume(_ call: CAPPluginCall) { engine.setVolume(Float(call.getDouble("volume") ?? 1)); call.resolve(engine.state()) }
+    @objc func unload(_ call: CAPPluginCall) { engine.unload(); call.resolve(engine.state()) }
+    @objc func getState(_ call: CAPPluginCall) { call.resolve(engine.state()) }
+
+    /// Where the app runs. The simulator validation (scripts/ios-native-audio-sim.sh)
+    /// launches with CADENCE_SIM_AUTOPLAY=1 so the web starts the liked songs at
+    /// boot — `simctl openurl cadence://play` stops at an "Open in Cadence?" sheet.
+    @objc func getEnvironment(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        let simulator = true
+        #else
+        let simulator = false
+        #endif
+        let autoplay = simulator && ProcessInfo.processInfo.environment["CADENCE_SIM_AUTOPLAY"] == "1"
+        audioLog.info("environment: simulator=\(simulator, privacy: .public) autoplay=\(autoplay, privacy: .public)")
+        call.resolve(["simulator": simulator, "autoplay": autoplay])
+    }
+    @objc func setQueue(_ call: CAPPluginCall) {
+        engine.setQueue(NativeQueue.decode(call.options) ?? .empty)
+        call.resolve()
+    }
+    @objc func setReporting(_ call: CAPPluginCall) {
+        guard let base = call.getString("apiBase") else {
+            audioLog.info("reporting cleared")
+            engine.reporter.config = nil
+            return call.resolve()
+        }
+        audioLog.info("reporting configured base=\(base, privacy: .public)")
+        let headers = (call.getObject("headers") ?? [:]).compactMapValues { $0 as? String }
+        engine.reporter.config = .init(apiBase: base, headers: headers, userId: call.getString("userId") ?? "")
+        call.resolve()
+    }
+}
+
+/// AVPlayer with HTMLMediaElement-shaped state and events.
+final class NativeAudioEngine: NSObject {
+    /// (state, event) — event names mirror the element's: play, pause, playing,
+    /// waiting, canplay, loadedmetadata, timeupdate, seeking, ended, error,
+    /// trackchange (native advanced on its own).
+    var onState: (([String: Any], String) -> Void)?
+    private(set) var queue = NativeQueue.empty
+
+    /// The web pushed its queue window. The mirror's `load` carries only a src
+    /// (it arrives before the window does at a cold start), so this is where the
+    /// playing track learns its id — and reports its Start if it already plays.
+    func setQueue(_ q: NativeQueue) {
+        queue = q
+        guard !src.isEmpty else { return }
+        if currentId == nil || queue.current?.src != src { queue.select(src: src) }
+        if let t = queue.current, t.src == src {
+            currentId = t.id
+            audiobook = t.audiobook
+            if !paused, player.timeControlStatus == .playing { reportStartIfNeeded() }
+        }
+    }
+    let reporter = JellyfinReporter()
+    /// How long after `ended` native waits for the web to load the next track
+    /// before advancing on its own (the web is suspended if it never does).
+    static let advanceGrace: TimeInterval = 1.5
+
+    private let player = AVPlayer()
+    private var item: AVPlayerItem?
+    private var playerObservers: [NSKeyValueObservation] = []
+    private var itemObservers: [NSKeyValueObservation] = []
+    private var itemNotifications: [NSObjectProtocol] = []
+    private var timeObserver: Any?
+    private var routeObserver: NSObjectProtocol?
+    private var advanceTimer: DispatchWorkItem?
+    private var progressTimer: DispatchSourceTimer?
+    private var playWatchdog: DispatchWorkItem?
+    private var reloadedForThisPlay = false
+    private var pausedAt: Date?
+    private var positionAtPlay: Double = 0
+    /// A pause longer than this has almost certainly outlived the stream's
+    /// connection (the app was suspended): reload before playing, don't probe.
+    static let staleAfter: TimeInterval = 20
+    /// How long a play may stay silent before the item is reloaded from scratch.
+    /// After a long suspension the stream's connection is dead and AVPlayer waits
+    /// forever; mediaremoted drops the app 5 s after an unanswered Play.
+    static let playWatchdogDelay: TimeInterval = 1.5
+
+    private(set) var src = ""
+    private(set) var currentId: String?
+    private(set) var paused = true
+    private(set) var ended = false
+    private(set) var readyState = 0
+    private(set) var errorCode: Int?
+    private var rate: Double = 1
+    private var volume: Float = 1
+    private var audiobook = false
+    private var reportedId: String?
+
+    override init() {
+        super.init()
+        player.automaticallyWaitsToMinimizeStalling = true
+        playerObservers.append(player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
+            guard let self = self else { return }
+            switch p.timeControlStatus {
+            case .playing:
+                self.readyState = 4
+                audioLog.info("timeControlStatus=playing at \(self.currentTime, privacy: .public)s")
+                self.emit("playing")
+                self.reportStartIfNeeded()
+            case .waitingToPlayAtSpecifiedRate:
+                audioLog.info("timeControlStatus=waiting reason=\(p.reasonForWaitingToPlay?.rawValue ?? "nil", privacy: .public)")
+                if !self.paused { self.emit("waiting") }
+            case .paused:
+                audioLog.info("timeControlStatus=paused")
+            @unknown default: break
+            }
+        })
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] _ in
+            guard let self = self, !self.paused else { return }
+            self.emit("timeupdate")
+        }
+        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
+            // Headphones / Bluetooth gone: pause here too, so it happens even if the
+            // web (which also pauses on this) is suspended.
+            guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+            let previous = (n.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription)?.outputs.map(\.portType) ?? []
+            if AudioRouteLoss.shouldPause(reason: reason, previousOutputs: previous), let self = self, !self.paused { self.pause() }
+        }
+    }
+
+    // MARK: - Commands (the web mirror and the remote-command relay both land here)
+
+    func load(src: String, id: String?, autoplay: Bool, resumeAt: Double? = nil) {
+        audioLog.notice("load autoplay=\(autoplay, privacy: .public) resumeAt=\(resumeAt ?? -1, privacy: .public) src=\(src.prefix(60), privacy: .public)")
+        advanceTimer?.cancel()
+        playWatchdog?.cancel()
+        let sameTrack = src == self.src && resumeAt != nil
+        if !sameTrack, currentId != nil, reporter.sessionId != nil { reporter.stop(position: currentTime) }
+        detachItem()
+        self.src = src
+        if let id = id { queue.select(id: id) } else { queue.select(src: src) }
+        currentId = id ?? (queue.current?.src == src ? queue.current?.id : nil)
+        audiobook = queue.current?.src == src ? (queue.current?.audiobook ?? false) : false
+        ended = false
+        errorCode = nil
+        readyState = 0
+        paused = !autoplay
+        guard let url = NativeAudioEngine.resolve(src) else {
+            errorCode = 4 // MEDIA_ERR_SRC_NOT_SUPPORTED
+            emit("error")
+            skipAfterGraceIfWebSilent()
+            return
+        }
+        let newItem = AVPlayerItem(url: url)
+        item = newItem
+        itemObservers.append(newItem.observe(\.status, options: [.new]) { [weak self] it, _ in
+            guard let self = self, it === self.item else { return }
+            switch it.status {
+            case .readyToPlay:
+                self.readyState = max(self.readyState, 1)
+                if let at = resumeAt, at > 1 { self.player.seek(to: CMTime(seconds: at, preferredTimescale: 600)) }
+                self.emit("loadedmetadata")
+                self.emit("canplay")
+            case .failed:
+                audioLog.error("item failed: \(it.error?.localizedDescription ?? "?", privacy: .public)")
+                self.errorCode = 2 // MEDIA_ERR_NETWORK
+                self.paused = true
+                self.emit("error")
+                self.skipAfterGraceIfWebSilent()
+            default: break
+            }
+        })
+        itemNotifications.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in self?.didEnd() })
+        itemNotifications.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in
+            self?.errorCode = 2
+            self?.paused = true
+            self?.emit("error")
+        })
+        player.replaceCurrentItem(with: newItem)
+        player.volume = volume
+        emit("loadstart")
+        if autoplay { play() }
+    }
+
+    func play() {
+        do { try AVAudioSession.sharedInstance().setActive(true) } catch { audioLog.error("setActive failed: \(error.localizedDescription, privacy: .public)") }
+        if ended { seek(to: 0) }
+        ended = false
+        paused = false
+        advanceTimer?.cancel()
+        let idle = pausedAt.map { Date().timeIntervalSince($0) } ?? 0
+        pausedAt = nil
+        if idle > NativeAudioEngine.staleAfter, !src.isEmpty, item != nil {
+            // Paused long enough to have been suspended: the stream is dead. One
+            // reload at the same place is faster than finding out the hard way.
+            audioLog.notice("play after \(Int(idle), privacy: .public)s idle — reloading the stream at \(self.currentTime, privacy: .public)s")
+            reloadedForThisPlay = true
+            load(src: src, id: currentId, autoplay: true, resumeAt: currentTime)
+            emit("play")
+            return
+        }
+        audioLog.notice("play rate=\(self.rate, privacy: .public) at \(self.currentTime, privacy: .public)s")
+        positionAtPlay = currentTime
+        player.playImmediately(atRate: Float(rate))
+        emit("play")
+        startProgressTimer()
+        armPlayWatchdog()
+    }
+
+    /// "I pressed play and nothing happened": reload the same URL at the same
+    /// place once, then let the error path speak.
+    private func armPlayWatchdog() {
+        playWatchdog?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, !self.paused else { return }
+            // Progress, not AVPlayer's own opinion: a dead stream can sit in any state.
+            if self.currentTime > self.positionAtPlay + 0.3 { return }
+            audioLog.error("play produced no progress in \(NativeAudioEngine.playWatchdogDelay, privacy: .public)s (reloaded already: \(self.reloadedForThisPlay, privacy: .public))")
+            if self.reloadedForThisPlay {
+                self.errorCode = 2
+                self.paused = true
+                self.emit("error")
+                self.skipAfterGraceIfWebSilent()
+                return
+            }
+            self.reloadedForThisPlay = true
+            let at = self.currentTime
+            self.emit("waiting")
+            self.load(src: self.src, id: self.currentId, autoplay: true, resumeAt: at)
+        }
+        playWatchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NativeAudioEngine.playWatchdogDelay, execute: work)
+    }
+
+    func pause() {
+        audioLog.notice("pause at \(self.currentTime, privacy: .public)s")
+        paused = true
+        pausedAt = Date()
+        playWatchdog?.cancel()
+        player.pause()
+        stopProgressTimer()
+        emit("pause")
+    }
+
+    func seek(to seconds: Double) {
+        let t = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        emit("seeking")
+        player.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in self?.emit("timeupdate") }
+    }
+
+    func setRate(_ r: Double) {
+        rate = r > 0 ? r : 1
+        if !paused { player.rate = Float(rate) }
+    }
+
+    func setVolume(_ v: Float) {
+        volume = max(0, min(1, v))
+        player.volume = volume
+    }
+
+    func unload() {
+        advanceTimer?.cancel()
+        if reporter.sessionId != nil { reporter.stop(position: currentTime) }
+        detachItem()
+        player.replaceCurrentItem(with: nil)
+        src = ""
+        currentId = nil
+        paused = true
+        ended = false
+        readyState = 0
+        errorCode = nil
+        emit("emptied")
+    }
+
+    /// A lock-screen / headset command. Handled here at once (no web round trip),
+    /// so it works while the web process is suspended.
+    func remote(_ command: String) {
+        audioLog.notice("remote command: \(command, privacy: .public) (paused=\(self.paused, privacy: .public), src set=\(!self.src.isEmpty, privacy: .public))")
+        switch command {
+        case "play": if !src.isEmpty { play() }
+        case "pause": pause()
+        case "next": goTo(queue.next, afterAdvancing: { self.queue.advance() })
+        case "prev":
+            if currentTime > 3 { seek(to: 0) } else { goTo(queue.previous, afterAdvancing: { self.queue.back() }) }
+        case "toggle": paused ? play() : pause()
+        case "seekForward": seek(to: currentTime + NativeAudioEngine.watchSeekStep)
+        case "seekBack": seek(to: max(0, currentTime - NativeAudioEngine.watchSeekStep))
+        default: break
+        }
+    }
+
+    /// The Apple Watch's seek nudge (matches SEEK_STEP in watchRemote.ts).
+    static let watchSeekStep: Double = 15
+
+    // MARK: - State
+
+    var currentTime: Double {
+        let t = player.currentTime().seconds
+        return t.isFinite ? max(0, t) : 0
+    }
+
+    var duration: Double {
+        guard let d = item?.duration.seconds, d.isFinite else { return 0 }
+        return d
+    }
+
+    func state() -> [String: Any] {
+        var s: [String: Any] = [
+            "src": src, "currentTime": currentTime, "duration": duration, "paused": paused, "ended": ended,
+            "readyState": readyState, "rate": rate, "volume": Double(volume),
+            "queueIndex": queue.index,
+        ]
+        if let id = currentId { s["currentId"] = id }
+        if let e = errorCode { s["error"] = e }
+        return s
+    }
+
+    private func emit(_ event: String) { onState?(state(), event) }
+
+    // MARK: - End of track + native advance
+
+    private func didEnd() {
+        audioLog.notice("ended at \(self.currentTime, privacy: .public)s; next in window: \(self.queue.next?.id ?? "none", privacy: .public)")
+        ended = true
+        paused = true
+        stopProgressTimer()
+        reporter.stop(position: duration > 0 ? duration : currentTime)
+        emit("ended")
+        // Give the web `advanceGrace` to load the next track itself; if it is
+        // suspended it never will, and native carries on with its window.
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.ended else { return }
+            self.goTo(self.queue.next, afterAdvancing: { self.queue.advance() })
+        }
+        advanceTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NativeAudioEngine.advanceGrace, execute: work)
+    }
+
+    /// A track that will not play while the web is suspended would otherwise end
+    /// the session: after `advanceGrace` with the error still standing (the web
+    /// retries or skips itself when it is awake), move on to the next track.
+    private func skipAfterGraceIfWebSilent() {
+        let failed = src
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.errorCode != nil, self.src == failed else { return }
+            audioLog.notice("skipping a track that failed (web did not react); next: \(self.queue.next?.id ?? "none", privacy: .public)")
+            self.goTo(self.queue.next, afterAdvancing: { self.queue.advance() })
+        }
+        advanceTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NativeAudioEngine.advanceGrace, execute: work)
+    }
+
+    private func goTo(_ track: NativeTrack?, afterAdvancing: () -> Void) {
+        guard let track = track else { return }
+        afterAdvancing()
+        load(src: track.src, id: track.id, autoplay: true)
+        emit("trackchange")
+    }
+
+    // MARK: - Reporting (native owns it on iOS)
+
+    private func reportStartIfNeeded() {
+        guard let id = currentId, reportedId != id || reporter.sessionId == nil else { return }
+        reportedId = id
+        reporter.start(id: id, audiobook: audiobook)
+    }
+
+    private func startProgressTimer() {
+        stopProgressTimer()
+        let t = DispatchSource.makeTimerSource(queue: .main)
+        t.schedule(deadline: .now() + JellyfinReporter.progressInterval, repeating: JellyfinReporter.progressInterval)
+        t.setEventHandler { [weak self] in
+            guard let self = self, !self.paused else { return }
+            self.reporter.progress(position: self.currentTime)
+        }
+        t.resume()
+        progressTimer = t
+    }
+
+    private func stopProgressTimer() {
+        progressTimer?.cancel()
+        progressTimer = nil
+    }
+
+    // MARK: - Plumbing
+
+    private func detachItem() {
+        itemObservers.forEach { $0.invalidate() }
+        itemObservers = []
+        itemNotifications.forEach { NotificationCenter.default.removeObserver($0) }
+        itemNotifications = []
+        item = nil
+    }
+
+    /// Streams pass through; a download (`capacitor://…/_capacitor_file_/…`) becomes
+    /// a file URL AVPlayer can open — see NativeAudioSource.
+    static func resolve(_ src: String) -> URL? {
+        let url = NativeAudioSource.resolve(src)
+        if let url = url, url.isFileURL {
+            audioLog.notice("local file → \(url.lastPathComponent, privacy: .public)")
+        }
+        return url
+    }
+}
