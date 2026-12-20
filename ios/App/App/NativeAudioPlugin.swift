@@ -44,6 +44,17 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         engine.reporter.onReported = { [weak self] kind, id in
             self?.notifyListeners("reported", data: ["id": id, "kind": kind])
         }
+        #if DEBUG
+        // Validation only (scripts/ios-media-reset-sim.sh, ~/asc/reset.sh on a dev
+        // build): the simulator has no media server of its own to kill and the
+        // phone's can only be reset by hand (Settings → Developer), so stage the
+        // notification iOS posts. Compiled out of Release.
+        if let after = ProcessInfo.processInfo.environment["CADENCE_SIM_MEDIA_RESET_AFTER"].flatMap(Double.init) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + after) {
+                NotificationCenter.default.post(name: AVAudioSession.mediaServicesWereResetNotification, object: AVAudioSession.sharedInstance())
+            }
+        }
+        #endif
     }
 
     @objc func load(_ call: CAPPluginCall) {
@@ -118,13 +129,18 @@ final class NativeAudioEngine: NSObject {
     /// before advancing on its own (the web is suspended if it never does).
     static let advanceGrace: TimeInterval = 1.5
 
-    private let player = AVPlayer()
+    private var player = AVPlayer()
     private var item: AVPlayerItem?
     private var playerObservers: [NSKeyValueObservation] = []
     private var itemObservers: [NSKeyValueObservation] = []
     private var itemNotifications: [NSObjectProtocol] = []
     private var timeObserver: Any?
     private var routeObserver: NSObjectProtocol?
+    private var resetObserver: NSObjectProtocol?
+    /// The last playhead the live player reported (a player whose media services
+    /// died answers 0 or NaN, and that is the place a rebuilt one must resume at).
+    private var lastObservedTime: Double = 0
+    private var lastRecoveryAt = Date.distantPast
     private var advanceTimer: DispatchWorkItem?
     private var progressTimer: DispatchSourceTimer?
     private var playWatchdog: DispatchWorkItem?
@@ -154,6 +170,25 @@ final class NativeAudioEngine: NSObject {
 
     override init() {
         super.init()
+        installPlayerObservers()
+        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
+            // Headphones / Bluetooth gone: pause here too, so it happens even if the
+            // web (which also pauses on this) is suspended.
+            guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+            let previous = (n.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription)?.outputs.map(\.portType) ?? []
+            if AudioRouteLoss.shouldPause(reason: reason, previousOutputs: previous), let self = self, !self.paused { self.pause() }
+        }
+        // iOS's media server restarted (it happens when another audio app takes it
+        // down): every AVPlayer in this process is dead from then on and the audio
+        // session cannot be activated ("Session lookup failed"). Rebuild.
+        resetObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.recoverFromMediaServicesReset(reason: "mediaServicesWereReset")
+        }
+    }
+
+    /// The one AVPlayer's observers; installed again on a rebuilt player.
+    private func installPlayerObservers() {
         player.automaticallyWaitsToMinimizeStalling = true
         playerObservers.append(player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
             guard let self = self else { return }
@@ -172,17 +207,40 @@ final class NativeAudioEngine: NSObject {
             }
         })
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] _ in
-            guard let self = self, !self.paused else { return }
-            self.emit("timeupdate")
+            guard let self = self else { return }
+            let t = self.player.currentTime().seconds
+            if t.isFinite, t > 0 { self.lastObservedTime = t }
+            if !self.paused { self.emit("timeupdate") }
         }
-        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] n in
-            // Headphones / Bluetooth gone: pause here too, so it happens even if the
-            // web (which also pauses on this) is suspended.
-            guard let raw = n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-                  let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
-            let previous = (n.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription)?.outputs.map(\.portType) ?? []
-            if AudioRouteLoss.shouldPause(reason: reason, previousOutputs: previous), let self = self, !self.paused { self.pause() }
-        }
+    }
+
+    /// Throw the dead player away, make a new one, and put the current track back
+    /// where it was (playing if it was playing). At most once every few seconds:
+    /// a reset that keeps failing must not turn into a rebuild loop.
+    func recoverFromMediaServicesReset(reason: String) {
+        guard Date().timeIntervalSince(lastRecoveryAt) > 5 else { return }
+        lastRecoveryAt = Date()
+        let at = lastObservedTime
+        let wasPlaying = !paused && !src.isEmpty
+        audioLog.notice("media services reset (\(reason, privacy: .public)) — rebuilding the player at \(at, privacy: .public)s, playing=\(wasPlaying, privacy: .public)")
+        playWatchdog?.cancel()
+        advanceTimer?.cancel()
+        detachItem()
+        playerObservers.forEach { $0.invalidate() }
+        playerObservers = []
+        if let t = timeObserver { player.removeTimeObserver(t) }
+        timeObserver = nil
+        player.pause()
+        player = AVPlayer()
+        installPlayerObservers()
+        let session = AVAudioSession.sharedInstance()
+        do { try session.setCategory(.playback, mode: .default) } catch { audioLog.error("setCategory after reset failed: \(error.localizedDescription, privacy: .public)") }
+        reloadedForThisPlay = false
+        guard !src.isEmpty else { return }
+        // Put the same track back on the new player at the same place, playing or
+        // paused as before (a paused item is ready for the next play()).
+        load(src: src, id: currentId, autoplay: wasPlaying, resumeAt: at > 1 ? at : nil)
+        if !wasPlaying { pausedAt = Date() }
     }
 
     // MARK: - Commands (the web mirror and the remote-command relay both land here)
@@ -192,6 +250,7 @@ final class NativeAudioEngine: NSObject {
         advanceTimer?.cancel()
         playWatchdog?.cancel()
         let sameTrack = src == self.src && resumeAt != nil
+        if resumeAt == nil { reloadedForThisPlay = false }
         if !sameTrack, currentId != nil, reporter.sessionId != nil { reporter.stop(position: currentTime) }
         detachItem()
         self.src = src
@@ -220,6 +279,11 @@ final class NativeAudioEngine: NSObject {
                 self.emit("canplay")
             case .failed:
                 audioLog.error("item failed: \(it.error?.localizedDescription ?? "?", privacy: .public)")
+                if let e = it.error as NSError?, e.domain == AVFoundationErrorDomain,
+                   e.code == AVError.mediaServicesWereReset.rawValue {
+                    self.recoverFromMediaServicesReset(reason: "item: mediaServicesWereReset")
+                    return
+                }
                 self.errorCode = 2 // MEDIA_ERR_NETWORK
                 self.paused = true
                 self.emit("error")
@@ -240,7 +304,14 @@ final class NativeAudioEngine: NSObject {
     }
 
     func play() {
-        do { try AVAudioSession.sharedInstance().setActive(true) } catch { audioLog.error("setActive failed: \(error.localizedDescription, privacy: .public)") }
+        do { try AVAudioSession.sharedInstance().setActive(true) } catch {
+            audioLog.error("setActive failed: \(error.localizedDescription, privacy: .public)")
+            if Date().timeIntervalSince(lastRecoveryAt) > 5 {
+                paused = false
+                recoverFromMediaServicesReset(reason: "setActive: \(error.localizedDescription)")
+                return
+            }
+        }
         if ended { seek(to: 0) }
         ended = false
         paused = false

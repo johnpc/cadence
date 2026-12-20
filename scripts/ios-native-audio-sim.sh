@@ -112,4 +112,8 @@ print(len(set(ids)), len(ids))
 set -- $TAPPED
 say "in-app controls reached $1 distinct track(s) ($2 Start reports) through the native reporter"
 [ "${1:-0}" -ge 3 ] || { say "FAIL — the in-app Next/Previous taps did not start 3 distinct tracks"; exit 1; }
-say "PASS — native engine: autoplay, background auto-advance, reporting, and the in-app controls all verified"
+say "in-app controls verified"
+
+# ---- 5. Media-services reset (the Dec-20 phone incident) ----------------------
+bash "$(dirname "$0")/ios-media-reset-sim.sh" || { say "FAIL — media-services reset check failed"; exit 1; }
+say "PASS — native engine: autoplay, background auto-advance, reporting, in-app controls and media-services reset recovery all verified"

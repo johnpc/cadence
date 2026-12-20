@@ -353,6 +353,16 @@ Non-obvious things that have cost real time — check here before rediscovering 
   saves in the report's completion) — fired concurrently, whichever reply lands last wins and the
   position reads 0. `~/asc/book.sh <itemId> [wait]` plays one book on the phone through the
   diagnostics-gated `cadence://play?book=<id>` link and prints the reporting + save lines.
+  **(3) iOS media-services reset (Dec-20):** when iOS restarts its media server
+  (`AVAudioSession.mediaServicesWereResetNotification`), every AVPlayer in the process is dead and
+  `setActive` fails with "Session lookup failed" — the phone then failed EVERY track (streams and local
+  files) at the watchdog and the web retry/skip storm never ended until relaunch. The engine now rebuilds
+  its AVPlayer on the notification, on a dead-session `setActive`, or on `AVError.mediaServicesWereReset`,
+  and puts the track back at the last observed position (playing or paused). The watchdog's one-reload
+  allowance is per fresh load, not per process. `scripts/ios-media-reset-sim.sh` (smoke after-hook) stages
+  the notification via `CADENCE_SIM_MEDIA_RESET_AFTER=<s>` (DEBUG builds only) and requires Progress to
+  continue without a Stopped/Start storm; on a real phone the manual trigger is Settings → Developer →
+  Reset Media Services.
 - **Validate the lock screen without a human:** `mac-mini:~/asc/repro.sh [wait-s]` — relaunches
   Cadence on John's iPhone, opens `cadence://play` (a diagnostics-gated deep link that plays liked
   songs; `isPlayLink` in parseDeepLink), foregrounds the dev-only `CadenceTestRemote` companion
