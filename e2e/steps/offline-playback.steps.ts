@@ -1,5 +1,6 @@
 import { createBdd } from 'playwright-bdd';
 import { expect, type Page } from '@playwright/test';
+import { navigate } from './app-shell.steps';
 import { DATA_WAIT, DOWNLOAD_WAIT } from './timeouts';
 import {
   albumIdByName,
@@ -108,16 +109,17 @@ Then("I see that I'm offline", async ({ page }) => {
   await expect(page.getByTestId('offline-banner')).toBeVisible({ timeout: DATA_WAIT });
 });
 
-Then(`Home says it's offline instead of "Something went wrong"`, async ({ page }) => {
-  await expect(page.getByTestId('home-shelves')).toBeVisible({ timeout: DATA_WAIT });
-  await expect(page.locator('[data-testid="load-error"][data-offline]').first()).toBeVisible({
-    timeout: DATA_WAIT,
-  });
+Then('Home is the offline home', async ({ page }) => {
+  // An unreachable server means the offline SHELL — the same on-device Home
+  // Offline mode shows — not the streaming Home with an error in each shelf.
+  await expect(page.getByTestId('offline-home')).toBeVisible({ timeout: DATA_WAIT });
+  await expect(page.getByTestId('offline-banner')).toHaveAttribute('data-reason', 'unreachable');
   await expect(page.getByText('Something went wrong.')).toHaveCount(0);
 });
 
-When('I browse my downloads from the offline message', async ({ page }) => {
-  await page.getByTestId('load-error-downloads').first().click();
+When('I open the Downloads tab', async ({ page }) => {
+  // The library tab IS the Downloads browser while offline (same nav slot).
+  await navigate(page, 'Your Library');
   await expect(page.getByTestId('offline-segment')).toBeVisible({ timeout: DATA_WAIT });
 });
 

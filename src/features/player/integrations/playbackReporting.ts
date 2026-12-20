@@ -8,6 +8,8 @@ import {
   reportPlaybackStopped,
   savePlaybackPosition,
 } from '../../../lib/jellyfinPlayback';
+import { addFavorite, removeFavorite } from '../../../lib/jellyfinFavorites';
+import { favoriteWrittenFor, forgetFavoriteWritten } from '../../../lib/favoriteGuard';
 import type { PlayerEngine, PlayerState } from '../engine/types';
 
 export const REPORT_INTERVAL_MS = 10_000;
@@ -19,6 +21,16 @@ export interface ReportApi {
   stopped(id: string, seconds: number): Promise<void>;
   save(id: string, seconds: number): Promise<void>;
   beacon(id: string, seconds: number): boolean;
+  /** Write the item's favorite again if one was set since this session's Start
+   * (Jellyfin 12.4 reverts it on every report — see favoriteGuard). */
+  reassertFavorite(id: string): Promise<void>;
+}
+
+/** The real re-assert (exported for its own test). */
+export async function jellyfinReassert(id: string): Promise<void> {
+  const liked = favoriteWrittenFor(id);
+  if (liked === undefined) return;
+  await (liked ? addFavorite(id) : removeFavorite(id));
 }
 
 const jellyfinReports: ReportApi = {
@@ -27,6 +39,7 @@ const jellyfinReports: ReportApi = {
   stopped: reportPlaybackStopped,
   save: savePlaybackPosition,
   beacon: beaconPlaybackPosition,
+  reassertFavorite: jellyfinReassert,
 };
 
 /** The id of the track whose LOCAL audio is running, if any. A cast does not
@@ -46,6 +59,12 @@ const audibleId = (s: PlayerState): string | null =>
  * it accompanies (the report zeroes it) — and beacon it on pagehide, so closing
  * the app keeps the place. `onReported` fires once Start has landed: the moment
  * play-derived Home shelves are actually new.
+ *
+ * Every report also re-asserts a favorite written for the track since Start —
+ * Jellyfin 12.4 writes its Start-time snapshot of the item's user data back on
+ * each report, which would un-like the song the user just hearted while it
+ * played (favoriteGuard). After Stopped the last write wins, so the guard entry
+ * is dropped.
  */
 export function attachPlaybackReporting(
   engine: Pick<PlayerEngine, 'state' | 'position'>,
@@ -72,9 +91,15 @@ export function attachPlaybackReporting(
         () => api.save(id, pos),
         () => undefined,
       );
+    void stopped.then(
+      () => api.reassertFavorite(id).finally(() => forgetFavoriteWritten(id)),
+      () => forgetFavoriteWritten(id),
+    );
   };
 
   const begin = (id: string) => {
+    // Whatever was written before this Start is in Jellyfin's snapshot already.
+    forgetFavoriteWritten(id);
     const audiobook = isAudiobook(currentTrack(engine.state.get().queue));
     const timer = setInterval(() => {
       const pos = engine.position();
@@ -85,10 +110,19 @@ export function attachPlaybackReporting(
           () => api.save(id, pos),
           () => undefined,
         );
+      void progress.then(
+        () => api.reassertFavorite(id),
+        () => undefined,
+      );
     }, REPORT_INTERVAL_MS);
     session = { id, audiobook, timer };
     window.addEventListener('pagehide', onHide);
-    void Promise.resolve(api.start(id)).then(onReported, () => undefined);
+    const started = Promise.resolve(api.start(id));
+    void started.then(onReported, () => undefined);
+    void started.then(
+      () => api.reassertFavorite(id),
+      () => undefined,
+    );
   };
 
   const off = watch(

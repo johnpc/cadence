@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 vi.mock('./searchSource', () => ({ searchSource: vi.fn() }));
 import { searchSource } from './searchSource';
 import { useSearch } from './useSearch';
+import { __resetSearchQuery } from './searchQueryStore';
 import { writeForceOffline } from '../settings/forceOfflineStore';
 import { addToIndex, removeFromIndex } from '../downloads/downloadIndex';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -19,6 +20,7 @@ function wrapper({ children }: { children: ReactNode }) {
 
 describe('useSearch', () => {
   afterEach(() => {
+    __resetSearchQuery();
     vi.resetAllMocks();
     writeForceOffline(false);
     removeFromIndex('dl');

@@ -103,7 +103,11 @@ Then('the offline home is showing with the downloaded book', async ({ page }) =>
 Then('the offline search page is showing', async ({ page }) => {
   await expect(page).toHaveURL(/\/search$/, { timeout: DATA_WAIT });
   await expect(page.getByTestId('search-input')).toBeVisible({ timeout: DATA_WAIT });
-  await expect(page.getByTestId('search-offline-idle')).toBeVisible({ timeout: DATA_WAIT });
+  // The query typed earlier survives the shell swap (searchQueryStore), so this
+  // is either the offline idle note (empty box) or the offline results note.
+  await expect(
+    page.getByTestId('search-offline-idle').or(page.getByTestId('search-offline-note')).first(),
+  ).toBeVisible({ timeout: DATA_WAIT });
   // Ionic keeps the other tabs' pages mounted but hidden — none may be VISIBLE.
   await expect(page.locator('[data-testid="offline-library"]:visible')).toHaveCount(0);
 });

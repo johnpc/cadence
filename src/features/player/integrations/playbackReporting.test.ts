@@ -1,13 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('../../../lib/jellyfinFavorites', () => ({
+  addFavorite: vi.fn(() => Promise.resolve()),
+  removeFavorite: vi.fn(() => Promise.resolve()),
+}));
 import { attachPlaybackReporting, REPORT_INTERVAL_MS, type ReportApi } from './playbackReporting';
 import { startQueue } from '../queue';
 import { flush, startedEngine, track } from '../../../test/engineHarness';
+import { favoriteWrittenFor, noteFavoriteWritten } from '../../../lib/favoriteGuard';
 
 function api(): { [K in keyof ReportApi]: ReturnType<typeof vi.fn> } & ReportApi {
   return {
     start: vi.fn(() => Promise.resolve()),
     progress: vi.fn(() => Promise.resolve()),
     stopped: vi.fn(() => Promise.resolve()),
+    reassertFavorite: vi.fn(() => Promise.resolve()),
     save: vi.fn(() => Promise.resolve()),
     beacon: vi.fn(() => true),
   };
@@ -50,6 +56,53 @@ describe('attachPlaybackReporting', () => {
     expect(reports.stopped).toHaveBeenCalledWith('a', 12);
     expect(reports.start).toHaveBeenLastCalledWith('b');
     expect(reports.save).not.toHaveBeenCalled(); // music keeps no resume position
+  });
+
+  it('re-asserts a favorite written during the session after each report, dropping it after Stopped', async () => {
+    const { engine, audio } = startedEngine();
+    const reports = api();
+    attachPlaybackReporting(engine, vi.fn(), reports);
+    noteFavoriteWritten('a', true); // written BEFORE this Start: already in the server snapshot
+    engine.playQueue([track('a'), track('b')], 0);
+    await flush();
+    expect(favoriteWrittenFor('a')).toBeUndefined(); // forgotten at Start
+    expect(reports.reassertFavorite).toHaveBeenCalledWith('a'); // after Start (a no-op then)
+    noteFavoriteWritten('a', true); // the user hearts the playing song
+    audio.tick(12);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    await flush();
+    expect(reports.reassertFavorite).toHaveBeenCalledTimes(2); // after Progress
+    engine.next();
+    await flush();
+    expect(reports.reassertFavorite).toHaveBeenCalledTimes(4); // after Stopped(a) and Start(b)
+    expect(favoriteWrittenFor('a')).toBeUndefined(); // Stopped: the last write now sticks
+  });
+
+  it('a failed Stopped still drops the guard entry', async () => {
+    const { engine } = startedEngine();
+    const reports = api();
+    reports.stopped.mockReturnValue(Promise.reject(new Error('offline')));
+    attachPlaybackReporting(engine, vi.fn(), reports);
+    engine.playQueue([track('a'), track('b')], 0);
+    noteFavoriteWritten('a', false);
+    engine.next();
+    await flush();
+    expect(favoriteWrittenFor('a')).toBeUndefined();
+  });
+
+  it('the real re-assert writes the noted favorite again, and nothing when none was noted', async () => {
+    const { jellyfinReassert } = await import('./playbackReporting');
+    const { addFavorite, removeFavorite } = await import('../../../lib/jellyfinFavorites');
+    vi.mocked(addFavorite).mockClear();
+    vi.mocked(removeFavorite).mockClear();
+    await jellyfinReassert('none');
+    expect(addFavorite).not.toHaveBeenCalled();
+    noteFavoriteWritten('x', true);
+    await jellyfinReassert('x');
+    expect(addFavorite).toHaveBeenCalledWith('x');
+    noteFavoriteWritten('y', false);
+    await jellyfinReassert('y');
+    expect(removeFavorite).toHaveBeenCalledWith('y');
   });
 
   it('skips a Progress tick at position 0 and a failed Start does not fire onReported', async () => {

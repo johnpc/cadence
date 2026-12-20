@@ -258,6 +258,13 @@ check` (read-only drift check), `deploy <tag>` (pull, up, verify config.js + ser
 
 Non-obvious things that have cost real time — check here before rediscovering them.
 
+- **Jellyfin 12.4 un-likes the playing song.** When a playback session reports Start for an item,
+  the server snapshots that item's user data and writes the snapshot back on EVERY later
+  Progress/Stopped report — so a favorite set while the song plays is reverted at the next 10 s
+  tick, and a like queued offline and flushed on reconnect vanished seconds later. Reproduced with
+  plain curl (route-independent; a write after Stopped sticks). `jellyfinFavorites` notes each write
+  in `favoriteGuard` and `playbackReporting` re-asserts it after each report, dropping it after
+  Stopped. Any new user-data write made during playback needs the same treatment.
 - **Jellyfin playlist ownership: confirm via `GET /Playlists/{id}/Users`, not `CanDelete` alone.**
   `GET /Items?IncludeItemTypes=Playlist` returns EVERY playlist on the server (all users' + shared) with
   **no `OwnerUserId`** on the response (even in full JSON, v10.11.10). `CanDelete` looks like an
