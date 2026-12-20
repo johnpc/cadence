@@ -41,8 +41,6 @@ say "sim user now has $LIKED liked songs"
 # (MainViewController → window.__cadenceSimulator.autoplay → useWidgetDeepLink).
 SIMCTL_CHILD_CADENCE_SIM_AUTOPLAY=1 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" >/dev/null
 say "relaunched with CADENCE_SIM_AUTOPLAY=1"
-sleep 10
-xcrun simctl io "$UDID" screenshot "$OUT/native-playing.png" >/dev/null && say "screenshot → $OUT/native-playing.png"
 
 report() { # count POSTs of one reporting path from the app's own DeviceId
   python3 - "$REQUESTS" "$SMOKE_DEVICE_ID" "$1" <<'PY'
@@ -52,15 +50,29 @@ n = sum(1 for l in open(log) if l.strip() and (r := json.loads(l))["device"] == 
 print(n)
 PY
 }
-starts=$(report /Sessions/Playing)
-[ "$starts" -ge 1 ] || { say "FAIL — no POST /Sessions/Playing from the app after cadence://play (native reporter)"; exit 1; }
+# Wait for the Start report rather than a fixed pause: a cold simulator on a busy
+# runner (the mini also builds other apps) can take well over 10 s from launch to
+# the first native play, and the condition — not the clock — is what we assert.
+START_WAIT="${NATIVE_SIM_START_SECS:-90}"
+for _ in $(seq 1 "$START_WAIT"); do
+  starts=$(report /Sessions/Playing)
+  [ "$starts" -ge 1 ] && break
+  sleep 1
+done
+xcrun simctl io "$UDID" screenshot "$OUT/native-playing.png" >/dev/null && say "screenshot → $OUT/native-playing.png"
+[ "${starts:-0}" -ge 1 ] || { say "FAIL — no POST /Sessions/Playing from the app within ${START_WAIT}s of cadence://play (native reporter)"; exit 1; }
 say "native reporter: $starts Start report(s) so far"
 
 say "backgrounding the app for ${WAIT_BG}s (Settings in front)"
 xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null
 sleep "$WAIT_BG"
 xcrun simctl launch "$UDID" "$BUNDLE_ID" >/dev/null
-sleep 5
+# The auto-advance is time-based (the first fixture song ends ~62 s in); give a
+# slow runner a little longer for the second Start to show in the proxy log.
+for _ in $(seq 1 30); do
+  [ "$(report /Sessions/Playing)" -ge 2 ] && break
+  sleep 1
+done
 xcrun simctl io "$UDID" screenshot "$OUT/native-after-background.png" >/dev/null && say "screenshot → $OUT/native-after-background.png"
 starts2=$(report /Sessions/Playing); stops=$(report /Sessions/Playing/Stopped); progress=$(report /Sessions/Playing/Progress)
 say "reports from the app: start=$starts2 stopped=$stops progress=$progress"
