@@ -26,3 +26,35 @@ describe('attachIntegrations', () => {
     expect(document.title).toBe('Cadence');
   });
 });
+
+describe('attachIntegrations with a native bridge', () => {
+  it('loads the native subscribers lazily and cancels a detach that beats the import', async () => {
+    const w = window as unknown as {
+      webkit?: { messageHandlers?: Record<string, { postMessage: (m: unknown) => void }> };
+    };
+    w.webkit = { messageHandlers: { cadenceNowPlaying: { postMessage: vi.fn() } } };
+    const { engine } = startedEngine();
+    const off = attachIntegrations(engine, { onReported: vi.fn() });
+    off(); // detached before the chunk arrived: nothing may attach later
+    await flush();
+    await new Promise((r) => setTimeout(r, 0));
+    engine.playQueue([track('z')], 0);
+    expect(w.webkit?.messageHandlers?.cadenceNowPlaying.postMessage).not.toHaveBeenCalled();
+    delete w.webkit;
+  });
+
+  it('on the native audio engine the web reporter stands down', async () => {
+    vi.resetModules();
+    const { attachIntegrations: attach } = await import('./attachIntegrations');
+    const { startedEngine: started, track: t } = await import('../../../test/engineHarness');
+    const { reportPlaybackStart: start } = await import('../../../lib/jellyfinPlayback');
+    vi.mocked(start).mockClear();
+    const { engine } = started();
+    const audio = { resync: () => Promise.resolve(), onTrackChange: () => undefined } as never;
+    const off = attach(engine, { onReported: vi.fn(), audio });
+    engine.playQueue([t('n')], 0);
+    await flush();
+    expect(start).not.toHaveBeenCalled();
+    off();
+  });
+});

@@ -25,6 +25,9 @@ final class NowPlayingBridge: NSObject {
     var onSeek: ((Double) -> Void)?
     /// Native-side diagnostics (category, message) → the web diagnostics timeline.
     var onLog: ((String, String) -> Void)?
+    /// The web player's transport, on every state push: (isPlaying, hasTrack,
+    /// trackKey) — the key changes when the track does.
+    var onState: ((Bool, Bool, String) -> Void)?
     /// Re-activate the app's AVAudioSession; returns whether iOS accepted. Injectable
     /// so tests can observe the call without an audio session.
     var reactivateAudioSession: () -> Bool = {
@@ -137,6 +140,7 @@ final class NowPlayingBridge: NSObject {
     func update(_ state: NowPlayingSnapshot) {
         assertCommandPreferences()
         isPlaying = state.isPlaying
+        onState?(state.isPlaying, state.hasTrack, "\(state.title)|\(state.artist)|\(state.album)")
         guard state.hasTrack else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
             artworkURL = nil

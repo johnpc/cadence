@@ -1,6 +1,10 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../lib/reachabilityProbe', () => ({ probeServer: vi.fn(() => Promise.resolve(true)) }));
+import { probeServer } from '../../lib/reachabilityProbe';
+import { markUnreachable, __resetReachability } from '../../lib/reachabilityStore';
 import { OfflineHero } from './OfflineHero';
 import { renderWithProviders, stubPlayer } from '../../test/renderWithProviders';
 import { readForceOffline, writeForceOffline } from '../settings/forceOfflineStore';
@@ -21,7 +25,11 @@ const lib = (over: Partial<OfflineLibrary>): OfflineLibrary => ({
   ...over,
 });
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  __resetReachability();
+  vi.clearAllMocks();
+});
 
 describe('OfflineHero', () => {
   it('sums up what is on the device', () => {
@@ -46,7 +54,17 @@ describe('OfflineHero', () => {
   it('Go online turns Offline mode off', async () => {
     writeForceOffline(true);
     renderWithProviders(<OfflineHero lib={lib({ songs })} />);
+    expect(screen.getByTestId('offline-hero')).toHaveTextContent('Offline mode');
     await userEvent.click(screen.getByTestId('offline-go-online'));
     expect(readForceOffline()).toBe(false);
+  });
+
+  it('when the server is unreachable it says so and Retry connection probes it', async () => {
+    markUnreachable();
+    renderWithProviders(<OfflineHero lib={lib({ songs })} />);
+    expect(screen.getByTestId('offline-hero')).toHaveTextContent('You’re offline');
+    expect(screen.queryByTestId('offline-go-online')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('offline-retry-connection'));
+    expect(probeServer).toHaveBeenCalledTimes(1);
   });
 });

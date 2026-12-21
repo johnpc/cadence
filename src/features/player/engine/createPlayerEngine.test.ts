@@ -322,6 +322,18 @@ describe('recovery', () => {
   });
 });
 
+describe('element position', () => {
+  it('ignores the reset-to-0 timeupdate of an element with no src (mid hard reload)', () => {
+    const { engine, audio } = startedEngine();
+    engine.playQueue(ab(), 0);
+    audio.tick(42);
+    audio.removeAttribute('src');
+    audio.currentTime = 0;
+    audio.fire('timeupdate');
+    expect(engine.progress.get().position).toBe(42);
+  });
+});
+
 describe('offline recovery', () => {
   const abcd = () => [track('a'), track('b'), track('c'), track('d')];
   function offlineWith(downloaded: string[]) {

@@ -40,6 +40,7 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// the background downloader (BackgroundDownloads.swift).
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SecureSessionPlugin())
+        bridge?.registerPluginInstance(NativeAudioPlugin())
         bridge?.registerPluginInstance(BackgroundDownloadPlugin())
     }
 
@@ -67,9 +68,18 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // A watch command → the matching DOM event on the web player.
         watch.onCommand = { [weak self] cmd in self?.dispatchWatchCommand(cmd) }
         watch.activate()
-        // A lock-screen / Bluetooth remote command → the matching DOM event.
-        nowPlaying.onCommand = { [weak self] cmd in self?.dispatchNowPlayingCommand(cmd) }
-        nowPlaying.onSeek = { [weak self] seconds in self?.dispatchNowPlayingSeek(seconds) }
+        // A lock-screen / headset command: the native engine acts on it at once (it
+        // works while the web process is suspended), then the web is told so its
+        // state follows. next/prev are NOT relayed — native already moved and the
+        // web re-syncs from getState, so relaying would skip a second track.
+        nowPlaying.onCommand = { [weak self] cmd in
+            NativeAudioPlugin.shared?.engine.remote(cmd)
+            if cmd == "play" || cmd == "pause" { self?.dispatchNowPlayingCommand(cmd) }
+        }
+        nowPlaying.onSeek = { [weak self] seconds in
+            NativeAudioPlugin.shared?.engine.seek(to: seconds)
+            self?.dispatchNowPlayingSeek(seconds)
+        }
         nowPlaying.onLog = { [weak self] category, message in self?.nativeLog(category, message) }
         nowPlaying.activate()
     }
@@ -77,6 +87,13 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
     /// Map a watch transport command to the `cadence:watch:*` event the web
     /// player listens for (see src/features/watch/watchTypes.ts).
     private func dispatchWatchCommand(_ command: String) {
+        // The native engine acts on the watch at once — including while the web
+        // process is suspended — and the web learns the result from the engine's
+        // state events (or its re-sync), so nothing is relayed to the web here.
+        if let engine = NativeAudioPlugin.shared?.engine, !engine.src.isEmpty {
+            engine.remote(command)
+            return
+        }
         let events: [String: String] = [
             "toggle": "cadence:watch:toggle",
             "next": "cadence:watch:next",
@@ -175,9 +192,9 @@ class MainViewController: CAPBridgeViewController, WKScriptMessageHandler {
         // the direct cause of the pause loop. Only (re)set the category if it has
         // somehow drifted off .playback (cheap, no interruption when unchanged).
         let session = AVAudioSession.sharedInstance()
-        guard session.category != .playback else { return }
+        guard session.category != .playback || !session.categoryOptions.contains(.mixWithOthers) else { return }
         do {
-            try session.setCategory(.playback, mode: .default)
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         } catch {
             print("cadenceAudioSession: failed to set playback category: \(error)")
         }

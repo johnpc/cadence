@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import { useHistory } from 'react-router-dom';
 import { App } from '@capacitor/app';
-import { parseOpenPath } from './parseDeepLink';
+import { isPlayLink, parseOpenPath } from './parseDeepLink';
+import { diagnosticsEnabled } from '../../lib/diagnostics/diagnosticsStore';
+import { usePlayer } from '../player/usePlayer';
+import { nativeAudioImpl } from '../player/engine/nativeAudioRegistry';
 
 /**
  * Route the app when the OS opens it with a URL — a widget link
@@ -15,9 +18,17 @@ import { parseOpenPath } from './parseDeepLink';
  */
 export function useWidgetDeepLink(): void {
   const history = useHistory();
+  const { playQueue } = usePlayer();
   useEffect(() => {
     let alive = true;
+    let simulatorAutoplay = false;
     const route = (url: string | undefined) => {
+      if (url && isPlayLink(url)) {
+        // A test hook: diagnostics on, or a simulator launch that asked for it.
+        if (!diagnosticsEnabled() && !simulatorAutoplay) return;
+        void import('./playLink').then((m) => m.startFromPlayLink(url, playQueue, () => alive));
+        return;
+      }
       const path = url ? parseOpenPath(url) : null;
       if (alive && path && path !== history.location.pathname + history.location.search) {
         history.push(path);
@@ -26,10 +37,24 @@ export function useWidgetDeepLink(): void {
     void App.getLaunchUrl()
       .then((launch) => route(launch?.url))
       .catch(() => undefined);
+    // The iOS simulator validation launches with an autoplay request (see
+    // NativeAudioPlugin.getEnvironment); the device and the web never set it.
+    const native = nativeAudioImpl();
+    if (native) {
+      void native.plugin
+        .getEnvironment()
+        .then((env) => {
+          if (env.autoplay) {
+            simulatorAutoplay = true;
+            route('cadence://play');
+          }
+        })
+        .catch(() => undefined);
+    }
     const handle = App.addListener('appUrlOpen', ({ url }) => route(url));
     return () => {
       alive = false;
       void handle.then((h) => h.remove());
     };
-  }, [history]);
+  }, [history, playQueue]);
 }

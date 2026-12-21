@@ -17,6 +17,27 @@ function safePath(path: string | null): string | null {
   return path && path.startsWith('/') && !path.startsWith('//') ? path : null;
 }
 
+/** `cadence://play` — a diagnostics hook: start playing the user's liked songs.
+ * Lets the lock-screen/background repro be driven from a Mac (devicectl) with no
+ * one touching the phone. Honoured only while diagnostics capture is on. */
+export function isPlayLink(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'cadence:' && parsed.host === 'play';
+  } catch {
+    return false;
+  }
+}
+
+/** `cadence://play?book=<itemId>` — the same hook, for one audiobook instead of
+ * the liked songs (the device rig checks book position saves + speed natively).
+ * Null for the plain liked-songs link or anything else. */
+export function playLinkBook(url: string): string | null {
+  if (!isPlayLink(url)) return null;
+  const id = new URL(url).searchParams.get('book');
+  return id && /^[0-9a-f]{32}$/i.test(id) ? id : null;
+}
+
 export function parseOpenPath(url: string): string | null {
   let parsed: URL;
   try {

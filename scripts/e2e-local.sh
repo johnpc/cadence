@@ -31,5 +31,5 @@ if [ "$AREA" = all ]; then
     echo "=== $a"; run_area "$a" || echo "=== $a FAILED"
   done
 else
-  run_area "$AREA"
+  run_area "$AREA" "${@:2}"
 fi

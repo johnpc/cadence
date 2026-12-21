@@ -15,6 +15,7 @@ import { getReachability } from '../../../lib/reachabilityStore';
 import { readForceOffline } from '../../settings/forceOfflineStore';
 import { isDownloaded } from '../../downloads/downloadStore';
 import { probeServer } from '../../../lib/serverProbe';
+import { nativeAudioImpl } from './nativeAudioRegistry';
 import type { EngineDeps } from './types';
 
 /** How long a buffering stall may last before recovery. 45 s is the measured
@@ -28,17 +29,26 @@ export const STALL_TIMEOUT_MS = 45_000;
  * localStorage preferences, the session store, the Cast plugin, and toasts.
  */
 export function browserEngineDeps(notify: (message: string) => void): EngineDeps {
-  const audio = new Audio();
+  // On the iOS app the sound comes from the native AVPlayer (see nativeAudio.ts);
+  // everywhere else from a hidden <audio>.
+  const nativeImpl = nativeAudioImpl();
+  const native = nativeImpl !== null;
+  const audio = nativeImpl ? nativeImpl.create() : new Audio();
   const modes = loadModes();
   return {
     audio,
     attach: () => {
+      if (native) {
+        log('audio-session', 'native audio engine');
+        return;
+      }
       // Declare this page a playback app to WebKit (iOS 17+): without it the
       // WKWebView is suspended in the silent gap between tracks in background.
       log('audio-session', 'adopt playback', { ok: String(adoptPlaybackAudioSession()) });
-      if (audio.parentNode) return;
-      audio.setAttribute('hidden', '');
-      document.body.appendChild(audio);
+      const element = audio as HTMLAudioElement;
+      if (element.parentNode) return;
+      element.setAttribute('hidden', '');
+      document.body.appendChild(element);
     },
     initial: {
       queue: loadQueue(),
@@ -68,7 +78,9 @@ export function browserEngineDeps(notify: (message: string) => void): EngineDeps
     },
     notify,
     haptic: () => tap(),
-    onAudible: () => notifyNativePlaybackStarted(),
+    onAudible: () => {
+      if (!native) notifyNativePlaybackStarted();
+    },
     random,
     log,
     stallTimeoutMs: STALL_TIMEOUT_MS,

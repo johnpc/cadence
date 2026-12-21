@@ -8,6 +8,35 @@ vi.mock('react-router-dom', () => ({ useHistory: () => ({ push: pushMock, locati
 let capturedHandler: ((e: { url: string }) => void) | null = null;
 const removeMock = vi.fn();
 const getLaunchUrl = vi.fn<[], Promise<{ url: string } | undefined>>();
+const playQueueMock = vi.fn();
+let session: { token: string } | null = { token: 't' };
+let sessionListener: (() => void) | null = null;
+vi.mock('../../lib/sessionStore', () => ({
+  getSession: () => session,
+  onSessionChange: (l: () => void) => {
+    sessionListener = l;
+    return () => {
+      sessionListener = null;
+    };
+  },
+}));
+let nativeAvailable = false;
+let environment = { simulator: false, autoplay: false };
+vi.mock('../player/engine/nativeAudioRegistry', () => ({
+  nativeAudioImpl: () =>
+    nativeAvailable ? { plugin: { getEnvironment: () => Promise.resolve(environment) } } : null,
+}));
+vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue: playQueueMock }) }));
+const favoriteSongs = vi.fn(() => Promise.resolve([{ Id: 't1', Name: 'Song', Type: 'Audio' }]));
+const getItemMock = vi.fn((id: string) =>
+  Promise.resolve({ Id: id, Name: 'Hogfather', Type: 'AudioBook' }),
+);
+vi.mock('../../lib/jellyfinItems', () => ({
+  getFavoriteSongs: () => favoriteSongs(),
+  getItem: (id: string) => getItemMock(id),
+}));
+const setPlayContextMock = vi.fn();
+vi.mock('../player/playContext', () => ({ setPlayContext: (c: unknown) => setPlayContextMock(c) }));
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: vi.fn((_event: string, cb: (e: { url: string }) => void) => {
@@ -81,5 +110,73 @@ describe('useWidgetDeepLink', () => {
     await Promise.resolve();
     expect(removeMock).toHaveBeenCalled();
     expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('cadence://play (diagnostics hook)', () => {
+  it('plays one audiobook as its own queue when the link names a book', async () => {
+    localStorage.setItem('cadence.diagnostics', 'on');
+    getLaunchUrl.mockResolvedValue({ url: 'cadence://play?book=49614fe6d469235cfd595b6e31bd34da' });
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() =>
+      expect(playQueueMock).toHaveBeenCalledWith(
+        [expect.objectContaining({ Name: 'Hogfather' })],
+        0,
+      ),
+    );
+    expect(getItemMock).toHaveBeenCalledWith('49614fe6d469235cfd595b6e31bd34da');
+    expect(setPlayContextMock).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'audiobook', label: 'Hogfather', path: '/audiobooks' }),
+    );
+    expect(pushMock).not.toHaveBeenCalled();
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
+  it('plays liked songs only while diagnostics capture is on, and never routes', async () => {
+    const { diagnosticsEnabled } = await import('../../lib/diagnostics/diagnosticsStore');
+    localStorage.setItem('cadence.diagnostics', 'off');
+    expect(diagnosticsEnabled()).toBe(false);
+    getLaunchUrl.mockResolvedValue({ url: 'cadence://play' });
+    renderHook(() => useWidgetDeepLink());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(playQueueMock).not.toHaveBeenCalled();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    localStorage.setItem('cadence.diagnostics', 'on');
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() =>
+      expect(playQueueMock).toHaveBeenCalledWith([expect.objectContaining({ Id: 't1' })], 0),
+    );
+    expect(pushMock).not.toHaveBeenCalled();
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
+  it('a simulator launch that asks for autoplay starts the liked songs (no URL needed)', async () => {
+    localStorage.setItem('cadence.diagnostics', 'off');
+    nativeAvailable = true;
+    environment = { simulator: true, autoplay: true };
+    playQueueMock.mockClear();
+    getLaunchUrl.mockResolvedValue(undefined);
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
+    nativeAvailable = false;
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
+  it('waits for the session before fetching the liked songs at a cold start', async () => {
+    localStorage.setItem('cadence.diagnostics', 'on');
+    session = null;
+    favoriteSongs.mockClear();
+    playQueueMock.mockClear();
+    getLaunchUrl.mockResolvedValue({ url: 'cadence://play' });
+    renderHook(() => useWidgetDeepLink());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(favoriteSongs).not.toHaveBeenCalled();
+    session = { token: 't' };
+    sessionListener?.();
+    await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
+    localStorage.removeItem('cadence.diagnostics');
   });
 });

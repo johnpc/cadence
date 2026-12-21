@@ -1,4 +1,5 @@
 import { IonIcon } from '@ionic/react';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
 import {
   home,
   search,
@@ -95,9 +96,11 @@ export function DesktopSidebar() {
       </nav>
       <div className="sidebar__library">
         {offline ? (
-          <Suspense fallback={null}>
-            <OfflineSidebarNav />
-          </Suspense>
+          <ErrorBoundary variant="content" resetKey={String(offline)}>
+            <Suspense fallback={null}>
+              <OfflineSidebarNav />
+            </Suspense>
+          </ErrorBoundary>
         ) : (
           <LibraryList />
         )}

@@ -1,16 +1,19 @@
 import { useEffect } from 'react';
 import { useForceOffline } from '../settings/useForceOffline';
+import { useReachability } from './useOnlineStatus';
+import { offlineReason, type OfflineReason } from './offlineReason';
+import { useReachabilityProbe } from './useReachabilityProbe';
+import { OFFLINE_SHELL_WARM_DELAY_MS, warmOfflineShell } from './warmOfflineShell';
 
 /**
- * Which shell the signed-in app shows — ONE explicit state, not a boolean read
- * in several places:
+ * Which shell the signed-in app shows — ONE explicit state:
  * - `streaming`: the normal tabs (Home / Search / Your Library / Books, +Requests).
  * - `offline`: the on-device player (offline Home / downloads-only Search /
  *   Downloads / downloaded Books), amber accent, server never touched.
- * Only the Settings "Offline mode" preference moves between them. A dropped
- * connection does NOT: a single slow request flipping every tab under the
- * user's thumb would be worse than the outage, so that case keeps the streaming
- * shell plus the offline banner (which offers a one-tap switch into `offline`).
+ * It is `offline` for either reason (see OfflineReason): the user turned Offline
+ * mode on, or the server is unreachable. There is no separate "outage" UI — an
+ * unreachable server simply means the offline app, until a probe reaches it
+ * again (useReachabilityProbe) and the streaming shell comes back by itself.
  */
 export type ShellMode = 'streaming' | 'offline';
 
@@ -18,17 +21,33 @@ export type ShellMode = 'streaming' | 'offline';
  * accent, banner band — see variables.css / offlineBanner.css). */
 export const OFFLINE_SHELL_CLASS = 'app-offline';
 
-/** The current shell mode (reactive). */
-export function useShellMode(): ShellMode {
-  return useForceOffline().forceOffline ? 'offline' : 'streaming';
+/** Why the app is offline right now, or null (reactive). */
+export function useOfflineReason(): OfflineReason {
+  return offlineReason(useForceOffline().forceOffline, useReachability());
 }
 
-/** The shell mode, mirrored onto <html> for the theme. Called once, by AppTabs. */
+/** The current shell mode (reactive). */
+export function useShellMode(): ShellMode {
+  return useOfflineReason() ? 'offline' : 'streaming';
+}
+
+/** The shell mode, mirrored onto <html> for the theme, with the "is the server
+ * back?" probe running while offline for lack of a connection. Called once, by
+ * AppTabs. */
 export function useOfflineShell(): ShellMode {
-  const mode = useShellMode();
+  const reason = useOfflineReason();
+  const mode: ShellMode = reason ? 'offline' : 'streaming';
+  useReachabilityProbe(reason === 'unreachable');
   useEffect(() => {
     document.documentElement.classList.toggle(OFFLINE_SHELL_CLASS, mode === 'offline');
     return () => document.documentElement.classList.remove(OFFLINE_SHELL_CLASS);
+  }, [mode]);
+  // While streaming, fetch the offline shell's chunks so losing the connection
+  // can swap shells without the network (see warmOfflineShell).
+  useEffect(() => {
+    if (mode !== 'streaming') return;
+    const timer = setTimeout(() => void warmOfflineShell(), OFFLINE_SHELL_WARM_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [mode]);
   return mode;
 }

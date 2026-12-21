@@ -108,9 +108,9 @@ casting-paused` (`engine/types.ts`). `intent` (the user wants sound — survives
   `attachIntegrations.ts`.
 - `PlayerProvider.tsx` only creates/starts the engine, attaches integrations and maps state to the
   unchanged `PlayerContext` (`playerContextValue.ts`). Components keep using `usePlayer()`.
-- Lock-screen / Control Center / Bluetooth use the **W3C MediaSession API** (publishing fully even
-  on native — see Gotchas/memory on iOS Now Playing); the native side sets the `.playback`
-  AVAudioSession (AppDelegate) + `UIBackgroundModes`.
+- Lock-screen / Control Center / Bluetooth use the **W3C MediaSession API** on the web; on iOS the
+  sound itself comes from a **native AVPlayer** (`NativeAudioPlugin.swift` behind `engine/nativeAudio.ts`)
+  and native owns Now Playing, remote commands and Jellyfin reporting — see Gotchas.
 
 ### Code organization (vertical slices)
 
@@ -269,6 +269,13 @@ check` (read-only drift check), `deploy <tag>` (pull, up, verify config.js + ser
 
 Non-obvious things that have cost real time — check here before rediscovering them.
 
+- **Jellyfin 12.4 un-likes the playing song.** When a playback session reports Start for an item,
+  the server snapshots that item's user data and writes the snapshot back on EVERY later
+  Progress/Stopped report — so a favorite set while the song plays is reverted at the next 10 s
+  tick, and a like queued offline and flushed on reconnect vanished seconds later. Reproduced with
+  plain curl (route-independent; a write after Stopped sticks). `jellyfinFavorites` notes each write
+  in `favoriteGuard` and `playbackReporting` re-asserts it after each report, dropping it after
+  Stopped. Any new user-data write made during playback needs the same treatment.
 - **Never swap the component inside a mounted Ionic route.** `IonRouterOutlet` caches each tab's page
   element per view item; changing what a `<Route>` renders at runtime leaves stale/invisible pages
   (a dead Back button, the Search tab showing Downloads). Change the shell by remounting it — `IonTabs`
@@ -333,12 +340,65 @@ Non-obvious things that have cost real time — check here before rediscovering 
   `AudioRouteLoss.swift` → `cadence:audioroutelost` → `attachAudioRouteLost`); the lock screen
   advances at the real playback speed (`rate` in the Now Playing state). New native source files are
   added to the Xcode targets with `cd ios/App && ruby add_app_sources.rb`.
-- **A Bluetooth/headphone drop also INTERRUPTS the audio session (`routeDisconnected`) with no
-  `.ended` ever coming**, so the session stays inactive and WebKit refuses `audio.play()` from the
-  background — a lock-screen play did nothing until the app was opened. `NowPlayingBridge.handle`
-  re-activates the session synchronously inside the MPRemoteCommandCenter handler (the one background
-  context iOS allows it in) for any command that starts sound from silence; never while playing
-  (`setActive(true)` mid-playback fires an interruption that pauses the element — the #318 loop).
+- **On iOS the sound comes from a native AVPlayer, not the WKWebView's `<audio>`** (Dec-19 2026).
+  `NativeAudioPlugin.swift` (+ `NativeQueue`, `JellyfinReporter`) sits behind the engine's `AudioLike`
+  via `engine/nativeAudio.ts` (`createNativeAudioElement`, chosen in `browserEngineDeps` when
+  `nativeAudioAvailable()`). Why: the iPhone's unified log proved the lock-screen bug was structural —
+  with WebKit producing the sound, WebKit's GPU-process client is the one iOS wakes for a lock-screen
+  tap, and it can do nothing while its web process is suspended (every UI-process trick was refused:
+  "not allowed to add foreground activity" under the limited wake, "can't stop others … not the
+  NowPlaying" for a native silent player, no unregister on element unload, `playbackState` ignored
+  without a private entitlement). Native is now the only Now Playing client: it handles
+  play/pause/seek/next/prev itself the instant the tap arrives (`MainViewController` routes
+  `NowPlayingBridge` commands to `engine.remote`; play/pause are also relayed to the web, next/prev are
+  NOT — the web re-syncs from `getState`), advances through a queue window the web pushes
+  (`integrations/nativeQueueSync.ts`, native only advances when the web did not react to `ended`
+  within 1.5 s), reports Start/Progress/Stopped to Jellyfin itself (the web reporter stands down on
+  iOS), reloads a stale stream once if play produces no audio within 1.5 s (a long suspension kills the
+  connection; mediaremoted drops the app 5 s after an unanswered Play), and pauses on route loss natively.
+  The web mirror re-syncs on `visibilitychange`; an adopted track is not restarted or seeked to 0.
+  The native-bridge subscribers and keyboard shortcuts are lazy chunks (entry size budget).
+  **Downloads need `NativeAudioSource`:** AVFoundation picks a LOCAL file's container from its path
+  extension and refuses `downloads/<id>.audio` ("Cannot Open" — the WKWebView sniffed bytes, AVPlayer
+  does not), so the plugin hard-links the file under its sniffed extension (`tmp/native-audio/<id>.flac`)
+  and plays the link; the Swift test proves the raw file is `isPlayable == false`. Native omits `error`
+  from its state when clear — the mirror must take `error` from each state, not merge it, or a stale
+  error makes the engine hard-reload (duplicate Start report) on the next Play.
+  **Two audiobook lessons from the device (Dec-19):** (1) the play watchdog must believe AVPlayer while it
+  says it is buffering (`PlayStallPolicy`, up to 20 s) — a 10-hour m4b took >5 s to first audio and the
+  1.5 s "no progress" rule reloaded it, declared it failed and would have skipped it in a queue; (2)
+  **Jellyfin writes position 0 for audio items on every Progress/Stopped report**, so the audiobook
+  position save must go out AFTER the report's reply (the web reporter chains it; the native reporter
+  saves in the report's completion) — fired concurrently, whichever reply lands last wins and the
+  position reads 0. `~/asc/book.sh <itemId> [wait]` plays one book on the phone through the
+  diagnostics-gated `cadence://play?book=<id>` link and prints the reporting + save lines.
+  **(3) iOS media-services reset (Dec-20):** when iOS restarts its media server
+  (`AVAudioSession.mediaServicesWereResetNotification`), every AVPlayer in the process is dead and
+  `setActive` fails with "Session lookup failed" — the phone then failed EVERY track (streams and local
+  files) at the watchdog and the web retry/skip storm never ended until relaunch. The engine now rebuilds
+  its AVPlayer on the notification, on a dead-session `setActive`, or on `AVError.mediaServicesWereReset`,
+  and puts the track back at the last observed position (playing or paused). The watchdog's one-reload
+  allowance is per fresh load, not per process. `scripts/ios-media-reset-sim.sh` (smoke after-hook) stages
+  the notification via `CADENCE_SIM_MEDIA_RESET_AFTER=<s>` (DEBUG builds only) and requires Progress to
+  continue without a Stopped/Start storm; on a real phone the manual trigger is Settings → Developer →
+  Reset Media Services.
+- **Validate the lock screen without a human:** `mac-mini:~/asc/repro.sh [wait-s]` — relaunches
+  Cadence on John's iPhone, opens `cadence://play` (a diagnostics-gated deep link that plays liked
+  songs; `isPlayLink` in parseDeepLink), foregrounds the dev-only `CadenceTestRemote` companion
+  (`~/remote-app` on the mini; sends the same MediaRemote commands the lock screen does, launched with
+  `devicectl … --payload-url cadenceremote://cmd?c=play|pause`), pauses, waits, plays, then reads the
+  phone's own log (`sudo /usr/bin/log collect --device-udid`) and prints PASS / FAIL / INCONCLUSIVE.
+  `~/asc/dev-install.sh` builds and installs a device-signed dev build in ~3 min (REBUILD_WEB=1
+  rebuilds the web bundle with `~/asc/web.env`). Server-side truth for reporting: `jf-check.sh`
+  (Jellyfin `/Sessions` for the Cadence device). `~/asc/controls.sh` drives next/next/prev/pause/play
+  the same way (a FAIL there found the downloads bug); `~/asc/longrun.sh <min>` leaves it in the
+  background and counts tracks. Never test the lock screen on the simulator: no lock screen, no
+  MediaRemote election, no suspension. **The simulator covers the rest:**
+  `SMOKE_AFTER_HOOK=scripts/ios-native-audio-sim.sh scripts/ios-launch-smoke.sh` (CI runs it) plays the
+  liked songs natively, backgrounds past a track end (auto-advance + reports through the recording
+  proxy), then runs `AppUITests` (XCUITest, `ios/App/add_ui_test_target.rb`) which taps the real app's
+  Next / Previous / Pause / Play and checks a distinct Start report per track reached (the proxy records
+  each report's `ItemId` as `item`). Screenshots land in `ios-smoke-output/uitest-shots/`.
 - **Ionic `IonReorderGroup` in a React list:** call `event.detail.complete(false)` so Ionic does NOT
   mutate the DOM (React owns the list), then apply the move to your own state. The event is
   `onIonItemReorder` → DOM `ionItemReorder`.

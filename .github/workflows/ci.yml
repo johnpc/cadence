@@ -148,6 +148,9 @@ jobs:
       E2E_JELLYFIN_NAME: cadence-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       SMOKE_RUN_TAG: ${{ github.run_id }}-${{ github.run_attempt }}
       SMOKE_OUT: ${{ github.workspace }}/ios-smoke-output
+      # After Home renders: the native audio engine (autoplay, background
+      # auto-advance, reporting) and the in-app controls (XCUITest).
+      SMOKE_AFTER_HOOK: scripts/ios-native-audio-sim.sh
     steps:
       - uses: actions/checkout@v5
 
@@ -177,6 +180,10 @@ jobs:
             ios-smoke-output/app.stdout
             ios-smoke-output/jellyfin-up.log
             ios-smoke-output/xcodebuild.log
+            ios-smoke-output/native-playing.png
+            ios-smoke-output/native-after-background.png
+            ios-smoke-output/uitest.log
+            ios-smoke-output/uitest-shots/
           if-no-files-found: warn
           retention-days: 14
 
