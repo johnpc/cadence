@@ -50,5 +50,13 @@ if tests
   ensure_file(project, tests, "App", "App/BackgroundDownloads.swift")
   ensure_file(project, tests, "AppTests", "AppTests/BackgroundDownloadsTests.swift")
 end
+# UI tests: every AppUITests/*.swift belongs to the AppUITests target (add_ui_test_target.rb
+# creates the target once; new test files are picked up here).
+ui = project.targets.find { |t| t.name == "AppUITests" }
+if ui
+  Dir[File.join(__dir__, "AppUITests", "*.swift")].sort.each do |file|
+    ensure_file(project, ui, "AppUITests", "AppUITests/#{File.basename(file)}")
+  end
+end
 project.save
 puts "add_app_sources: targets up to date."
