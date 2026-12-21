@@ -34,7 +34,22 @@ export function isPlayLink(url: string): boolean {
  * Null for the plain liked-songs link or anything else. */
 export function playLinkBook(url: string): string | null {
   if (!isPlayLink(url)) return null;
-  const id = new URL(url).searchParams.get('book');
+  return itemParam(new URL(url));
+}
+
+/** `cadence://download?book=<itemId>` — the same hook, but download the item
+ * instead of playing it (the device rig proves background downloads land). */
+export function downloadLinkItem(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'cadence:' && parsed.host === 'download' ? itemParam(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+function itemParam(parsed: URL): string | null {
+  const id = parsed.searchParams.get('book');
   return id && /^[0-9a-f]{32}$/i.test(id) ? id : null;
 }
 

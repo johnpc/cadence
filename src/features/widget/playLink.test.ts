@@ -25,6 +25,8 @@ vi.mock('../../lib/jellyfinItems', () => ({
 const setPlayContext = vi.fn();
 vi.mock('../player/playContext', () => ({ setPlayContext: (c: unknown) => setPlayContext(c) }));
 vi.mock('../../lib/diagnostics/diagnosticsStore', () => ({ log: () => undefined }));
+const downloadTrack = vi.fn((_item: unknown) => Promise.resolve());
+vi.mock('../downloads/downloadStore', () => ({ downloadTrack: (i: unknown) => downloadTrack(i) }));
 
 import { startFromPlayLink } from './playLink';
 
@@ -59,6 +61,19 @@ describe('startFromPlayLink', () => {
       expect.objectContaining({ kind: 'audiobook', label: 'Hogfather', path: '/audiobooks' }),
     );
     expect(playQueue).toHaveBeenCalledWith([expect.objectContaining({ Name: 'Hogfather' })], 0);
+  });
+
+  it('downloads one item instead of playing it for a download link', async () => {
+    const playQueue = vi.fn();
+    startFromPlayLink(
+      'cadence://download?book=49614fe6d469235cfd595b6e31bd34da',
+      playQueue,
+      () => true,
+    );
+    await flush();
+    expect(downloadTrack).toHaveBeenCalledWith(expect.objectContaining({ Name: 'Hogfather' }));
+    expect(playQueue).not.toHaveBeenCalled();
+    expect(setPlayContext).not.toHaveBeenCalled();
   });
 
   it('waits for a session token at a cold start, ignoring a change without one', async () => {

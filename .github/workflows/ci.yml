@@ -192,6 +192,61 @@ jobs:
         if: always()
         run: bash scripts/ios-launch-smoke.sh cleanup
 
+  ios-download-smoke:
+    # Does a download in the REAL app run through the native background
+    # URLSession and land in place? An XCUITest taps Books → first book → Download
+    # in the simulator; the script then checks the files on disk and that the
+    # audio requests came from the native session, not the web view. Guards the
+    # bridge wiring (plugin method names, events) that no unit test can see. All
+    # logic is in scripts/ios-download-smoke.sh (runnable by hand).
+    name: iOS Download Smoke Test
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'johnpc'
+    runs-on: [self-hosted, mac-mini]
+    timeout-minutes: 40
+    env:
+      E2E_JELLYFIN_NAME: cadence-dlsmoke-${{ github.run_id }}-${{ github.run_attempt }}
+      SMOKE_RUN_TAG: ${{ github.run_id }}-${{ github.run_attempt }}
+      SMOKE_OUT: ${{ github.workspace }}/ios-download-smoke-output
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The UI test target lives in the generated project; add it, then let
+      # CocoaPods integrate the (changed) project.
+      - name: Ensure the AppUITests target
+        run: cd ios/App && ruby add_ui_test_target.rb
+
+      - name: Install CocoaPods
+        run: cd ios/App && pod install
+
+      - name: Download a book through the native session
+        run: bash scripts/ios-download-smoke.sh
+
+      - name: Upload recording + logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ios-download-smoke
+          path: |
+            ios-download-smoke-output/download.mov
+            ios-download-smoke-output/requests.jsonl
+            ios-download-smoke-output/uitest.log
+            ios-download-smoke-output/jellyfin-up.log
+            ios-download-smoke-output/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Remove the smoke simulator + Jellyfin
+        if: always()
+        run: bash scripts/ios-download-smoke.sh cleanup
+
   acceptance:
     # One job per feature area, each its own independent check, so a red X points
     # at the area that broke. Every area runs against a HERMETIC Jellyfin: a

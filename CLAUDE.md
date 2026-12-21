@@ -128,6 +128,14 @@ Features live under `src/features/<feature>/`; tests colocated. File conventions
 - **Large on-device data is IndexedDB** (`src/lib/persistedCollection.ts`): the downloads index and
   offline playlists, hydrated before first render (`hydrateDownloads`), mirrored in memory for sync
   reads, migrated once from the old localStorage keys.
+- **Downloads never hold a file in memory.** `downloadStore` picks a transport per platform: on iOS the
+  app-local `BackgroundDownload` plugin (`ios/App/App/BackgroundDownloads.swift`, a background
+  `URLSession`) writes `Documents/downloads/<id>.audio` natively — the download survives
+  backgrounding/termination, nothing crosses the bridge as data, and `nativeDownloadResume`
+  reconciles outcomes at launch/foreground from the native ledger + `pendingDownloads` metadata;
+  elsewhere `streamDownload` pipes the body into the blob store's `BlobSink` (Cache Storage on web,
+  3 MiB base64 `appendFile` pieces on a native build without the plugin). `Directory.Data` on iOS IS
+  the Documents directory — the native path and the Filesystem store must agree.
 - **Extensions** (`src/extensions/`): acquisition tools — Lidarr requests, Deezer import, Music
   Grabber — are not the core client. Each is gated by one flag in `extensions/flags.ts` and reaches
   core screens only through `extensions/slots/*`; ESLint forbids core code from importing extension
@@ -200,6 +208,9 @@ npm run gen:icons      # regenerate app icons from assets/icon*.png (add --nativ
 bash scripts/ios-launch-smoke.sh   # (Mac w/ Xcode + Docker, e.g. the mini) build the iOS app, launch it in a
                                    # fresh simulator against the hermetic Jellyfin, PASS only when Home renders
                                    # real data; screenshot + request log in ios-smoke-output/
+bash scripts/ios-download-smoke.sh # (same prereqs + `ruby add_ui_test_target.rb`) XCUITest taps Books → first book →
+                                   # Download in the simulator; PASS only when the native URLSession's audio
+                                   # requests hit the proxy and the files land under Documents/downloads
 python3 scripts/asc-testflight.py builds   # recent TestFlight uploads/builds + Apple's errors (needs ASC_* env)
 bash scripts/deploy-umbrel.sh check         # read-only: live cadence.jpc.io stack == repo compose?
 bash scripts/deploy-umbrel.sh deploy <tag>  # manual deploy / ROLLBACK (main deploys automatically)
@@ -265,6 +276,14 @@ Non-obvious things that have cost real time — check here before rediscovering 
   plain curl (route-independent; a write after Stopped sticks). `jellyfinFavorites` notes each write
   in `favoriteGuard` and `playbackReporting` re-asserts it after each report, dropping it after
   Stopped. Any new user-data write made during playback needs the same treatment.
+- **Never swap the component inside a mounted Ionic route.** `IonRouterOutlet` caches each tab's page
+  element per view item; changing what a `<Route>` renders at runtime leaves stale/invisible pages
+  (a dead Back button, the Search tab showing Downloads). Change the shell by remounting it — `IonTabs`
+  is keyed by `ShellMode` (`useOfflineShell`) for exactly this.
+- **A WKWebView cannot buffer a whole audiobook.** The old download path (chunks → Blob → FileReader
+  base64 → one bridge message) failed silently on a few-hundred-MB m4b. Downloads stream (web) or run
+  natively (iOS, background URLSession); `scripts/ios-download-smoke.sh` proves the native chain and a
+  one-off 260 MB measurement recipe lives in the memory notes for PR #435.
 - **Jellyfin playlist ownership: confirm via `GET /Playlists/{id}/Users`, not `CanDelete` alone.**
   `GET /Items?IncludeItemTypes=Playlist` returns EVERY playlist on the server (all users' + shared) with
   **no `OwnerUserId`** on the response (even in full JSON, v10.11.10). `CanDelete` looks like an

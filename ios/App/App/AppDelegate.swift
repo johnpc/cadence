@@ -48,7 +48,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             name: AVAudioSession.routeChangeNotification,
             object: nil
         )
+        // Re-attach to the background download session straight away, so tracks
+        // that kept downloading (or finished) while the app was gone report in.
+        _ = BackgroundDownloader.shared
         return true
+    }
+
+    /// iOS woke or relaunched the app because the background download session has
+    /// events to deliver. Hand the completion handler to the downloader; it calls
+    /// it once every delegate callback has been processed.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        guard identifier == BackgroundDownloader.sessionIdentifier else { return completionHandler() }
+        nativeLog("download", "background session events pending")
+        BackgroundDownloader.shared.backgroundCompletionHandler = completionHandler
     }
 
     /// A private output disappeared (see AudioRouteLoss) → tell the web player to

@@ -1,5 +1,6 @@
 import { audioStreamUrl, imageUrl } from '../../lib/jellyfinStream';
 import { addToIndex, removeFromIndex, readIndex } from './downloadIndex';
+import { Capacitor } from '@capacitor/core';
 import { loadBlobStore } from './blobStore';
 import { streamDownload } from './streamDownload';
 import { setProgress, clearProgress, getProgress, onProgressChange } from './downloadProgress';
@@ -44,28 +45,56 @@ async function cacheArt(item: JellyfinItem): Promise<void> {
   }
 }
 
+/** The native background transport, loaded on demand (iOS app only), once. */
+let nativeModule: Promise<typeof import('./nativeDownloader')> | null = null;
+const loadNative = () => (nativeModule ??= import('./nativeDownloader'));
+
+/** Record a finished download: cache its art (best-effort), index it, clear
+ * its progress, repaint. Shared by both transports and the launch reconcile. */
+export async function finalizeDownloaded(item: JellyfinItem): Promise<void> {
+  await cacheArt(item);
+  addToIndex(item);
+  clearProgress(item.Id);
+  emit();
+}
+
+/** Fetch one track's audio into the store. On iOS the background URLSession does
+ * it (nativeDownloader) — the file lands in place natively and the download
+ * survives backgrounding; elsewhere the body streams into the blob store
+ * (streamDownload). Either way memory stays flat. */
+async function fetchOnce(item: JellyfinItem): Promise<void> {
+  const url = audioStreamUrl(item.Id);
+  if (Capacitor.isNativePlatform()) {
+    const native = await loadNative();
+    if (native.nativeDownloadsAvailable()) {
+      await native.startNativeDownload(item, url);
+      await finalizeDownloaded(item);
+      await native.settleNative(item.Id);
+      return;
+    }
+  }
+  const store = await loadBlobStore();
+  await streamDownload(url, store, item.Id, (f) => setProgress(item.Id, f));
+  await finalizeDownloaded(item);
+}
+
 /** Fetch the track's audio and store it for offline playback, then index its
- * metadata. The body streams straight into the store (streamDownload) — memory
- * stays flat for a 500 MB audiobook — publishing live 0..1 progress (see
- * downloadProgress) that badges/buttons reflect. Retries once on a transient
- * failure — downloading a whole album at once can drop the odd connection, and
- * one blip shouldn't permanently fail a track. Throws only if both attempts
- * fail. Also caches the cover art (best-effort) so downloads render offline.
- * Progress is cleared on both success and final failure so no stale % lingers. */
+ * metadata, publishing live 0..1 progress (see downloadProgress) that
+ * badges/buttons reflect. Retries once on a transient failure — downloading a
+ * whole album at once can drop the odd connection, and one blip shouldn't
+ * permanently fail a track — but never after the user cancelled. Throws only
+ * if both attempts fail. Progress is cleared on both success and final failure
+ * so no stale % lingers. */
 async function fetchAndStore(item: JellyfinItem): Promise<void> {
   let lastErr: unknown;
   setProgress(item.Id, 0);
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const store = await loadBlobStore();
-      await streamDownload(audioStreamUrl(item.Id), store, item.Id, (f) => setProgress(item.Id, f));
-      await cacheArt(item);
-      addToIndex(item);
-      clearProgress(item.Id);
-      emit();
+      await fetchOnce(item);
       return;
     } catch (err) {
       lastErr = err;
+      if ((err as Error)?.name === 'DownloadCancelled') break;
     }
   }
   clearProgress(item.Id);
@@ -75,6 +104,16 @@ async function fetchAndStore(item: JellyfinItem): Promise<void> {
 /** In-flight downloads by track id: a second request for a track that is
  * already downloading joins the running one instead of fetching it twice. */
 const inflight = new Map<string, Promise<void>>();
+
+/** Register a download that is already running elsewhere (a native task that
+ * outlived the previous launch) so `downloadTrack` joins it instead of starting
+ * another. */
+export function joinInflight(id: string, job: Promise<void>): void {
+  inflight.set(
+    id,
+    job.finally(() => inflight.delete(id)),
+  );
+}
 
 export function downloadTrack(item: JellyfinItem): Promise<void> {
   if (isDownloaded(item.Id)) return Promise.resolve();
@@ -104,8 +143,13 @@ export function onDownloadStateChange(listener: () => void): () => void {
   };
 }
 
-/** Delete a downloaded track's bytes (audio + cached art) + index entry. */
+/** Delete a downloaded track's bytes (audio + cached art) + index entry. A
+ * download still running natively is cancelled first, so its file can't land
+ * (and get indexed) after the user removed it. */
 export async function removeDownload(id: string): Promise<void> {
+  if (inflight.has(id) && Capacitor.isNativePlatform()) {
+    await (await loadNative()).cancelNativeDownload(id);
+  }
   const store = await loadBlobStore();
   await store.removeBlob(id);
   await store.removeBlob(artKey(id));

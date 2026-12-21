@@ -51,3 +51,4 @@ scripts/prod-*.mjs
 scripts/ab-probe.mjs
 scripts/ab-*.png
 /ios-smoke-output
+/ios-download-smoke-output

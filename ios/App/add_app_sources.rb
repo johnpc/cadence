@@ -29,6 +29,8 @@ ensure_file(project, app, "App", "App/JellyfinReporter.swift")
 ensure_file(project, app, "App", "App/NativeAudioSource.swift")
 ensure_file(project, app, "App", "App/PlayStallPolicy.swift")
 ensure_file(project, app, "App", "App/NativeAudioPlugin.swift")
+ensure_file(project, app, "App", "App/BackgroundDownloads.swift")
+ensure_file(project, app, "App", "App/BackgroundDownloadPlugin.swift")
 if tests
   # Host-less tests compile the pure sources under test directly (see add_test_target.rb).
   ensure_file(project, tests, "App", "App/AudioRouteLoss.swift")
@@ -45,6 +47,16 @@ if tests
   ensure_file(project, tests, "AppTests", "AppTests/NativeAudioSourceTests.swift")
   ensure_file(project, tests, "App", "App/PlayStallPolicy.swift")
   ensure_file(project, tests, "AppTests", "AppTests/PlayStallPolicyTests.swift")
+  ensure_file(project, tests, "App", "App/BackgroundDownloads.swift")
+  ensure_file(project, tests, "AppTests", "AppTests/BackgroundDownloadsTests.swift")
+end
+# UI tests: every AppUITests/*.swift belongs to the AppUITests target (add_ui_test_target.rb
+# creates the target once; new test files are picked up here).
+ui = project.targets.find { |t| t.name == "AppUITests" }
+if ui
+  Dir[File.join(__dir__, "AppUITests", "*.swift")].sort.each do |file|
+    ensure_file(project, ui, "AppUITests", "AppUITests/#{File.basename(file)}")
+  end
 end
 project.save
 puts "add_app_sources: targets up to date."
