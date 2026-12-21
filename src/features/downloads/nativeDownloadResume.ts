@@ -7,6 +7,8 @@ import {
 } from './nativeDownloader';
 import { forgetPending, pendingItem, readPending } from './pendingDownloads';
 import { downloadTrack, finalizeDownloaded, isDownloaded, joinInflight } from './downloadStore';
+import { adoptOrphanDownloadsOnDevice } from './orphanDownloads';
+import { emitDownloadsChange } from './downloadEmitter';
 
 /**
  * Reconcile the web layer with the native downloader at launch (and whenever
@@ -58,9 +60,15 @@ export async function resumeNativeDownloads(): Promise<void> {
 /** Run the reconciliation now and again each time the app comes back to the
  * foreground (a background wake-up may have finished downloads meanwhile). */
 export function startNativeDownloadResume(doc: Document = document): () => void {
-  void resumeNativeDownloads();
+  const run = () =>
+    void resumeNativeDownloads().then(() =>
+      adoptOrphanDownloadsOnDevice().then((n) => {
+        if (n > 0) emitDownloadsChange();
+      }),
+    );
+  run();
   const onVisible = () => {
-    if (doc.visibilityState === 'visible') void resumeNativeDownloads();
+    if (doc.visibilityState === 'visible') run();
   };
   doc.addEventListener('visibilitychange', onVisible);
   return () => doc.removeEventListener('visibilitychange', onVisible);

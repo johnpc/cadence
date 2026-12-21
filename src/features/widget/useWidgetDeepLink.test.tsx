@@ -61,16 +61,16 @@ afterEach(() => {
 });
 
 describe('useWidgetDeepLink', () => {
-  it('routes to the parsed path on a widget open', () => {
+  it('routes to the parsed path on a widget open', async () => {
     renderHook(() => useWidgetDeepLink());
     capturedHandler?.({ url: 'cadence://open?path=%2Faudiobooks' });
-    expect(pushMock).toHaveBeenCalledWith('/audiobooks');
+    await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/audiobooks'));
   });
 
-  it('routes a universal link to the book page', () => {
+  it('routes a universal link to the book page', async () => {
     renderHook(() => useWidgetDeepLink());
     capturedHandler?.({ url: 'https://cadence.jpc.io/audiobook/hogfather-49614fe6' });
-    expect(pushMock).toHaveBeenCalledWith('/audiobook/hogfather-49614fe6');
+    await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/audiobook/hogfather-49614fe6'));
   });
 
   it('routes the cold-start launch URL once', async () => {
@@ -79,10 +79,11 @@ describe('useWidgetDeepLink', () => {
     await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/audiobook/circe-1234abcd'));
   });
 
-  it('does not push the page the app is already on', () => {
+  it('does not push the page the app is already on', async () => {
     location.pathname = '/audiobook/circe-1234abcd';
     renderHook(() => useWidgetDeepLink());
     capturedHandler?.({ url: 'https://cadence.jpc.io/audiobook/circe-1234abcd' });
+    await new Promise((r) => setTimeout(r, 20));
     expect(pushMock).not.toHaveBeenCalled();
   });
 
@@ -91,12 +92,13 @@ describe('useWidgetDeepLink', () => {
     renderHook(() => useWidgetDeepLink());
     await Promise.resolve();
     capturedHandler?.({ url: 'cadence://open?path=%2Fhome' });
-    expect(pushMock).toHaveBeenCalledWith('/home');
+    await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/home'));
   });
 
-  it('ignores a malformed deep link', () => {
+  it('ignores a malformed deep link', async () => {
     renderHook(() => useWidgetDeepLink());
     capturedHandler?.({ url: 'cadence://open?path=https://evil.com' });
+    await new Promise((r) => setTimeout(r, 20));
     expect(pushMock).not.toHaveBeenCalled();
   });
 

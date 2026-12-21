@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { useHistory } from 'react-router-dom';
 import { App } from '@capacitor/app';
-import { isPlayLink, parseOpenPath } from './parseDeepLink';
-import { diagnosticsEnabled } from '../../lib/diagnostics/diagnosticsStore';
 import { usePlayer } from '../player/usePlayer';
 import { nativeAudioImpl } from '../player/engine/nativeAudioRegistry';
 
@@ -23,16 +21,10 @@ export function useWidgetDeepLink(): void {
     let alive = true;
     let simulatorAutoplay = false;
     const route = (url: string | undefined) => {
-      if (url && isPlayLink(url)) {
-        // A test hook: diagnostics on, or a simulator launch that asked for it.
-        if (!diagnosticsEnabled() && !simulatorAutoplay) return;
-        void import('./playLink').then((m) => m.startFromPlayLink(url, playQueue, () => alive));
-        return;
-      }
-      const path = url ? parseOpenPath(url) : null;
-      if (alive && path && path !== history.location.pathname + history.location.search) {
-        history.push(path);
-      }
+      if (!url) return;
+      void import('./deepLinkRoute').then((m) =>
+        m.routeDeepLink(url, { history, playQueue, alive: () => alive, simulatorAutoplay }),
+      );
     };
     void App.getLaunchUrl()
       .then((launch) => route(launch?.url))

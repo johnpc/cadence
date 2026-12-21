@@ -2,7 +2,8 @@ import { log } from '../../lib/diagnostics/diagnosticsStore';
 import { getFavoriteSongs, getItem } from '../../lib/jellyfinItems';
 import { getSession, onSessionChange } from '../../lib/sessionStore';
 import { setPlayContext } from '../player/playContext';
-import { playLinkBook } from './parseDeepLink';
+import { downloadLinkItem, playLinkBook } from './parseDeepLink';
+import { downloadTrack } from '../downloads/downloadStore';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
 /**
@@ -16,12 +17,21 @@ export function startFromPlayLink(
   playQueue: (tracks: JellyfinItem[], index: number) => void,
   alive: () => boolean,
 ): void {
-  const book = playLinkBook(url);
-  log('deep-link', book ? 'play audiobook' : 'play liked songs', book ? { book } : {});
+  const download = downloadLinkItem(url);
+  const book = download ?? playLinkBook(url);
+  log(
+    'deep-link',
+    download ? 'download item' : book ? 'play audiobook' : 'play liked songs',
+    book ? { book } : {},
+  );
   const start = () =>
     void (book ? getItem(book).then((item) => [item]) : getFavoriteSongs(50))
       .then((tracks) => {
         if (!alive() || !tracks.length) return;
+        if (download) {
+          void downloadTrack(tracks[0]).catch(() => undefined);
+          return;
+        }
         if (book) {
           setPlayContext({ kind: 'audiobook', label: tracks[0].Name, path: '/audiobooks', tracks });
         }
