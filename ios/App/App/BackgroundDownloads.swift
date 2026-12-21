@@ -1,4 +1,7 @@
 import Foundation
+import os
+
+private let bgdlLog = Logger(subsystem: "com.johncorser.cadence", category: "bgdl")
 
 /// Where native downloads report to. The Capacitor plugin forwards these to the
 /// web layer as `BackgroundDownload` events; tests use a recorder.
@@ -110,6 +113,7 @@ final class BackgroundDownloader: NSObject {
     private let configuration: URLSessionConfiguration
     private lazy var session: URLSession = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     private var throttles: [String: ProgressThrottle] = [:]
+    private var deciles: [String: Int] = [:]
     private let lock = NSLock()
     private let now: () -> TimeInterval
 
@@ -141,11 +145,13 @@ final class BackgroundDownloader: NSObject {
     func start(id: String, url: URL, completion: @escaping () -> Void) {
         session.getAllTasks { tasks in
             if tasks.contains(where: { $0.taskDescription == id && $0.state != .completed }) {
+                bgdlLog.notice("start \(id, privacy: .public): a task is already running")
                 return completion()
             }
             let task = self.session.downloadTask(with: url)
             task.taskDescription = id
             task.resume()
+            bgdlLog.notice("start \(id, privacy: .public) host=\(url.host ?? "?", privacy: .public) tasks=\(tasks.count, privacy: .public)")
             completion()
         }
     }
@@ -169,6 +175,8 @@ final class BackgroundDownloader: NSObject {
     /// A download's bytes arrived: reject a non-2xx body, else move the file into
     /// place and record the completion.
     func finish(id: String, temporaryFile: URL, statusCode: Int?) {
+        let size = (try? FileManager.default.attributesOfItem(atPath: temporaryFile.path)[.size] as? Int64) ?? -1
+        bgdlLog.notice("finished \(id, privacy: .public) status=\(statusCode ?? -1, privacy: .public) bytes=\(size, privacy: .public)")
         if let code = statusCode, !(200...299).contains(code) {
             try? FileManager.default.removeItem(at: temporaryFile)
             return fail(id: id, message: "HTTP \(code)")
@@ -191,6 +199,7 @@ final class BackgroundDownloader: NSObject {
     }
 
     func fail(id: String, message: String) {
+        bgdlLog.error("failed \(id, privacy: .public): \(message, privacy: .public)")
         lock.lock(); throttles[id] = nil; lock.unlock()
         ledger.markFailed(id, message: message)
         sink?.downloadFailed(id: id, message: message)
@@ -198,6 +207,9 @@ final class BackgroundDownloader: NSObject {
 
     func progress(id: String, written: Int64, expected: Int64) {
         guard expected > 0 else { return }
+        let decile = Int(written * 10 / expected)
+        lock.lock(); let last = deciles[id] ?? -1; if decile != last { deciles[id] = decile }; lock.unlock()
+        if decile != last { bgdlLog.notice("progress \(id, privacy: .public) \(decile * 10, privacy: .public)% (\(written / 1_000_000, privacy: .public) of \(expected / 1_000_000, privacy: .public) MB)") }
         let fraction = min(1, Double(written) / Double(expected))
         lock.lock()
         var throttle = throttles[id] ?? ProgressThrottle()

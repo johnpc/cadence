@@ -1,6 +1,7 @@
 import { audioStreamUrl, imageUrl } from '../../lib/jellyfinStream';
 import { addToIndex, removeFromIndex, readIndex } from './downloadIndex';
 import { Capacitor } from '@capacitor/core';
+import { log } from '../../lib/diagnostics/diagnosticsStore';
 import { loadBlobStore } from './blobStore';
 import { streamDownload } from './streamDownload';
 import { setProgress, clearProgress, getProgress, onProgressChange } from './downloadProgress';
@@ -67,7 +68,14 @@ async function fetchOnce(item: JellyfinItem): Promise<void> {
   if (Capacitor.isNativePlatform()) {
     const native = await loadNative();
     if (native.nativeDownloadsAvailable()) {
-      await native.startNativeDownload(item, url);
+      log('download', 'native start', { id: item.Id, title: item.Name });
+      try {
+        await native.startNativeDownload(item, url);
+      } catch (err) {
+        log('download', 'native failed', { id: item.Id, error: String(err) });
+        throw err;
+      }
+      log('download', 'native finished', { id: item.Id });
       await finalizeDownloaded(item);
       await native.settleNative(item.Id);
       return;
