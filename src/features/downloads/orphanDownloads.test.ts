@@ -10,6 +10,7 @@ vi.mock('@capacitor/filesystem', () => ({
 vi.mock('../../lib/jellyfinItems', () => ({ getItemsByIds: () => Promise.resolve([]) }));
 let session: { token: string } | null = null;
 let sessionListener: (() => void) | null = null;
+vi.mock('../../lib/diagnostics/diagnosticsStore', () => ({ log: () => undefined }));
 vi.mock('../../lib/sessionStore', () => ({
   getSession: () => session,
   onSessionChange: (l: () => void) => {

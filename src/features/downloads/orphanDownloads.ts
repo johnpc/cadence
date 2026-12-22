@@ -3,6 +3,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { getItemsByIds } from '../../lib/jellyfinItems';
 import { getSession, onSessionChange } from '../../lib/sessionStore';
 import { addToIndex, indexedIds } from './downloadIndex';
+import { log } from '../../lib/diagnostics/diagnosticsStore';
 
 /**
  * Downloads on disk that the index has forgotten — adopt them back.
@@ -28,9 +29,12 @@ export const orphanIdsOnDisk = (files: string[], indexed: Set<string>): string[]
 
 /** Adopt every orphan the server knows. Returns how many were adopted. */
 export async function adoptOrphanDownloads(deps: OrphanDeps): Promise<number> {
-  const orphans = orphanIdsOnDisk(await deps.listFiles(), deps.indexed());
+  const files = await deps.listFiles();
+  const orphans = orphanIdsOnDisk(files, deps.indexed());
+  log('download', 'adopt scan', { files: String(files.length), orphans: String(orphans.length) });
   if (!orphans.length) return 0;
   const items = await deps.lookup(orphans);
+  log('download', 'adopt lookup', { found: String(items.length) });
   for (const item of items) deps.adopt(item);
   return items.length;
 }
@@ -40,7 +44,8 @@ const realDeps: OrphanDeps = {
     try {
       const { files } = await Filesystem.readdir({ path: 'downloads', directory: Directory.Data });
       return files.map((f) => f.name);
-    } catch {
+    } catch (err) {
+      log('download', 'adopt readdir failed', { error: String(err) });
       return [];
     }
   },
@@ -53,7 +58,11 @@ const realDeps: OrphanDeps = {
  * the resume runs before the token resolves — so wait for it once). Best-effort. */
 export function adoptOrphanDownloadsOnDevice(deps: OrphanDeps = realDeps): Promise<number> {
   if (!Capacitor.isNativePlatform()) return Promise.resolve(0);
-  const run = () => adoptOrphanDownloads(deps).catch(() => 0);
+  const run = () =>
+    adoptOrphanDownloads(deps).catch((err) => {
+      log('download', 'adopt failed', { error: String(err) });
+      return 0;
+    });
   if (getSession()?.token) return run();
   return new Promise((resolve) => {
     const off = onSessionChange(() => {
