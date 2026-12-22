@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useHistory } from 'react-router-dom';
 import { App } from '@capacitor/app';
 import { usePlayer } from '../player/usePlayer';
@@ -17,8 +17,15 @@ import { nativeAudioImpl } from '../player/engine/nativeAudioRegistry';
 export function useWidgetDeepLink(): void {
   const history = useHistory();
   const { playQueue } = usePlayer();
+  // The player context hands out a new `playQueue` identity on re-render (e.g.
+  // when the session resolves). The effect must not re-run on that: a deep link
+  // waiting for the session would be dropped by the cleanup's `alive = false`.
+  const playQueueRef = useRef(playQueue);
+  playQueueRef.current = playQueue;
   useEffect(() => {
     let alive = true;
+    const playQueue: typeof playQueueRef.current = (tracks, index) =>
+      playQueueRef.current(tracks, index);
     let simulatorAutoplay = false;
     const route = (url: string | undefined) => {
       if (!url) return;
@@ -48,5 +55,5 @@ export function useWidgetDeepLink(): void {
       alive = false;
       void handle.then((h) => h.remove());
     };
-  }, [history, playQueue]);
+  }, [history]);
 }
