@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { getItemsByIds } from '../../lib/jellyfinItems';
-import { getSession } from '../../lib/sessionStore';
+import { getSession, onSessionChange } from '../../lib/sessionStore';
 import { addToIndex, indexedIds } from './downloadIndex';
 
 /**
@@ -49,8 +49,17 @@ const realDeps: OrphanDeps = {
   adopt: (item) => addToIndex(item as Parameters<typeof addToIndex>[0]),
 };
 
-/** iOS app, signed in: run the adoption once per launch (best-effort). */
-export async function adoptOrphanDownloadsOnDevice(): Promise<number> {
-  if (!Capacitor.isNativePlatform() || !getSession()?.token) return 0;
-  return adoptOrphanDownloads(realDeps).catch(() => 0);
+/** iOS app: adopt once the session is there (at boot it usually is not yet —
+ * the resume runs before the token resolves — so wait for it once). Best-effort. */
+export function adoptOrphanDownloadsOnDevice(deps: OrphanDeps = realDeps): Promise<number> {
+  if (!Capacitor.isNativePlatform()) return Promise.resolve(0);
+  const run = () => adoptOrphanDownloads(deps).catch(() => 0);
+  if (getSession()?.token) return run();
+  return new Promise((resolve) => {
+    const off = onSessionChange(() => {
+      if (!getSession()?.token) return;
+      off();
+      void run().then(resolve);
+    });
+  });
 }

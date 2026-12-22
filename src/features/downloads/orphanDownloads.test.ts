@@ -1,13 +1,24 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
+let native = false;
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native } }));
 vi.mock('@capacitor/filesystem', () => ({
   Filesystem: { readdir: () => Promise.resolve({ files: [] }) },
   Directory: { Data: 'DATA' },
 }));
 vi.mock('../../lib/jellyfinItems', () => ({ getItemsByIds: () => Promise.resolve([]) }));
-vi.mock('../../lib/sessionStore', () => ({ getSession: () => null }));
+let session: { token: string } | null = null;
+let sessionListener: (() => void) | null = null;
+vi.mock('../../lib/sessionStore', () => ({
+  getSession: () => session,
+  onSessionChange: (l: () => void) => {
+    sessionListener = l;
+    return () => {
+      sessionListener = null;
+    };
+  },
+}));
 vi.mock('./downloadIndex', () => ({ addToIndex: vi.fn(), indexedIds: () => new Set() }));
 
 import {
@@ -54,7 +65,28 @@ describe('orphan downloads', () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
-  it('is a no-op off the native app or signed out', async () => {
+  it('is a no-op off the native app', async () => {
+    native = false;
     expect(await adoptOrphanDownloadsOnDevice()).toBe(0);
+  });
+
+  it('on the app, waits for the session before looking the orphans up', async () => {
+    native = true;
+    session = null;
+    const adopt = vi.fn();
+    const deps = {
+      listFiles: () => Promise.resolve([`${A}.audio`]),
+      lookup: (ids: string[]) => Promise.resolve(ids.map((Id) => ({ Id }))),
+      indexed: () => new Set<string>(),
+      adopt,
+    };
+    const pending = adoptOrphanDownloadsOnDevice(deps);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(adopt).not.toHaveBeenCalled();
+    session = { token: 't' };
+    sessionListener?.();
+    expect(await pending).toBe(1);
+    expect(adopt).toHaveBeenCalledWith({ Id: A });
+    expect(sessionListener).toBeNull();
   });
 });
