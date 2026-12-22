@@ -67,11 +67,9 @@ async function fetchOnce(item: JellyfinItem): Promise<void> {
   const url = audioStreamUrl(item.Id);
   if (Capacitor.isNativePlatform()) {
     const native = await loadNative();
-    log('download', 'transport', {
-      id: item.Id,
-      native: String(native.nativeDownloadsAvailable()),
-    });
-    if (native.nativeDownloadsAvailable()) {
+    const useNative = native.nativeDownloadsAvailable();
+    log('download', 'transport', { id: item.Id, native: String(useNative) });
+    if (useNative) {
       log('download', 'native start', { id: item.Id, title: item.Name });
       try {
         await native.startNativeDownload(item, url);

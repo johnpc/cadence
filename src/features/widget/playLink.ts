@@ -27,7 +27,7 @@ export function startFromPlayLink(
   const start = () =>
     void (book ? getItem(book).then((item) => [item]) : getFavoriteSongs(50))
       .then((tracks) => {
-        log('deep-link', 'items ready', { count: tracks.length, alive: String(alive()) });
+        log('deep-link', 'items ready', { count: String(tracks.length), alive: String(alive()) });
         if (!alive() || !tracks.length) return;
         if (download) {
           void downloadTrack(tracks[0]).catch((err) =>
