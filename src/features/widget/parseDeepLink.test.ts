@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { downloadLinkItem, isPlayLink, parseOpenPath, playLinkBook } from './parseDeepLink';
+import {
+  downloadLinkItem,
+  isPlayLink,
+  offlineLinkState,
+  parseOpenPath,
+  playLinkBook,
+} from './parseDeepLink';
 
 describe('parseOpenPath', () => {
   it('extracts the decoded path from a cadence open link', () => {
@@ -22,6 +28,11 @@ describe('parseOpenPath', () => {
     );
     expect(downloadLinkItem('cadence://play?book=49614fe6d469235cfd595b6e31bd34da')).toBeNull();
     expect(downloadLinkItem('not a url')).toBeNull();
+    expect(offlineLinkState('cadence://offline?on=1')).toBe(true);
+    expect(offlineLinkState('cadence://offline?on=0')).toBe(false);
+    expect(offlineLinkState('cadence://offline?on=maybe')).toBeNull();
+    expect(offlineLinkState('cadence://play?on=1')).toBeNull();
+    expect(offlineLinkState('nope')).toBeNull();
     expect(isPlayLink('https://cadence.jpc.io/play')).toBe(false);
     expect(isPlayLink('not a url')).toBe(false);
   });

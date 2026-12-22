@@ -204,3 +204,22 @@ describe('cadence://play (diagnostics hook)', () => {
     localStorage.removeItem('cadence.diagnostics');
   });
 });
+
+describe('cadence://offline (diagnostics hook)', () => {
+  it('sets the Offline mode preference only while diagnostics capture is on', async () => {
+    const { readForceOffline, writeForceOffline } = await import('../settings/forceOfflineStore');
+    writeForceOffline(false);
+    localStorage.setItem('cadence.diagnostics', 'off');
+    renderHook(() => useWidgetDeepLink());
+    capturedHandler?.({ url: 'cadence://offline?on=1' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(readForceOffline()).toBe(false);
+    localStorage.setItem('cadence.diagnostics', 'on');
+    capturedHandler?.({ url: 'cadence://offline?on=1' });
+    await vi.waitFor(() => expect(readForceOffline()).toBe(true));
+    capturedHandler?.({ url: 'cadence://offline?on=0' });
+    await vi.waitFor(() => expect(readForceOffline()).toBe(false));
+    expect(pushMock).not.toHaveBeenCalled();
+    localStorage.removeItem('cadence.diagnostics');
+  });
+});
