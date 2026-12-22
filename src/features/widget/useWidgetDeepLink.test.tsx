@@ -3,12 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pushMock = vi.fn();
 const location = { pathname: '/', search: '' };
-vi.mock('react-router-dom', () => ({ useHistory: () => ({ push: pushMock, location }) }));
+// One history object, like react-router's: a fresh object per render would re-run
+// the hook's effect on every render and hide the dependency bug it guards against.
+const historyMock = { push: (p: string) => pushMock(p), location };
+vi.mock('react-router-dom', () => ({ useHistory: () => historyMock }));
 
 let capturedHandler: ((e: { url: string }) => void) | null = null;
 const removeMock = vi.fn();
 const getLaunchUrl = vi.fn<[], Promise<{ url: string } | undefined>>();
-const playQueueMock = vi.fn();
+let playQueueMock = vi.fn();
 let session: { token: string } | null = { token: 't' };
 let sessionListener: (() => void) | null = null;
 vi.mock('../../lib/sessionStore', () => ({
@@ -116,6 +119,25 @@ describe('useWidgetDeepLink', () => {
 });
 
 describe('cadence://play (diagnostics hook)', () => {
+  it('a link that waits for the session survives a re-render with a new playQueue identity', async () => {
+    localStorage.setItem('cadence.diagnostics', 'on');
+    session = null;
+    sessionListener = null;
+    // The OS hands over the launch URL once.
+    getLaunchUrl.mockResolvedValueOnce({ url: 'cadence://play' }).mockResolvedValue(undefined);
+    const { rerender } = renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() => expect(sessionListener).not.toBeNull()); // the link is waiting
+    playQueueMock = vi.fn(); // the player context re-rendered with a fresh function
+    rerender();
+    session = { token: 'tok' };
+    const resumed = sessionListener as (() => void) | null;
+    resumed?.();
+    await vi.waitFor(() =>
+      expect(playQueueMock).toHaveBeenCalledWith([expect.objectContaining({ Id: 't1' })], 0),
+    );
+    localStorage.removeItem('cadence.diagnostics');
+  });
+
   it('plays one audiobook as its own queue when the link names a book', async () => {
     localStorage.setItem('cadence.diagnostics', 'on');
     getLaunchUrl.mockResolvedValue({ url: 'cadence://play?book=49614fe6d469235cfd595b6e31bd34da' });
@@ -179,6 +201,25 @@ describe('cadence://play (diagnostics hook)', () => {
     session = { token: 't' };
     sessionListener?.();
     await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
+    localStorage.removeItem('cadence.diagnostics');
+  });
+});
+
+describe('cadence://offline (diagnostics hook)', () => {
+  it('sets the Offline mode preference only while diagnostics capture is on', async () => {
+    const { readForceOffline, writeForceOffline } = await import('../settings/forceOfflineStore');
+    writeForceOffline(false);
+    localStorage.setItem('cadence.diagnostics', 'off');
+    renderHook(() => useWidgetDeepLink());
+    capturedHandler?.({ url: 'cadence://offline?on=1' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(readForceOffline()).toBe(false);
+    localStorage.setItem('cadence.diagnostics', 'on');
+    capturedHandler?.({ url: 'cadence://offline?on=1' });
+    await vi.waitFor(() => expect(readForceOffline()).toBe(true));
+    capturedHandler?.({ url: 'cadence://offline?on=0' });
+    await vi.waitFor(() => expect(readForceOffline()).toBe(false));
+    expect(pushMock).not.toHaveBeenCalled();
     localStorage.removeItem('cadence.diagnostics');
   });
 });

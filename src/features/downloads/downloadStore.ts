@@ -1,6 +1,7 @@
 import { audioStreamUrl, imageUrl } from '../../lib/jellyfinStream';
 import { addToIndex, removeFromIndex, readIndex } from './downloadIndex';
 import { Capacitor } from '@capacitor/core';
+import { log } from '../../lib/diagnostics/diagnosticsStore';
 import { loadBlobStore } from './blobStore';
 import { streamDownload } from './streamDownload';
 import { setProgress, clearProgress, getProgress, onProgressChange } from './downloadProgress';
@@ -66,8 +67,17 @@ async function fetchOnce(item: JellyfinItem): Promise<void> {
   const url = audioStreamUrl(item.Id);
   if (Capacitor.isNativePlatform()) {
     const native = await loadNative();
-    if (native.nativeDownloadsAvailable()) {
-      await native.startNativeDownload(item, url);
+    const useNative = native.nativeDownloadsAvailable();
+    log('download', 'transport', { id: item.Id, native: String(useNative) });
+    if (useNative) {
+      log('download', 'native start', { id: item.Id, title: item.Name });
+      try {
+        await native.startNativeDownload(item, url);
+      } catch (err) {
+        log('download', 'native failed', { id: item.Id, error: String(err) });
+        throw err;
+      }
+      log('download', 'native finished', { id: item.Id });
       await finalizeDownloaded(item);
       await native.settleNative(item.Id);
       return;
@@ -94,6 +104,11 @@ async function fetchAndStore(item: JellyfinItem): Promise<void> {
       return;
     } catch (err) {
       lastErr = err;
+      log('download', 'attempt failed', {
+        id: item.Id,
+        attempt: String(attempt),
+        error: String(err),
+      });
       if ((err as Error)?.name === 'DownloadCancelled') break;
     }
   }

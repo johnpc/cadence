@@ -1,5 +1,7 @@
 import type { History } from 'history';
-import { downloadLinkItem, isPlayLink, parseOpenPath } from './parseDeepLink';
+import { downloadLinkItem, isPlayLink, offlineLinkState, parseOpenPath } from './parseDeepLink';
+import { log } from '../../lib/diagnostics/diagnosticsStore';
+import { writeForceOffline } from '../settings/forceOfflineStore';
 import { diagnosticsEnabled } from '../../lib/diagnostics/diagnosticsStore';
 import { startFromPlayLink } from './playLink';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -22,6 +24,13 @@ export function routeDeepLink(
   if (isPlayLink(url) || downloadLinkItem(url)) {
     if (!diagnosticsEnabled() && !ctx.simulatorAutoplay) return;
     startFromPlayLink(url, ctx.playQueue, ctx.alive);
+    return;
+  }
+  const offline = offlineLinkState(url);
+  if (offline !== null) {
+    if (!diagnosticsEnabled()) return;
+    log('deep-link', 'offline mode', { on: String(offline) });
+    writeForceOffline(offline);
     return;
   }
   const path = parseOpenPath(url);

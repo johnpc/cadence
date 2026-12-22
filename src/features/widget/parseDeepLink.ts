@@ -48,6 +48,19 @@ export function downloadLinkItem(url: string): string | null {
   }
 }
 
+/** `cadence://offline?on=1|0` — the same hook family: set the Offline mode
+ * preference (the device rig turns it off for a download proof and back on). */
+export function offlineLinkState(url: string): boolean | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'cadence:' || parsed.host !== 'offline') return null;
+    const on = parsed.searchParams.get('on');
+    return on === '1' ? true : on === '0' ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 function itemParam(parsed: URL): string | null {
   const id = parsed.searchParams.get('book');
   return id && /^[0-9a-f]{32}$/i.test(id) ? id : null;
