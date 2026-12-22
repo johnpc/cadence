@@ -124,15 +124,14 @@ describe('cadence://play (diagnostics hook)', () => {
     session = null;
     sessionListener = null;
     // The OS hands over the launch URL once.
-    getLaunchUrl
-      .mockResolvedValueOnce({ url: 'cadence://play' })
-      .mockResolvedValue({ url: undefined });
+    getLaunchUrl.mockResolvedValueOnce({ url: 'cadence://play' }).mockResolvedValue(undefined);
     const { rerender } = renderHook(() => useWidgetDeepLink());
     await vi.waitFor(() => expect(sessionListener).not.toBeNull()); // the link is waiting
     playQueueMock = vi.fn(); // the player context re-rendered with a fresh function
     rerender();
     session = { token: 'tok' };
-    sessionListener?.();
+    const resumed = sessionListener as (() => void) | null;
+    resumed?.();
     await vi.waitFor(() =>
       expect(playQueueMock).toHaveBeenCalledWith([expect.objectContaining({ Id: 't1' })], 0),
     );
