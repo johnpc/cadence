@@ -67,6 +67,10 @@ async function fetchOnce(item: JellyfinItem): Promise<void> {
   const url = audioStreamUrl(item.Id);
   if (Capacitor.isNativePlatform()) {
     const native = await loadNative();
+    log('download', 'transport', {
+      id: item.Id,
+      native: String(native.nativeDownloadsAvailable()),
+    });
     if (native.nativeDownloadsAvailable()) {
       log('download', 'native start', { id: item.Id, title: item.Name });
       try {
@@ -102,6 +106,11 @@ async function fetchAndStore(item: JellyfinItem): Promise<void> {
       return;
     } catch (err) {
       lastErr = err;
+      log('download', 'attempt failed', {
+        id: item.Id,
+        attempt: String(attempt),
+        error: String(err),
+      });
       if ((err as Error)?.name === 'DownloadCancelled') break;
     }
   }

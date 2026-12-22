@@ -27,9 +27,12 @@ export function startFromPlayLink(
   const start = () =>
     void (book ? getItem(book).then((item) => [item]) : getFavoriteSongs(50))
       .then((tracks) => {
+        log('deep-link', 'items ready', { count: tracks.length, alive: String(alive()) });
         if (!alive() || !tracks.length) return;
         if (download) {
-          void downloadTrack(tracks[0]).catch(() => undefined);
+          void downloadTrack(tracks[0]).catch((err) =>
+            log('deep-link', 'download failed', { error: String(err) }),
+          );
           return;
         }
         if (book) {
@@ -37,8 +40,9 @@ export function startFromPlayLink(
         }
         playQueue(tracks, 0);
       })
-      .catch(() => undefined);
+      .catch((err) => log('deep-link', 'lookup failed', { error: String(err) }));
   if (getSession()?.token) return start();
+  log('deep-link', 'waiting for the session');
   const off = onSessionChange(() => {
     if (!getSession()?.token) return;
     off();
