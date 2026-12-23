@@ -9,11 +9,16 @@ import type { JellyfinItem } from '../../lib/jellyfinTypes';
 import './collectionActions.css';
 
 /** Play-all, shuffle-all, and add-to-queue for a collection (album, playlist,
- * likes). When this collection is already the active queue, the play button
- * becomes a pause/resume toggle (Spotify-style) instead of restarting from the
- * top. `collectionId`, when given, records a recent play so the collection
- * bubbles to the top of Your Library's default (recents) order. `context`, when
- * given, drives the full player's "Playing from …" header. */
+ * likes). Play and Shuffle are an equal-weight pair of round buttons sitting
+ * side by side — Play starts from the top in order, Shuffle starts from a
+ * random song with shuffle on (so a long playlist doesn't replay its first few
+ * songs every session). The shuffle used to be a small grey icon among the
+ * utility icons and read as a setting, not a way to start. When this collection
+ * is already the active queue, the play button becomes a pause/resume toggle
+ * (Spotify-style) instead of restarting from the top. `collectionId`, when
+ * given, records a recent play so the collection bubbles to the top of Your
+ * Library's default (recents) order. `context`, when given, drives the full
+ * player's "Playing from …" header. */
 export function CollectionActions({
   tracks,
   collectionId,
@@ -46,17 +51,6 @@ export function CollectionActions({
   };
   return (
     <div className="collection-actions">
-      <button
-        className="collection-actions__shuffle"
-        data-testid="shuffle-all"
-        onClick={() => {
-          markPlayed();
-          playShuffled(tracks);
-        }}
-        aria-label="Shuffle play"
-      >
-        <IonIcon icon={shuffleIcon} />
-      </button>
       {withQueue && (
         <button
           className="collection-actions__queue"
@@ -71,6 +65,18 @@ export function CollectionActions({
           <IonIcon icon={listOutline} />
         </button>
       )}
+      <button
+        className="collection-actions__shuffle"
+        data-testid="shuffle-all"
+        onClick={() => {
+          markPlayed();
+          playShuffled(tracks);
+        }}
+        aria-label="Shuffle play"
+        title="Shuffle play"
+      >
+        <IonIcon icon={shuffleIcon} />
+      </button>
       <button
         className="collection-actions__play"
         data-testid="play-all"

@@ -81,6 +81,30 @@ When('I play the playlist', async ({ page }) => {
   await playAll.click();
 });
 
+Then('the playlist offers Shuffle right beside Play', async ({ page }) => {
+  // Shuffle is Play's twin, not a small grey utility icon: it is the element
+  // immediately before Play in the actions row and sized the same.
+  const detail = page.getByTestId('playlist-detail');
+  const shuffle = detail.getByTestId('shuffle-all');
+  const play = detail.getByTestId('play-all');
+  await expect(shuffle).toBeVisible({ timeout: DATA_WAIT });
+  await expect(play).toBeVisible({ timeout: DATA_WAIT });
+  const [a, b] = await Promise.all([shuffle.boundingBox(), play.boundingBox()]);
+  expect(a && b && a.height === b.height && a.width === b.width).toBe(true);
+  expect(a && b && Math.abs(a.x + a.width - b.x) < 24).toBe(true);
+});
+
+When('I shuffle-play the playlist', async ({ page }) => {
+  // Retry until playback actually starts — the Ionic route transition can
+  // swallow a click aimed at the still-animating page (see liked-songs steps).
+  const shuffle = page.getByTestId('playlist-detail').getByTestId('shuffle-all');
+  await expect(shuffle).toBeVisible({ timeout: DATA_WAIT });
+  await expect(async () => {
+    await shuffle.click({ force: true });
+    await expect(page.getByTestId('now-playing-bar')).toBeAttached({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+});
+
 Then('the playlist play button becomes a pause button', async ({ page }) => {
   // Once the playlist is the active, playing queue, its play-all flips to Pause
   // (Spotify-style) rather than staying a restart button.

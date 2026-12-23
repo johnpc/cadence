@@ -4,7 +4,6 @@
   gap: var(--cad-space-4);
 }
 
-.collection-actions__shuffle,
 .collection-actions__queue {
   width: 44px;
   height: 44px;
@@ -30,4 +29,25 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+/* Shuffle is Play's twin: the same round 52px button, filled with the raised
+   surface instead of the accent, so the pair reads "start in order / start
+   shuffled" rather than one big button and a row of small grey icons. */
+.collection-actions__shuffle {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--cad-border);
+  border-radius: 50%;
+  background: var(--cad-surface-2);
+  color: var(--cad-text);
+  font-size: var(--cad-icon-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.collection-actions__shuffle:active {
+  background: var(--cad-border);
 }

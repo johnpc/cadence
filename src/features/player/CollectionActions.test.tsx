@@ -51,6 +51,17 @@ describe('CollectionActions', () => {
     expect(playShuffled).toHaveBeenCalledWith(tracks);
   });
 
+  it('puts Shuffle right beside Play as its equal-weight twin', () => {
+    renderWithProviders(<CollectionActions tracks={tracks} />, { player: stubPlayer() });
+    const shuffle = screen.getByTestId('shuffle-all');
+    const play = screen.getByTestId('play-all');
+    // Adjacent in the DOM (and so on screen): the two ways to start sit together,
+    // with the utility queue icon off to the side.
+    expect(shuffle.nextElementSibling).toBe(play);
+    expect(shuffle).toHaveAccessibleName('Shuffle play');
+    expect(shuffle).toHaveClass('collection-actions__shuffle');
+  });
+
   it('adds the whole collection to the queue', async () => {
     const addToQueue = vi.fn();
     renderWithProviders(<CollectionActions tracks={tracks} />, {
