@@ -46,11 +46,11 @@ final class PlayerControlsUITests: XCTestCase {
         let atSecond = linkLabels(web)
         let fullNext = web.buttons.matching(identifier: "Next").allElementsBoundByIndex.last!
         press(fullNext)
-        let atThird = try waitForLinksChange(web, from: atSecond)
+        let atThird = try waitForLinksChange(web, from: atSecond, after: "Next")
         shot(app, "4-after-full-next")
 
         press(prev) // within 3 s of the start → previous track, not a restart
-        let atBack = try waitForLinksChange(web, from: atThird)
+        let atBack = try waitForLinksChange(web, from: atThird, after: "Previous")
         XCTAssertEqual(atBack, atSecond, "Previous should return to the track before")
         shot(app, "5-after-previous")
 
@@ -97,7 +97,7 @@ final class PlayerControlsUITests: XCTestCase {
         Set(web.links.allElementsBoundByIndex.map { $0.label }.filter { !$0.isEmpty })
     }
 
-    private func waitForLinksChange(_ web: XCUIElement, from: Set<String>) throws -> Set<String> {
+    private func waitForLinksChange(_ web: XCUIElement, from: Set<String>, after step: String) throws -> Set<String> {
         let deadline = Date().addingTimeInterval(settle)
         var last = from
         while Date() < deadline {
@@ -105,7 +105,7 @@ final class PlayerControlsUITests: XCTestCase {
             if !last.isEmpty, last != from { return last }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        throw XCTSkip.never("the full player still shows \(last.sorted()) after \(settle)s")
+        throw XCTSkip.never("after \(step) the full player still shows \(last.sorted()) \(settle)s later")
     }
 
     private func waitFor(_ query: XCUIElementQuery) -> Bool {

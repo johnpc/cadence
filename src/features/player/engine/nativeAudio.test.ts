@@ -153,6 +153,75 @@ describe('createNativeAudioElement', () => {
     expect(el.currentTime).toBe(30);
   });
 
+  it('a new src zeroes the mirrored position and drops reports about the track being left', async () => {
+    const f = fakePlugin();
+    const el = createNativeAudioElement(f.plugin);
+    el.src = 'https://jf/a';
+    await el.play();
+    await tick();
+    f.emit({ paused: false, currentTime: 15.2, duration: 69 }, 'timeupdate');
+    expect(el.currentTime).toBe(15.2);
+    const ticks: number[] = [];
+    el.addEventListener('timeupdate', () => ticks.push(el.currentTime));
+    // Next: the engine points the element at b and zeroes it, in the same tick.
+    el.src = 'https://jf/b';
+    el.currentTime = 0;
+    void el.play();
+    expect(el.currentTime).toBe(0);
+    expect(Number.isNaN(el.duration)).toBe(true);
+    // Before native answers, its time observer still speaks for a.
+    f.emit({ src: 'https://jf/a', currentTime: 15.4 }, 'timeupdate');
+    expect(el.currentTime).toBe(0);
+    expect(ticks).toEqual([]);
+    // Zeroing ahead of the load must not seek the old track natively.
+    expect(f.names()).not.toContain('seek');
+    await tick(); // the load lands → native holds b
+    expect(f.calls.at(-1)).toEqual(['load', { src: 'https://jf/b', autoplay: true }]);
+    f.emit({ src: 'https://jf/b', currentTime: 0.3 }, 'timeupdate');
+    expect(el.currentTime).toBe(0.3);
+    expect(ticks).toEqual([0.3]);
+  });
+
+  it('a load superseded before native answered is not read as native advancing', async () => {
+    const f = fakePlugin();
+    const answers: Array<(s: NativeAudioState) => void> = [];
+    const slow: NativeAudioPlugin = {
+      ...f.plugin,
+      load: (o) =>
+        new Promise<NativeAudioState>((resolve) => {
+          f.calls.push(['load', o]);
+          answers.push((s) => resolve({ ...s, src: o.src, paused: !o.autoplay }));
+        }),
+    };
+    const el = createNativeAudioElement(slow);
+    const changes: string[] = [];
+    el.onTrackChange((src) => changes.push(src));
+    el.src = 'https://jf/a';
+    await tick();
+    answers.shift()?.(f.plugin as unknown as NativeAudioState); // a is held
+    f.setState({ src: 'https://jf/a' });
+    await tick();
+    // Next, then Previous before native answered the Next.
+    el.src = 'https://jf/b';
+    await tick();
+    el.src = 'https://jf/a';
+    await tick();
+    expect(
+      f.calls.filter(([n]) => n === 'load').map(([, o]) => (o as { src: string }).src),
+    ).toEqual(['https://jf/a', 'https://jf/b', 'https://jf/a']);
+    // b's late answer and a stray report about b change nothing.
+    answers.shift()?.({ ...(await f.plugin.getState()), src: 'https://jf/b' });
+    f.emit({ src: 'https://jf/b', currentTime: 0.2 }, 'timeupdate');
+    await tick();
+    expect(changes).toEqual([]);
+    expect(el.currentTime).toBe(0);
+    // a's answer is the one that counts.
+    answers.shift()?.({ ...(await f.plugin.getState()), src: 'https://jf/a' });
+    await tick();
+    expect(el.src).toBe('https://jf/a');
+    expect(changes).toEqual([]);
+  });
+
   it('resync raises the events the engine missed', async () => {
     const f = fakePlugin();
     const el = createNativeAudioElement(f.plugin);

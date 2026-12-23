@@ -83,8 +83,13 @@ def make_handler(upstream, log):
                     self.send_header(k, v)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            if self.command != "HEAD":
-                self.wfile.write(data)
+            try:
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                # AVPlayer drops a range request as soon as it has what it wants;
+                # the reply still counts as served (it was), and must be logged.
+                pass
             ctype = resp.getheader("Content-Type") or ""
             self.record(resp.status, data if "json" in ctype else b"")
 

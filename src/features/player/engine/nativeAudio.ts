@@ -1,5 +1,6 @@
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { AudioLike } from './types';
+import { classifyReport } from './nativeHandoff';
 
 /**
  * The web side of the iOS native audio engine (ios/App/App/NativeAudioPlugin.swift):
@@ -17,59 +18,13 @@ import type { AudioLike } from './types';
  * reads (`paused`, `currentTime`, …) keep working; commands go to the plugin;
  * the plugin's `state` events are re-dispatched under the element's event names.
  */
-export interface NativeAudioState {
-  src: string;
-  currentTime: number;
-  duration: number;
-  paused: boolean;
-  ended: boolean;
-  readyState: number;
-  rate: number;
-  volume: number;
-  currentId?: string;
-  error?: number;
-  queueIndex?: number;
-  event?: string;
-}
-
-/** A playback report the native reporter got accepted by Jellyfin. */
-export interface NativeReport {
-  id: string;
-  kind: 'start' | 'progress' | 'stop';
-}
-
-export interface NativeQueueItem {
-  id: string;
-  src: string;
-  title: string;
-  artist: string;
-  album: string;
-  artUrl: string | null;
-  duration: number | null;
-  audiobook: boolean;
-}
-
-export interface NativeAudioPlugin {
-  load(o: { src: string; id?: string; autoplay?: boolean }): Promise<NativeAudioState>;
-  play(): Promise<NativeAudioState>;
-  pause(): Promise<NativeAudioState>;
-  seek(o: { seconds: number }): Promise<NativeAudioState>;
-  setRate(o: { rate: number }): Promise<NativeAudioState>;
-  setVolume(o: { volume: number }): Promise<NativeAudioState>;
-  unload(): Promise<NativeAudioState>;
-  getState(): Promise<NativeAudioState>;
-  setQueue(o: { items: NativeQueueItem[]; index: number }): Promise<void>;
-  setReporting(o: {
-    apiBase?: string;
-    headers?: Record<string, string>;
-    userId?: string;
-  }): Promise<void>;
-  /** Simulator validation support: whether this is the simulator, and whether the
-   * launch asked for the liked songs to start playing at boot. */
-  getEnvironment(): Promise<{ simulator: boolean; autoplay: boolean }>;
-  addListener(event: 'state', cb: (state: NativeAudioState) => void): Promise<PluginListenerHandle>;
-  addListener(event: 'reported', cb: (e: NativeReport) => void): Promise<PluginListenerHandle>;
-}
+export type {
+  NativeAudioPlugin,
+  NativeAudioState,
+  NativeQueueItem,
+  NativeReport,
+} from './nativeAudioTypes';
+import type { NativeAudioPlugin, NativeAudioState } from './nativeAudioTypes';
 
 export const NativeAudio = registerPlugin<NativeAudioPlugin>('NativeAudio');
 
@@ -127,26 +82,37 @@ export function createNativeAudioElement(
   let adopting = '';
   let trackChange: (src: string, id: string | undefined) => void = () => undefined;
   let defaultRate = 1;
+  let pendingSrc = '';
+  /** Loads asked for and abandoned before native answered (see nativeHandoff). */
+  const superseded = new Set<string>();
 
   const fire = (type: string) => listeners.get(type)?.forEach((fn) => fn());
-  const apply = (next: NativeAudioState) => {
+  /** Merge a native state; false when it was about a track we are leaving and
+   * was dropped. `trusted` (an explicit resync pull) is never dropped. */
+  const apply = (next: NativeAudioState, trusted = false): boolean => {
+    if (
+      !trusted &&
+      classifyReport(next.src, { pendingSrc, knownSrc: state.src, superseded }) === 'stale'
+    )
+      return false;
     const before = state;
     // Native sends its whole state each time and omits `error` when there is
     // none — a stale error must not outlive the load that cleared it.
     state = { ...state, ...next, error: next.error };
+    if (state.src === pendingSrc) superseded.clear();
     if (next.src && next.src !== before.src && next.src !== pendingSrc) {
       // Native moved on without us.
       adopting = next.src;
       trackChange(next.src, next.currentId);
     }
+    return true;
   };
-  let pendingSrc = '';
 
   const ignore = () => undefined;
   void plugin
     .addListener('state', (s) => {
       const event = s.event;
-      apply(s);
+      if (!apply(s)) return;
       if (event && (EVENTS as readonly string[]).includes(event)) fire(event);
       if (event === 'trackchange') fire('play');
     })
@@ -170,7 +136,10 @@ export function createNativeAudioElement(
         if (autoplay && state.paused) apply(await plugin.play().catch(() => state));
         return;
       }
-      apply(await plugin.load({ src, autoplay }).catch(() => state));
+      const answer = await plugin.load({ src, autoplay }).catch(() => state);
+      // A newer src was asked for while this load was in flight: its answer
+      // describes a track we have already left.
+      if (src === pendingSrc) apply(answer);
     });
   };
 
@@ -179,9 +148,22 @@ export function createNativeAudioElement(
       return state.src || pendingSrc;
     },
     set src(value: string) {
+      // Abandoning a load native has not answered yet: remember it so its late
+      // answer (and reports about it) are not mistaken for native advancing.
+      if (pendingSrc && pendingSrc !== value && pendingSrc !== state.src)
+        superseded.add(pendingSrc);
       pendingSrc = value;
       if (value !== state.src) {
-        state = { ...state, readyState: 0, ended: false, error: undefined };
+        // Like HTMLMediaElement: a new src starts from nothing — the old
+        // track's playhead must not be read as the new track's position.
+        state = {
+          ...state,
+          currentTime: 0,
+          duration: 0,
+          readyState: 0,
+          ended: false,
+          error: undefined,
+        };
       }
       scheduleLoad();
     },
@@ -193,6 +175,9 @@ export function createNativeAudioElement(
       // native is already playing (adopted) keeps its place instead.
       if (adopting && adopting === pendingSrc && seconds === 0) return;
       state = { ...state, currentTime: seconds };
+      // Zeroing ahead of a load needs no native seek: the new track starts at 0,
+      // and seeking the track being left only stirs up stale reports about it.
+      if (seconds === 0 && pendingSrc !== state.src) return;
       void plugin.seek({ seconds }).catch(ignore);
     },
     get duration() {
@@ -279,7 +264,7 @@ export function createNativeAudioElement(
       } catch {
         return;
       }
-      apply(next);
+      apply(next, true);
       if (before.paused && !state.paused) fire('play');
       if (!before.paused && state.paused) fire(state.ended ? 'ended' : 'pause');
       if (state.readyState > 0 && before.readyState === 0) fire('loadedmetadata');
