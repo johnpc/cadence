@@ -9,14 +9,15 @@ interface ShelfData {
 }
 
 /** A Home shelf of item cards backed by a query result. Tapping a card body
- * `onOpen`s its detail page; the play FAB `onPlay`s it. Both receive the item
- * and its index. */
+ * `onOpen`s its detail page; the play FAB `onPlay`s it; the optional shuffle
+ * FAB `onShuffle`s it (collections only). All receive the item and its index. */
 export function CardShelf({
   title,
   items,
   state,
   onOpen,
   onPlay,
+  onShuffle,
   onPrefetch,
   round = false,
   seeAllHref,
@@ -28,6 +29,7 @@ export function CardShelf({
   state: ShelfData;
   onOpen: (item: JellyfinItem, index: number) => void;
   onPlay: (item: JellyfinItem, index: number) => void;
+  onShuffle?: (item: JellyfinItem, index: number) => void;
   onPrefetch?: (item: JellyfinItem) => void;
   round?: boolean;
   seeAllHref?: string;
@@ -54,6 +56,7 @@ export function CardShelf({
           item={item}
           onOpen={() => onOpen(item, index)}
           onPlay={() => onPlay(item, index)}
+          onShuffle={onShuffle ? () => onShuffle(item, index) : undefined}
           onPrefetch={onPrefetch}
           round={round}
         />

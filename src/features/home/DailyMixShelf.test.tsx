@@ -4,7 +4,10 @@ import { MemoryRouter, Route } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const playItem = vi.fn();
-vi.mock('../player/usePlayItem', () => ({ usePlayItem: () => playItem }));
+vi.mock('../player/usePlayItem', () => ({
+  usePlayItem: () => playItem,
+  useShuffleItem: () => vi.fn(),
+}));
 import { DailyMixShelf } from './DailyMixShelf';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 

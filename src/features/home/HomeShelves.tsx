@@ -4,14 +4,20 @@ import { DailyMixShelf } from './DailyMixShelf';
 import { SongShelves } from './SongShelves';
 import { useHomeShelves } from './useHomeShelves';
 export { useHomeShelves } from './useHomeShelves';
-import { usePlayItem } from '../player/usePlayItem';
+import { usePlayItem, useShuffleItem } from '../player/usePlayItem';
 import { usePrefetchItem } from './usePrefetchItem';
 import { useIdlePrefetch } from './useIdlePrefetch';
 import { detailPath } from './itemPath';
+import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
 export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShelves> }) {
   const { albums, saved, recent, artists, jumpBackIn, community, favorites } = shelves;
   const playItem = usePlayItem();
+  const shuffleItem = useShuffleItem();
+  // One handler each, shared by every collection shelf: a card's play FAB
+  // starts the item in order, its shuffle twin starts it from a random song.
+  const play = (item: JellyfinItem) => void playItem(item);
+  const shuffle = (item: JellyfinItem) => void shuffleItem(item);
   const prefetch = usePrefetchItem();
   const history = useHistory();
   // Idle-warm the most-likely first tap (see useIdlePrefetch).
@@ -27,7 +33,8 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
           items={jumpBackIn.items}
           state={jumpBackIn}
           onOpen={(item) => history.push(detailPath(item))}
-          onPlay={(item) => void playItem(item)}
+          onPlay={play}
+          onShuffle={shuffle}
           onPrefetch={prefetch}
         />
       )}
@@ -36,7 +43,8 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
         items={albums.albums}
         state={albums}
         onOpen={openAlbum}
-        onPlay={(item) => void playItem(item)}
+        onPlay={play}
+        onShuffle={shuffle}
         onPrefetch={prefetch}
         hideWhenEmpty
         testId="album-shelf"
@@ -48,7 +56,8 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
           state={favorites}
           seeAllHref="/library?filter=playlists"
           onOpen={openPlaylist}
-          onPlay={(item) => void playItem(item)}
+          onPlay={play}
+          onShuffle={shuffle}
           onPrefetch={prefetch}
           testId="favorite-playlists-shelf"
         />
@@ -62,7 +71,7 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
           state={artists}
           seeAllHref="/library?filter=artists"
           onOpen={openArtist}
-          onPlay={(item) => void playItem(item)}
+          onPlay={play}
           onPrefetch={prefetch}
           round
         />
@@ -74,7 +83,8 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
           state={saved}
           seeAllHref="/library?filter=albums"
           onOpen={openAlbum}
-          onPlay={(item) => void playItem(item)}
+          onPlay={play}
+          onShuffle={shuffle}
           onPrefetch={prefetch}
           testId="album-shelf"
         />
@@ -85,7 +95,8 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
           items={community.playlists}
           state={community}
           onOpen={openPlaylist}
-          onPlay={(item) => void playItem(item)}
+          onPlay={play}
+          onShuffle={shuffle}
           onPrefetch={prefetch}
         />
       )}

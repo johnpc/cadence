@@ -15,6 +15,16 @@ Feature: Home recommendations
     Then the Now-Playing bar shows a track
     And I am still on Home
 
+  Scenario: The card shuffle button shuffle-plays without leaving Home
+    Given I am signed in
+    Then I see the Recently added shelf with albums
+    And the first album card on Home offers Shuffle beside Play
+    When I shuffle the first album on Home via its shuffle button
+    Then the Now-Playing bar shows a track
+    And I am still on Home
+    When I open the full player
+    Then shuffle is on
+
   Scenario: Following an artist surfaces a "Made for you" mix on Home
     Given I am signed in
     When I open the Search tab

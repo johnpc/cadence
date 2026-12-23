@@ -1,5 +1,5 @@
 import { IonIcon } from '@ionic/react';
-import { play } from 'ionicons/icons';
+import { play, shuffle } from 'ionicons/icons';
 import { TrackArt } from '../player/TrackArt';
 import { artistLine } from '../player/playerFormat';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -7,7 +7,8 @@ import './home.css';
 
 /** A card for a Home shelf. Tapping the card body `onOpen`s the item's detail
  * page; the green play FAB `onPlay`s it immediately without leaving the shelf
- * (Spotify-style). Hover/focus AND pointer-down (touch — the moment a tap starts,
+ * (Spotify-style). When `onShuffle` is given (collections: albums, playlists) a
+ * second FAB sits beside play and starts the item shuffled from a random song. Hover/focus AND pointer-down (touch — the moment a tap starts,
  * before navigation) call `onPrefetch` to warm the detail page's queries so it
  * paints instantly; on mobile there's no hover, so pointer-down is what makes a
  * tapped card feel instant. `round` = circular. */
@@ -15,12 +16,14 @@ export function AlbumCard({
   item,
   onOpen,
   onPlay,
+  onShuffle,
   onPrefetch,
   round = false,
 }: {
   item: JellyfinItem;
   onOpen: (item: JellyfinItem) => void;
   onPlay: (item: JellyfinItem) => void;
+  onShuffle?: (item: JellyfinItem) => void;
   onPrefetch?: (item: JellyfinItem) => void;
   round?: boolean;
 }) {
@@ -46,6 +49,18 @@ export function AlbumCard({
           <span className="album-card__artist">{artistLine(item) || item.AlbumArtist || ''}</span>
         )}
       </button>
+      {onShuffle && (
+        <button
+          type="button"
+          className="album-card__shuffle"
+          data-testid="album-card-shuffle"
+          aria-label={`Shuffle ${item.Name}`}
+          title="Shuffle"
+          onClick={() => onShuffle(item)}
+        >
+          <IonIcon icon={shuffle} />
+        </button>
+      )}
       <button
         type="button"
         className="album-card__play"

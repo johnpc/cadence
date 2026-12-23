@@ -15,7 +15,10 @@ vi.mock('../../lib/jellyfinArtists', () => ({ getFavoriteArtists: vi.fn().mockRe
 vi.mock('../../lib/jellyfinPlaylists', () => ({
   getPublicPlaylists: vi.fn().mockResolvedValue([]),
 }));
-vi.mock('../player/usePlayItem', () => ({ usePlayItem: () => vi.fn() }));
+vi.mock('../player/usePlayItem', () => ({
+  usePlayItem: () => vi.fn(),
+  useShuffleItem: () => vi.fn(),
+}));
 // No CadenceConfig plugin in this suite → config hydration is "settled" and the
 // homeShelves flag is off, so Home takes the native path these tests exercise.
 vi.mock('../../lib/pluginConfigStore', () => ({ usePluginConfigHydrated: () => true }));

@@ -15,7 +15,7 @@ import { CollectionActions } from '../player/CollectionActions';
 import { CardShelf } from './CardShelf';
 import { useRecentlyPlayed } from './homeApi';
 import { useJumpBackIn } from './useJumpBackIn';
-import { usePlayItem } from '../player/usePlayItem';
+import { usePlayItem, useShuffleItem } from '../player/usePlayItem';
 import { detailPath } from './itemPath';
 import './history.css';
 import { timeOutline } from 'ionicons/icons';
@@ -28,6 +28,7 @@ export function History() {
   const { songs, isLoading, isError, refetch } = useRecentlyPlayed(100);
   const collections = useJumpBackIn();
   const playItem = usePlayItem();
+  const shuffleItem = useShuffleItem();
   const router = useRouterHistory();
   return (
     <IonPage>
@@ -49,6 +50,7 @@ export function History() {
               state={collections}
               onOpen={(item) => router.push(detailPath(item))}
               onPlay={(item) => void playItem(item)}
+              onShuffle={(item) => void shuffleItem(item)}
             />
           )}
           <h2 className="cad-kicker history__songs" data-testid="history-songs-title">
