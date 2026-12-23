@@ -440,6 +440,11 @@ final class NativeAudioEngine: NSObject {
     // MARK: - State
 
     var currentTime: Double {
+        // A track that is still loading has no playhead of its own: AVPlayer can
+        // keep answering with the previous item's time until the new item is
+        // ready, which made a Previous right after Next read as "15 s in →
+        // restart" (web mirror and lock-screen prev alike) instead of going back.
+        guard readyState > 0 else { return 0 }
         let t = player.currentTime().seconds
         return t.isFinite ? max(0, t) : 0
     }
