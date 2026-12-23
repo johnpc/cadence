@@ -52,6 +52,29 @@ When('I play the first album on Home via its play button', async ({ page }) => {
   await card.getByTestId('album-card-play').click();
 });
 
+Then('the first album card on Home offers Shuffle beside Play', async ({ page }) => {
+  const card = page.getByTestId('album-shelf').getByTestId('album-card').first();
+  await expect(card).toBeAttached({ timeout: DATA_WAIT });
+  await card.scrollIntoViewIfNeeded();
+  await card.hover(); // reveal the hover-only FABs
+  const shuffle = card.getByTestId('album-card-shuffle');
+  const play = card.getByTestId('album-card-play');
+  await expect(shuffle).toBeVisible();
+  await expect(play).toBeVisible();
+  const [a, b] = await Promise.all([shuffle.boundingBox(), play.boundingBox()]);
+  // Same size, shuffle immediately to the left of play.
+  expect(a && b && a.width === b.width && a.height === b.height).toBe(true);
+  expect(a && b && b.x > a.x && b.x - (a.x + a.width) < 16).toBe(true);
+});
+
+When('I shuffle the first album on Home via its shuffle button', async ({ page }) => {
+  const card = page.getByTestId('album-shelf').getByTestId('album-card').first();
+  await expect(card).toBeAttached({ timeout: DATA_WAIT });
+  await card.scrollIntoViewIfNeeded();
+  await card.hover();
+  await card.getByTestId('album-card-shuffle').click();
+});
+
 Then('I am still on Home', async ({ page }) => {
   // Playing from a card must NOT navigate away — the Home shelves stay mounted.
   await expect(page.getByTestId('home-shelves')).toBeAttached();

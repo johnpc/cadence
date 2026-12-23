@@ -33,3 +33,24 @@ export function usePlayItem() {
     [playQueue],
   );
 }
+
+/**
+ * Shuffle-play a non-track item: the same tracks `usePlayItem` would load, but
+ * started from a random song with shuffle on — the Home card's "Shuffle" twin
+ * of its play FAB, so a long playlist doesn't replay its first songs every time
+ * it is started from Home.
+ */
+export function useShuffleItem() {
+  const { playShuffled } = usePlayer();
+  return useCallback(
+    async (item: JellyfinItem) => {
+      const tracks = await tracksFor(item);
+      const queue = tracks.length ? tracks : await getInstantMix(item.Id);
+      if (queue.length) {
+        touchRecentPlay(item.Id, Date.now());
+        playShuffled(queue);
+      }
+    },
+    [playShuffled],
+  );
+}

@@ -3,7 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./searchSource', () => ({ searchSource: vi.fn() }));
-vi.mock('../player/usePlayItem', () => ({ usePlayItem: () => vi.fn() }));
+vi.mock('../player/usePlayItem', () => ({
+  usePlayItem: () => vi.fn(),
+  useShuffleItem: () => vi.fn(),
+}));
 import { searchSource } from './searchSource';
 import { PlayerContext } from '../player/PlayerContext';
 import { Search } from './Search';

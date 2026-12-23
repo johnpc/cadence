@@ -83,16 +83,44 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
+/* Shuffle is the play FAB's twin on collection cards: same size, sitting just
+   to its left, filled with the raised surface so play stays the one green. */
+.album-card__shuffle {
+  position: absolute;
+  top: 96px;
+  right: 56px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--cad-border);
+  border-radius: 50%;
+  background: var(--cad-surface-2);
+  color: var(--cad-text);
+  font-size: var(--cad-icon-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
 .album-card:hover .album-card__play,
-.album-card:focus-within .album-card__play {
+.album-card:focus-within .album-card__play,
+.album-card:hover .album-card__shuffle,
+.album-card:focus-within .album-card__shuffle {
   opacity: 1;
   transform: translateY(0);
 }
 
 /* Touch devices can't hover — now that the body tap navigates, the play FAB
- * must be permanently visible so playback stays reachable. */
+ * (and its shuffle twin) must be permanently visible so playback stays reachable. */
 @media (hover: none) {
-  .album-card__play {
+  .album-card__play,
+  .album-card__shuffle {
     opacity: 1;
     transform: translateY(0);
   }

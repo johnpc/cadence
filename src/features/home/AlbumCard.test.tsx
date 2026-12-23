@@ -32,6 +32,26 @@ describe('AlbumCard', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it('shuffle-plays via its own FAB when a shuffle handler is given', async () => {
+    const onOpen = vi.fn();
+    const onPlay = vi.fn();
+    const onShuffle = vi.fn();
+    render(<AlbumCard item={album} onOpen={onOpen} onPlay={onPlay} onShuffle={onShuffle} />);
+    const shuffle = screen.getByTestId('album-card-shuffle');
+    expect(shuffle).toHaveAccessibleName('Shuffle Some Album');
+    // Sits right beside the play FAB.
+    expect(shuffle.nextElementSibling).toBe(screen.getByTestId('album-card-play'));
+    await userEvent.click(shuffle);
+    expect(onShuffle).toHaveBeenCalledWith(album);
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('has no shuffle FAB without a shuffle handler (artists, songs)', () => {
+    render(<AlbumCard item={album} onOpen={vi.fn()} onPlay={vi.fn()} />);
+    expect(screen.queryByTestId('album-card-shuffle')).toBeNull();
+  });
+
   it('prefetches the detail page on hover', async () => {
     const onPrefetch = vi.fn();
     render(<AlbumCard item={album} onOpen={vi.fn()} onPlay={vi.fn()} onPrefetch={onPrefetch} />);
