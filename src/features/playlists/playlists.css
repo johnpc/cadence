@@ -18,8 +18,15 @@
 .playlist__actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--cad-space-2);
   margin-bottom: var(--cad-space-3);
+}
+
+.playlist__secondary {
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-2);
 }
 
 .playlist__desc {

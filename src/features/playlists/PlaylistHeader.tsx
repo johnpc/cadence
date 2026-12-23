@@ -9,7 +9,7 @@ import type { JellyfinItem } from '../../lib/jellyfinTypes';
 import { pageTitleProps } from '../../components/barPage/usePageBar';
 
 /** The playlist detail header: cover, title, description, song-count summary,
- * and the play/shuffle/queue + share actions. */
+ * and the actions row: favorite/download/share, then the Play + Shuffle pair. */
 export function PlaylistHeader({
   playlist,
   tracks,
@@ -39,7 +39,17 @@ export function PlaylistHeader({
           </p>
         </div>
       </GradientHeader>
+      {/* Utility icons on the left, the Play + Shuffle pair on the right — the
+          same shape as the album header, so the two ways to start stand out. */}
       <div className="playlist__actions">
+        <div className="playlist__secondary">
+          <PlaylistFavoriteButton playlist={playlist} />
+          <DownloadCollectionButton
+            tracks={tracks}
+            playlist={playlist ? { id: playlist.Id, name: playlist.Name ?? 'Playlist' } : undefined}
+          />
+          <ShareButton item={playlist} />
+        </div>
         <CollectionActions
           tracks={tracks}
           collectionId={playlist?.Id}
@@ -53,12 +63,6 @@ export function PlaylistHeader({
               : undefined
           }
         />
-        <PlaylistFavoriteButton playlist={playlist} />
-        <DownloadCollectionButton
-          tracks={tracks}
-          playlist={playlist ? { id: playlist.Id, name: playlist.Name ?? 'Playlist' } : undefined}
-        />
-        <ShareButton item={playlist} />
       </div>
     </>
   );

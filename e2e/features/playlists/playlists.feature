@@ -25,6 +25,17 @@ Feature: Playlists
     And I open the full player
     Then the full player shows it is playing from a playlist
 
+  Scenario: Shuffle-playing a playlist starts it with shuffle on
+    Given I am signed in
+    When I open the Library tab
+    And I open the first playlist
+    Then I see the playlist tracks
+    And the playlist offers Shuffle right beside Play
+    When I shuffle-play the playlist
+    Then the Now-Playing bar shows a track
+    When I open the full player
+    Then shuffle is on
+
   Scenario: A playlist can be renamed
     Given I am signed in
     When I open the Library tab
