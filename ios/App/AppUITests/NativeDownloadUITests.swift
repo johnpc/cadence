@@ -30,9 +30,11 @@ final class NativeDownloadUITests: XCTestCase {
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 90), "the web view never appeared")
 
-        // Home must have rendered (the tab bar is part of the signed-in shell).
+        // Wait for Home's own content, not just the tab bar: the bar is in the
+        // shell and appears first, and a tap while Home is still mounting is lost.
+        XCTAssertTrue(labelled(web, "label == %@", "Recently added").waitForExistence(timeout: 120), "Home never rendered")
         let books = labelled(web, "label == %@", "Books")
-        XCTAssertTrue(books.waitForExistence(timeout: 120), "no Books tab — did Home render?")
+        XCTAssertTrue(books.waitForExistence(timeout: 10), "no Books tab")
         shot(app, "01-home")
         books.tap()
 
