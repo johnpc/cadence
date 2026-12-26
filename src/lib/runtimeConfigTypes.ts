@@ -36,8 +36,11 @@ export interface RuntimeConfig {
   lidarrProxy?: boolean;
   /** When true, the CadenceConfig Jellyfin plugin exposes the Deezer playlist
    * import endpoint (POST /Cadence/Deezer/Import). Set by the plugin-config fetch
-   * (pluginConfigStore); gates the "Import from Deezer" screen. */
+   * (pluginConfigStore); gates the "Import a playlist" screen. */
   deezerImport?: boolean;
+  /** When true, that endpoint also accepts Apple Music playlist links. Set by the
+   * plugin-config fetch. */
+  appleMusicImport?: boolean;
   /** When true, the CadenceConfig Jellyfin plugin bridges to a Storyteller
    * server (`/Cadence/Storyteller/*`): karaoke-style read-along text for
    * audiobooks and a shared listening/reading position. Set by the plugin-config

@@ -15,8 +15,3 @@ export function parseDeezerPlaylistId(raw: string): string | null {
   const match = trimmed.match(/playlist\/(\d+)/i);
   return match ? match[1] : null;
 }
-
-/** True when the pasted text references a Deezer playlist we can try to import. */
-export function isValidDeezerPlaylist(raw: string): boolean {
-  return parseDeezerPlaylistId(raw) !== null;
-}

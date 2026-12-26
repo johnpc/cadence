@@ -4,6 +4,7 @@ import {
   configuredMarlinUrl,
   configuredServerUrl,
   lidarrProxyEnabled,
+  appleMusicImportEnabled,
   deezerImportEnabled,
   storytellerEnabled,
   marlinProxyEnabled,
@@ -63,6 +64,14 @@ describe('deezerImportEnabled', () => {
   it('is true only when deezerImport: true', () => {
     window.__CADENCE_CONFIG__ = { deezerImport: true };
     expect(deezerImportEnabled()).toBe(true);
+  });
+});
+
+describe('appleMusicImportEnabled', () => {
+  it('is true only when appleMusicImport: true', () => {
+    expect(appleMusicImportEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { appleMusicImport: true };
+    expect(appleMusicImportEnabled()).toBe(true);
   });
 });
 

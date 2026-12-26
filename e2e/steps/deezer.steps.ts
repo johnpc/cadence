@@ -9,7 +9,7 @@ const { When, Then } = createBdd();
 // artists. Deezer's public API needs no auth. (@requires-deploy only.)
 const PUBLIC_DEEZER_PLAYLIST = 'https://www.deezer.com/playlist/908622995';
 
-When('I open Import from Deezer', async ({ page }) => {
+When('I open the playlist import screen', async ({ page }) => {
   // The entry point shows in the Library toolbar only when the plugin advertises
   // the import endpoint — click-and-verify the route lands (Ionic can drop it).
   const btn = page.getByTestId('library-import-deezer');

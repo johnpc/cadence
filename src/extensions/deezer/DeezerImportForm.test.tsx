@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // IonInput/IonButton → plain elements so we can drive onIonInput and observe the
 // `disabled` attribute (the real web components consume both in jsdom).
@@ -33,7 +33,25 @@ vi.mock('@ionic/react', async (importOriginal) => {
 
 import { DeezerImportForm } from './DeezerImportForm';
 
+afterEach(() => {
+  delete window.__CADENCE_CONFIG__;
+});
+
 describe('DeezerImportForm', () => {
+  it('offers Apple Music only when the server can import from it', () => {
+    const link = { target: { value: 'https://music.apple.com/us/playlist/hits/pl.abc' } };
+    const { unmount } = render(<DeezerImportForm importing={false} onImport={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('deezer-url'), link);
+    expect(screen.getByTestId('deezer-import')).toBeDisabled();
+    unmount();
+
+    window.__CADENCE_CONFIG__ = { appleMusicImport: true };
+    render(<DeezerImportForm importing={false} onImport={vi.fn()} />);
+    expect(screen.getByPlaceholderText(/Apple Music or Deezer/)).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('deezer-url'), link);
+    expect(screen.getByTestId('deezer-import')).toBeEnabled();
+  });
+
   it('links to a Spotify→Deezer converter', () => {
     render(<DeezerImportForm importing={false} onImport={vi.fn()} />);
     const link = screen.getByTestId('deezer-spotify-help');

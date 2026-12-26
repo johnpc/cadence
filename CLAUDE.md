@@ -136,7 +136,7 @@ Features live under `src/features/<feature>/`; tests colocated. File conventions
   elsewhere `streamDownload` pipes the body into the blob store's `BlobSink` (Cache Storage on web,
   3 MiB base64 `appendFile` pieces on a native build without the plugin). `Directory.Data` on iOS IS
   the Documents directory — the native path and the Filesystem store must agree.
-- **Extensions** (`src/extensions/`): acquisition tools — Lidarr requests, Deezer import, Music
+- **Extensions** (`src/extensions/`): acquisition tools — Lidarr requests, playlist import, Music
   Grabber — are not the core client. Each is gated by one flag in `extensions/flags.ts` and reaches
   core screens only through `extensions/slots/*`; ESLint forbids core code from importing extension
   internals. A new acquisition feature goes here, off by default.

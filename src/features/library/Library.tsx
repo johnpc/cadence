@@ -6,8 +6,8 @@ import { isExtensionEnabled } from '../../extensions/flags';
 
 /** Your Library — one filterable list (Playlists / Albums / Artists), with
  * Liked Songs pinned as the first playlist. Requesting music now has its own
- * bottom tab (see AppTabs), so there's no request entry point here. "Import from
- * Deezer" appears only when the CadenceConfig plugin exposes the import endpoint. */
+ * bottom tab (see AppTabs), so there's no request entry point here. "Import a
+ * playlist" appears only when the CadenceConfig plugin exposes the import endpoint. */
 export function Library() {
   return (
     <BarPage
@@ -20,7 +20,7 @@ export function Library() {
               <IonIcon
                 slot="icon-only"
                 icon={cloudDownloadOutline}
-                aria-label="Import from Deezer"
+                aria-label="Import a playlist"
               />
             </IonButton>
           )}
