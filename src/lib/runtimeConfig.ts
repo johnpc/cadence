@@ -66,10 +66,16 @@ export function lidarrProxyEnabled(): boolean {
   return configFlag('lidarrProxy');
 }
 
-/** True when the CadenceConfig plugin exposes the Deezer import endpoint. Gates
- * the "Import from Deezer" screen (deezerApi calls POST /Cadence/Deezer/Import). */
+/** True when the CadenceConfig plugin exposes the playlist import endpoint. Gates
+ * the "Import a playlist" screen (deezerApi calls POST /Cadence/Deezer/Import). */
 export function deezerImportEnabled(): boolean {
   return configFlag('deezerImport');
+}
+
+/** True when that endpoint also accepts Apple Music playlists: the server admin has
+ * entered Apple Music credentials in the plugin, where they stay. */
+export function appleMusicImportEnabled(): boolean {
+  return configFlag('appleMusicImport');
 }
 
 /** True when the CadenceConfig plugin bridges to a Storyteller server. Gates

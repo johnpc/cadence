@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { IonButton, IonInput, IonSpinner } from '@ionic/react';
-import { isValidDeezerPlaylist } from './deezerUrl';
+import { importSources, parsePlaylistRef } from './playlistRef';
 import './deezer.css';
 
 /** How to move a Spotify playlist to Deezer, since Spotify's own API can't be
  * read by third-party apps. A free converter that maps Spotify → Deezer. */
 const SPOTIFY_HOWTO_URL = 'https://www.tunemymusic.com/transfer/spotify-to-deezer';
 
-/** The paste-a-Deezer-playlist form: a URL field, an Import button enabled only
+/** The paste-a-playlist-link form: a URL field, an Import button enabled only
  * for a valid playlist reference, and a link explaining how to get a Spotify
  * playlist onto Deezer first (Spotify itself can't be imported directly). */
 export function DeezerImportForm({
@@ -18,16 +18,16 @@ export function DeezerImportForm({
   onImport: (raw: string) => void;
 }) {
   const [value, setValue] = useState('');
-  const valid = isValidDeezerPlaylist(value);
+  const valid = parsePlaylistRef(value) !== null;
   return (
     <div className="deezer-form">
       <IonInput
         className="deezer-form__input"
         value={value}
-        placeholder="Paste a public Deezer playlist link"
+        placeholder={`Paste a public ${importSources()} playlist link`}
         onIonInput={(e) => setValue(e.detail.value ?? '')}
         data-testid="deezer-url"
-        aria-label="Deezer playlist link"
+        aria-label="Playlist link"
       />
       <IonButton
         expand="block"

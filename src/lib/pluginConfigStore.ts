@@ -23,6 +23,7 @@ interface PluginConfigResponse {
   CastReceiverAppId?: string;
   LidarrProxy?: boolean;
   DeezerImport?: boolean;
+  AppleMusicImport?: boolean;
   Storyteller?: boolean;
 }
 
@@ -39,7 +40,7 @@ function fillString(key: 'marlinUrl' | 'signupUrl' | 'castReceiverAppId', value?
  * wins). Keyed to the boolean flags so it can't target a string field. */
 function fillFlag(
   config: NonNullable<typeof window.__CADENCE_CONFIG__>,
-  key: 'deezerImport' | 'storyteller',
+  key: 'deezerImport' | 'appleMusicImport' | 'storyteller',
   value?: boolean,
 ): void {
   if (value === true && !config[key]) config[key] = true;
@@ -62,11 +63,12 @@ export async function hydratePluginConfig(): Promise<void> {
     const config = (window.__CADENCE_CONFIG__ ??= {});
     config.lidarrProxy = res.LidarrProxy === true;
     // Plain plugin-endpoint flags: each tells the client an extension endpoint is
-    // available (routes "Import from Deezer" to /Cadence/Deezer/Import). Only set
+    // available (routes "Import a playlist" to /Cadence/Deezer/Import). Only set
     // when the deploy didn't already (config.js wins). Older plugins also sent
     // HomeShelves/Audiobooks for retired fast paths; Home and Audiobooks are
     // always native now, so those are ignored.
     fillFlag(config, 'deezerImport', res.DeezerImport);
+    fillFlag(config, 'appleMusicImport', res.AppleMusicImport);
     fillFlag(config, 'storyteller', res.Storyteller);
   } catch {
     /* no plugin / offline / unauthenticated — keep existing config */

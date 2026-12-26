@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDeezerPlaylistId, isValidDeezerPlaylist } from './deezerUrl';
+import { parseDeezerPlaylistId } from './deezerUrl';
 
 describe('parseDeezerPlaylistId', () => {
   it('extracts the id from a full Deezer URL', () => {
@@ -31,14 +31,6 @@ describe('parseDeezerPlaylistId', () => {
   it('returns null when there is no playlist id', () => {
     expect(parseDeezerPlaylistId('https://www.deezer.com/artist/123')).toBeNull();
     expect(parseDeezerPlaylistId('not a link')).toBeNull();
-  });
-});
-
-describe('isValidDeezerPlaylist', () => {
-  it('is true for a valid reference and false otherwise', () => {
-    expect(isValidDeezerPlaylist('https://www.deezer.com/playlist/1')).toBe(true);
-    expect(isValidDeezerPlaylist('42')).toBe(true);
-    expect(isValidDeezerPlaylist('')).toBe(false);
-    expect(isValidDeezerPlaylist('https://open.spotify.com/playlist/abc')).toBe(false);
+    expect(parseDeezerPlaylistId('https://open.spotify.com/playlist/abc')).toBeNull();
   });
 });

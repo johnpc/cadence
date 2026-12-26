@@ -45,7 +45,7 @@ describe('importDeezerPlaylist', () => {
   it('rejects an input that is not a Deezer playlist before any fetch', async () => {
     const f = vi.fn();
     vi.stubGlobal('fetch', f);
-    await expect(importDeezerPlaylist('not-a-link')).rejects.toThrow(/Deezer playlist link/);
+    await expect(importDeezerPlaylist('not-a-link')).rejects.toThrow(/playlist link from Deezer/);
     expect(f).not.toHaveBeenCalled();
   });
 
@@ -59,7 +59,7 @@ describe('importDeezerPlaylist', () => {
 
   it('maps a 400 to a public-playlist hint', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400 } as Response));
-    await expect(importDeezerPlaylist('908622995')).rejects.toThrow(/public on Deezer/);
+    await expect(importDeezerPlaylist('908622995')).rejects.toThrow(/make sure it’s public/);
   });
 
   it('throws on any other non-2xx', async () => {

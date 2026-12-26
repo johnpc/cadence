@@ -22,6 +22,7 @@ describe('hydratePluginConfig', () => {
       CastReceiverAppId: 'ABC123',
       LidarrProxy: true,
       DeezerImport: true,
+      AppleMusicImport: true,
       Storyteller: true,
       // An OLDER plugin still advertising the retired fast paths: ignored.
       HomeShelves: true,
@@ -34,6 +35,7 @@ describe('hydratePluginConfig', () => {
       castReceiverAppId: 'ABC123',
       lidarrProxy: true,
       deezerImport: true,
+      appleMusicImport: true,
       storyteller: true,
     });
     const raw = window.__CADENCE_CONFIG__ as Record<string, unknown>;
