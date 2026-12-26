@@ -60,7 +60,7 @@ if [ "${1:-}" = "cleanup" ]; then
   exec bash "$ROOT/scripts/e2e-jellyfin.sh" down
 fi
 
-free_port() { python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'; }
+free_port() { python3 scripts/free-port.py; }
 export E2E_JELLYFIN_PORT="${E2E_JELLYFIN_PORT:-$(free_port)}"
 PROXY_PORT="$(free_port)"
 JF_URL="http://127.0.0.1:$E2E_JELLYFIN_PORT"
