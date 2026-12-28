@@ -37,9 +37,9 @@ Feature: Community book scores
   Scenario: On a phone the score still fits the row
     Given the server serves community scores for the fixture books
     And I am signed in
-    And the app is shown at phone width
     When I open the Audiobooks tab
     Then I see the audiobook library with books
+    When the app is shown at phone width
     Then the row for "Harbor Winds" shows a community score of "4.3"
     And the row for "Harbor Winds" keeps its title and author in view
 

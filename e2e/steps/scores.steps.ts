@@ -39,7 +39,12 @@ async function fixtureScores() {
   return { UpdatedAt: '2026-12-28T06:00:00Z', Scores };
 }
 
-const rows = (page: Page) => page.getByTestId('audiobooks').getByTestId('book-row');
+/** Rows of the MAIN list only — a book the suite has played also sits in the
+ * "Continue listening" section above it, which would double every match. */
+const rows = (page: Page) =>
+  page.locator(
+    '[data-testid="audiobooks"] section:not([data-testid="audiobooks-highlights"]) [data-testid="book-row"]',
+  );
 const rowOf = (page: Page, title: string) =>
   rows(page).filter({ has: page.locator('.track-row__title', { hasText: title }) });
 
@@ -61,7 +66,7 @@ Given('the server serves no community scores', async ({ page }) => {
   await page.route('**/Cadence/Books/Scores', (route) => route.fulfill({ status: 404 }));
 });
 
-Given('the app is shown at phone width', async ({ page }) => {
+When('the app is shown at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
