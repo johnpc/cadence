@@ -11,12 +11,14 @@ import { favoriteWrittenFor, noteFavoriteWritten } from '../../../lib/favoriteGu
 
 function api(): { [K in keyof ReportApi]: ReturnType<typeof vi.fn> } & ReportApi {
   return {
-    start: vi.fn(() => Promise.resolve()),
-    progress: vi.fn(() => Promise.resolve()),
-    stopped: vi.fn(() => Promise.resolve()),
+    start: vi.fn(() => Promise.resolve(true)),
+    progress: vi.fn(() => Promise.resolve(true)),
+    stopped: vi.fn(() => Promise.resolve(true)),
     reassertFavorite: vi.fn(() => Promise.resolve()),
-    save: vi.fn(() => Promise.resolve()),
+    save: vi.fn(() => Promise.resolve(true)),
     beacon: vi.fn(() => true),
+    queuePlay: vi.fn(),
+    notePosition: vi.fn(),
   };
 }
 
@@ -117,6 +119,58 @@ describe('attachPlaybackReporting', () => {
     await flush();
     expect(reports.progress).not.toHaveBeenCalled();
     expect(onReported).not.toHaveBeenCalled();
+    expect(reports.queuePlay).toHaveBeenCalledWith('a', false);
+  });
+
+  it('a Start the server did not take goes to the play outbox; one it took does not', async () => {
+    const { engine } = startedEngine();
+    const reports = api();
+    reports.start.mockReturnValueOnce(Promise.resolve(false));
+    const onReported = vi.fn();
+    attachPlaybackReporting(engine, onReported, reports);
+    engine.playQueue([track('a'), track('bk', { Type: 'AudioBook' })], 0);
+    await flush();
+    expect(reports.queuePlay).toHaveBeenCalledWith('a', false);
+    expect(onReported).not.toHaveBeenCalled();
+    engine.next();
+    await flush();
+    expect(reports.start).toHaveBeenCalledWith('bk');
+    expect(onReported).toHaveBeenCalledTimes(1);
+    expect(reports.queuePlay).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a book's position when the report or the save did not land", async () => {
+    const { engine, audio } = startedEngine();
+    const reports = api();
+    const off = attachPlaybackReporting(engine, vi.fn(), reports);
+    engine.playQueue([track('bk', { Type: 'AudioBook' })], 0);
+    audio.tick(600);
+    // The Progress report fails: nothing is saved, the position is kept.
+    reports.progress.mockReturnValueOnce(Promise.resolve(false));
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    await flush();
+    expect(reports.save).not.toHaveBeenCalled();
+    expect(reports.notePosition).toHaveBeenCalledWith('bk', 600);
+    // The report lands but the save does not: kept too.
+    audio.tick(650);
+    reports.save.mockReturnValueOnce(Promise.resolve(false));
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    await flush();
+    await flush(); // report → save → keep is a longer chain
+    expect(reports.notePosition).toHaveBeenCalledWith('bk', 650);
+    // Both land: nothing more is kept.
+    audio.tick(700);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    await flush();
+    await flush();
+    expect(reports.notePosition).toHaveBeenCalledTimes(2);
+    // Stopped fails on detach: the final position is kept.
+    audio.tick(720);
+    reports.stopped.mockReturnValueOnce(Promise.resolve(false));
+    off();
+    await flush();
+    await flush();
+    expect(reports.notePosition).toHaveBeenLastCalledWith('bk', 720);
   });
 
   it('audiobooks save their position after each report and beacon it on pagehide', async () => {

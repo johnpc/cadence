@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../../lib/jellyfinPlayback', () => ({
-  reportPlaybackStart: vi.fn(() => Promise.resolve()),
-  reportPlaybackProgress: vi.fn(() => Promise.resolve()),
-  reportPlaybackStopped: vi.fn(() => Promise.resolve()),
-  savePlaybackPosition: vi.fn(() => Promise.resolve()),
+  reportPlaybackStart: vi.fn(() => Promise.resolve(true)),
+  reportPlaybackProgress: vi.fn(() => Promise.resolve(true)),
+  reportPlaybackStopped: vi.fn(() => Promise.resolve(true)),
+  savePlaybackPosition: vi.fn(() => Promise.resolve(true)),
   beaconPlaybackPosition: vi.fn(() => true),
 }));
 vi.mock('../../../lib/jellyfinItems', () => ({ getInstantMix: vi.fn(() => Promise.resolve([])) }));

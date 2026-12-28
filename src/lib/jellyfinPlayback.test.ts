@@ -46,10 +46,18 @@ describe('jellyfinPlayback', () => {
     expect(f.mock.calls[0][0]).toContain('/Sessions/Playing/Stopped');
   });
 
-  it('swallows errors so reporting never breaks playback', async () => {
+  it('swallows errors so reporting never breaks playback, answering false', async () => {
     setSession({ token: 't', userId: 'uid' });
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network')));
-    await expect(reportPlaybackStart('song1')).resolves.toBeUndefined();
+    await expect(reportPlaybackStart('song1')).resolves.toBe(false);
+    await expect(savePlaybackPosition('book1', 9)).resolves.toBe(false);
+  });
+
+  it('answers true when the server took the report', async () => {
+    setSession({ token: 't', userId: 'uid' });
+    okFetch();
+    await expect(reportPlaybackStart('song1')).resolves.toBe(true);
+    await expect(savePlaybackPosition('book1', 9)).resolves.toBe(true);
   });
 
   it('savePlaybackPosition writes the resume position to the item UserData', async () => {

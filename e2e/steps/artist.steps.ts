@@ -79,9 +79,11 @@ Then('I see related artists to explore', async ({ page }) => {
   // artists yield related picks, but a sparse mix can legitimately produce none
   // (the section then renders nothing) — so accept either the populated section
   // or its documented absence, never a hung spinner.
+  // `.first()` on the union: when BOTH are attached the `or` would resolve to
+  // two elements and fail strict mode, though that is the happiest outcome.
   const related = page.getByTestId('related-artist').first();
   const albums = page.getByTestId('artist-albums');
-  await expect(related.or(albums)).toBeAttached({ timeout: DATA_WAIT });
+  await expect(related.or(albums).first()).toBeAttached({ timeout: DATA_WAIT });
 });
 
 When('I follow the artist', async ({ page }) => {

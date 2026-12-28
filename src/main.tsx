@@ -28,6 +28,10 @@ void import('./lib/diagnostics/initDiagnostics').then((m) => m.initDiagnostics()
 
 // Send likes made offline (kept on disk) whenever the server is reachable again.
 startLikeOutboxSync(queryClient);
+// Record plays made offline the same way (they also cover what the iOS native
+// reporter missed). Not needed for first paint: its own chunk keeps the entry
+// inside its size budget.
+void import('./features/player/playOutboxSync').then((m) => m.startPlayOutboxSync(queryClient));
 
 // iOS app: index downloads the background URLSession finished while the web
 // layer was away, and re-attach to the ones still running (own chunk; native only).

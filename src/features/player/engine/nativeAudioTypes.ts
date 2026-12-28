@@ -1,4 +1,5 @@
 import type { PluginListenerHandle } from '@capacitor/core';
+import type { PendingPlay } from '../playOutbox';
 
 /** The shapes shared with ios/App/App/NativeAudioPlugin.swift — the plugin's
  * state snapshot, its queue window items, its playback reports, and the plugin
@@ -53,6 +54,10 @@ export interface NativeAudioPlugin {
   /** Simulator validation support: whether this is the simulator, and whether the
    * launch asked for the liked songs to start playing at boot. */
   getEnvironment(): Promise<{ simulator: boolean; autoplay: boolean }>;
+  /** Take (and forget) the plays the native reporter could not deliver — a
+   * Start the server never took, or an audiobook position — so the web's play
+   * outbox records them once the server answers again. */
+  drainUnreported(): Promise<{ plays: PendingPlay[] }>;
   addListener(event: 'state', cb: (state: NativeAudioState) => void): Promise<PluginListenerHandle>;
   addListener(event: 'reported', cb: (e: NativeReport) => void): Promise<PluginListenerHandle>;
 }
