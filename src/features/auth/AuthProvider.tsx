@@ -6,7 +6,6 @@ import { ensureDeviceId } from '../../lib/deviceId';
 import { hydrateServerUrl } from '../../lib/serverUrlStore';
 import { hydrateMarlin } from '../../lib/marlinStore';
 import { hydrateMusicGrabber } from '../../lib/musicGrabberStore';
-import { hydratePluginConfig } from '../../lib/pluginConfigStore';
 import { onSessionExpired } from '../../lib/sessionExpiry';
 import { attachSessionRetry } from './sessionRetry';
 import { queryClient } from '../../lib/queryClient';
@@ -39,7 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Once signed in, ask the server's CadenceConfig plugin (if installed) for
     // the client config — marlin/signup/cast URLs + the Lidarr proxy flag. This
     // is what makes those features work on native iOS (no nginx config.js there).
-    if (resolved.status === 'authenticated') await hydratePluginConfig();
+    // Loaded on demand: it runs once per sign-in, so it has no place in the
+    // entry bundle (which sits at the edge of its size budget).
+    if (resolved.status === 'authenticated') {
+      const { hydratePluginConfig } = await import('../../lib/pluginConfigStore');
+      await hydratePluginConfig();
+    }
   }, []);
 
   useEffect(() => {

@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
 import { GenreChips } from '../../components/GenreChips';
 import { BookHeader } from './BookHeader';
+import { BookRatingBlock } from './BookRatingBlock';
 import { BookFacts } from './BookFacts';
 import { BookAbout } from './BookAbout';
 import { BookParts } from './BookParts';
@@ -13,7 +14,7 @@ import { useBook } from './useBook';
 import './bookDetail.css';
 
 /** One audiobook: cover + title + author + whole-book progress + Resume/Play and
- * download (BookHeader), genres, the book's description, a facts block (length,
+ * download (BookHeader), the user's star rating (BookRatingBlock, plugin only), genres, the book's description, a facts block (length,
  * parts, year, date added), and finally the chapter/part list — BookParts for a
  * multi-file book, BookChapters (embedded m4b markers) for a single-file one —
  * then the author's other books (MoreByAuthor).
@@ -40,6 +41,7 @@ export function BookDetail() {
         {book && (
           <div data-testid="book-detail">
             <BookHeader book={book} />
+            <BookRatingBlock book={book} />
             <GenreChips genres={book.book.Genres} />
             <BookAbout overview={book.book.Overview} />
             <BookFacts book={book} />

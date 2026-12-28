@@ -7,6 +7,7 @@ import {
   appleMusicImportEnabled,
   deezerImportEnabled,
   storytellerEnabled,
+  bookRatingsEnabled,
   marlinProxyEnabled,
   signupUrl,
 } from './runtimeConfig';
@@ -82,6 +83,14 @@ describe('storytellerEnabled', () => {
   it('is true only when storyteller: true', () => {
     window.__CADENCE_CONFIG__ = { storyteller: true };
     expect(storytellerEnabled()).toBe(true);
+  });
+});
+
+describe('bookRatingsEnabled', () => {
+  it('is false with no config and true only for an explicit true', () => {
+    expect(bookRatingsEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookRatings: true };
+    expect(bookRatingsEnabled()).toBe(true);
   });
 });
 

@@ -34,7 +34,10 @@ Then('{string} is listed again', async ({ page }, title: string) => {
 
 When('I open the book {string}', async ({ page }, title: string) => {
   await rowOf(page, title).getByTestId('book-row-open').click({ timeout: DATA_WAIT });
-  await expect(page.getByTestId('book-title')).toHaveText(title, { timeout: DATA_WAIT });
+  // Ionic keeps a previously opened book's page mounted in the tab's outlet
+  // (and re-renders it for the new route), so a scenario that opens a second
+  // book sees two titles: the page just pushed is the LAST one in the DOM.
+  await expect(page.getByTestId('book-title').last()).toHaveText(title, { timeout: DATA_WAIT });
 });
 
 Then("the book's page says it is still aligning", async ({ page }) => {

@@ -77,6 +77,14 @@
   line-height: 1;
 }
 
+/* "★ 4": the star hugs its number, in the same accent as the other marks. */
+.book-row__rating {
+  gap: var(--cad-space-1);
+  font-size: var(--cad-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The row's one action target besides the cover: the "…" menu. */
 .book-row__more {
   flex-shrink: 0;

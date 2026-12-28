@@ -83,3 +83,9 @@ export function appleMusicImportEnabled(): boolean {
 export function storytellerEnabled(): boolean {
   return configFlag('storyteller');
 }
+
+/** True when the CadenceConfig plugin stores per-user book ratings. Gates the
+ * star controls (BookRatingBlock, the row's rating glyph, the "Your rating" sort). */
+export function bookRatingsEnabled(): boolean {
+  return configFlag('bookRatings');
+}

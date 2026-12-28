@@ -25,6 +25,7 @@ interface PluginConfigResponse {
   DeezerImport?: boolean;
   AppleMusicImport?: boolean;
   Storyteller?: boolean;
+  BookRatings?: boolean;
 }
 
 /** Merge a string value into the config only when it's non-empty AND not already
@@ -40,7 +41,7 @@ function fillString(key: 'marlinUrl' | 'signupUrl' | 'castReceiverAppId', value?
  * wins). Keyed to the boolean flags so it can't target a string field. */
 function fillFlag(
   config: NonNullable<typeof window.__CADENCE_CONFIG__>,
-  key: 'deezerImport' | 'appleMusicImport' | 'storyteller',
+  key: 'deezerImport' | 'appleMusicImport' | 'storyteller' | 'bookRatings',
   value?: boolean,
 ): void {
   if (value === true && !config[key]) config[key] = true;
@@ -70,6 +71,7 @@ export async function hydratePluginConfig(): Promise<void> {
     fillFlag(config, 'deezerImport', res.DeezerImport);
     fillFlag(config, 'appleMusicImport', res.AppleMusicImport);
     fillFlag(config, 'storyteller', res.Storyteller);
+    fillFlag(config, 'bookRatings', res.BookRatings);
   } catch {
     /* no plugin / offline / unauthenticated — keep existing config */
   } finally {

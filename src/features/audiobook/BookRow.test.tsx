@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { useLocation } from 'react-router-dom';
 import { BookRow } from './BookRow';
+import { QueryClient } from '@tanstack/react-query';
 import { renderWithProviders, stubPlayer } from '../../test/renderWithProviders';
+import { markConfigHydrated } from '../../lib/pluginConfigHydration';
+import { BOOK_RATINGS_KEY } from './useBookRatings';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -121,5 +124,15 @@ describe('BookRow', () => {
     renderWithProviders(<BookRow book={started} />, { player: stubPlayer() });
     expect(screen.getByTestId('book-row-progress')).toBeInTheDocument();
     expect(screen.getByText(/25% ·/)).toBeInTheDocument();
+  });
+
+  it('shows the user’s stars at the end of the meta line when the book is rated', () => {
+    window.__CADENCE_CONFIG__ = { bookRatings: true };
+    markConfigHydrated();
+    const client = new QueryClient();
+    client.setQueryData(BOOK_RATINGS_KEY, { s: 4 });
+    renderWithProviders(<BookRow book={single} />, { player: stubPlayer(), client });
+    expect(screen.getByTestId('book-rating-glyph')).toHaveTextContent('4');
+    delete window.__CADENCE_CONFIG__;
   });
 });

@@ -24,6 +24,7 @@ describe('hydratePluginConfig', () => {
       DeezerImport: true,
       AppleMusicImport: true,
       Storyteller: true,
+      BookRatings: true,
       // An OLDER plugin still advertising the retired fast paths: ignored.
       HomeShelves: true,
       Audiobooks: true,
@@ -37,6 +38,7 @@ describe('hydratePluginConfig', () => {
       deezerImport: true,
       appleMusicImport: true,
       storyteller: true,
+      bookRatings: true,
     });
     const raw = window.__CADENCE_CONFIG__ as Record<string, unknown>;
     expect(raw.homeShelves).toBeUndefined();
@@ -68,6 +70,7 @@ describe('hydratePluginConfig', () => {
       LidarrProxy: false,
       DeezerImport: false,
       Storyteller: false,
+      BookRatings: false,
     });
     await hydratePluginConfig();
     expect(window.__CADENCE_CONFIG__?.marlinUrl).toBeUndefined();
@@ -75,6 +78,7 @@ describe('hydratePluginConfig', () => {
     expect(window.__CADENCE_CONFIG__?.lidarrProxy).toBe(false);
     expect(window.__CADENCE_CONFIG__?.deezerImport).toBeUndefined();
     expect(window.__CADENCE_CONFIG__?.storyteller).toBeUndefined();
+    expect(window.__CADENCE_CONFIG__?.bookRatings).toBeUndefined();
   });
 
   it('swallows a fetch failure (no plugin / offline) and leaves config untouched', async () => {

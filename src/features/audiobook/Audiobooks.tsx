@@ -7,7 +7,8 @@ import { FinishedSections } from './FinishedSections';
 import { groupBooks } from './groupBooks';
 import { filterBooks } from './filterBooks';
 import { highlightBooks } from './highlightBooks';
-import { sortBooks, type BookSort } from './sortBooks';
+import { bookSortOptions, sortBooks, type BookSort } from './sortBooks';
+import { useBookRatings, useBookRatingsEnabled } from './useBookRatings';
 import { useAudiobookLibrary } from './useAudiobookLibrary';
 import { bookOutline } from 'ionicons/icons';
 import { useStore } from '../../lib/store';
@@ -25,7 +26,8 @@ import { emptyCopy, sectionTitle } from './audiobookCopy';
  * one finished or clear its progress from its "…" menu to take it off), and the
  * full book list with multi-file books collapsed into one row (groupBooks).
  * Search filters the full list; sort orders it (A–Z / recently added / recently
- * played / recently finished); the highlights hide while searching. Sorted A–Z,
+ * played / recently finished / your rating, the last only with a ratings
+ * plugin); the highlights hide while searching. Sorted A–Z,
  * the list is split into letter sections with an A–Z rail to jump by
  * (AudiobookSections). The Finished chip turns the tab into a reading log:
  * only finished books, newest first, in year sections with each row dated
@@ -38,6 +40,8 @@ export function Audiobooks() {
   const [query, setQuery] = useState('');
   const [chosenSort, setChosenSort] = useState<BookSort | null>(null);
   const readAlong = useReadAlongLibrary();
+  const ratings = useBookRatings();
+  const ratingsEnabled = useBookRatingsEnabled();
   const storedFilter = useStore(bookFilterStore);
   const storedHide = useStore(hideFinishedStore);
   const filter = effectiveBookFilter(storedFilter, readAlong);
@@ -48,7 +52,10 @@ export function Audiobooks() {
     () => applyFinishedFilter(applyBookFilter(groupBooks(books), filter, readAlong), hideFinished),
     [books, filter, readAlong, hideFinished],
   );
-  const shown = useMemo(() => sortBooks(filterBooks(grouped, query), sort), [grouped, query, sort]);
+  const shown = useMemo(
+    () => sortBooks(filterBooks(grouped, query), sort, ratings),
+    [grouped, query, sort, ratings],
+  );
   // Resolve the raw resumable/favorite PART items to their grouped books, so the
   // top section shows real book rows (not orphan chapter fragments like "Preface").
   const topBooks = useMemo(() => highlightBooks(highlights, grouped), [highlights, grouped]);
@@ -67,7 +74,13 @@ export function Audiobooks() {
       emptyIcon={bookOutline}
     >
       <div data-testid="audiobooks">
-        <AudiobookControls query={query} onQuery={setQuery} sort={sort} onSort={setChosenSort} />
+        <AudiobookControls
+          query={query}
+          onQuery={setQuery}
+          sort={sort}
+          onSort={setChosenSort}
+          sorts={bookSortOptions(ratingsEnabled)}
+        />
         <BookFilterChips
           filter={filter}
           onChange={(f) => bookFilterStore.set(f)}

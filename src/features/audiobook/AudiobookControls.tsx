@@ -1,19 +1,22 @@
 import { IonSearchbar, IonSelect, IonSelectOption } from '@ionic/react';
-import { BOOK_SORTS, type BookSort } from './sortBooks';
+import { bookSortOptions, type BookSort } from './sortBooks';
 import './audiobookControls.css';
 
 /** The Audiobooks tools row: a "Find an audiobook" box and a sort selector
- * (A–Z / Recently added / Recently played). Mirrors LikedSongsControls. */
+ * (A–Z / Recently added / Recently played / Your rating). Mirrors LikedSongsControls. */
 export function AudiobookControls({
   query,
   onQuery,
   sort,
   onSort,
+  sorts = bookSortOptions(false),
 }: {
   query: string;
   onQuery: (q: string) => void;
   sort: BookSort;
   onSort: (s: BookSort) => void;
+  /** The sorts this server offers (bookSortOptions); without ratings by default. */
+  sorts?: { value: BookSort; label: string }[];
 }) {
   return (
     <div className="ab-tools">
@@ -32,7 +35,7 @@ export function AudiobookControls({
         data-testid="audiobook-sort"
         onIonChange={(e) => onSort(e.detail.value as BookSort)}
       >
-        {BOOK_SORTS.map((s) => (
+        {sorts.map((s) => (
           <IonSelectOption key={s.value} value={s.value}>
             {s.label}
           </IonSelectOption>

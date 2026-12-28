@@ -10,6 +10,7 @@ vi.mock('../toast/useToast', () => ({ useToast: () => toast }));
 
 import { markPlayed, unmarkPlayed } from '../../lib/jellyfinPlayed';
 import { useFinishedToggle } from './useFinishedToggle';
+import { ratePromptStore } from './ratePromptStore';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -56,6 +57,8 @@ describe('useFinishedToggle', () => {
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(markPlayed).toHaveBeenCalledWith('a');
     expect(markPlayed).toHaveBeenCalledWith('b');
+    // Finishing invites a rating on the book's page (once, while unrated).
+    expect(ratePromptStore.get()).toBe('a');
     expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
       ['audiobooks'],
       ['audiobooks-resumable'],
@@ -63,11 +66,23 @@ describe('useFinishedToggle', () => {
   });
 
   it('clears the played flag on every part when already finished', async () => {
+    ratePromptStore.set('a');
     const { result } = renderHook(() => useFinishedToggle(book([part('a', true)])), { wrapper });
     act(() => result.current.toggle());
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(unmarkPlayed).toHaveBeenCalledWith('a');
     expect(result.current.finished).toBe(false);
+    // Un-finishing withdraws this book's own rating invitation…
+    expect(ratePromptStore.get()).toBeNull();
+  });
+
+  it('un-finishing one book never clears another book’s pending rating invitation', async () => {
+    ratePromptStore.set('other');
+    const { result } = renderHook(() => useFinishedToggle(book([part('a', true)])), { wrapper });
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    expect(ratePromptStore.get()).toBe('other');
+    ratePromptStore.set(null);
   });
 
   it('rolls back and toasts when the server says no', async () => {

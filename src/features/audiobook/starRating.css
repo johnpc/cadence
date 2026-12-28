@@ -1,0 +1,42 @@
+/* Five tappable stars. Lit stars take the accent; the rest sit quiet. Each star
+   is a comfortable touch target (the icon is centred in it) and the whole group
+   stays on one line. */
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-1);
+}
+
+.star-rating__star {
+  border: none;
+  background: none;
+  padding: var(--cad-space-1);
+  margin: 0;
+  cursor: pointer;
+  line-height: 0;
+  color: var(--cad-text-tertiary);
+  font-size: var(--cad-icon-lg);
+  border-radius: var(--cad-radius-thumb);
+}
+
+.star-rating__star--lit {
+  color: var(--cad-accent);
+}
+
+/* Only pointers that can hover get a hover state — on touch it would stick
+   to the last tapped star. */
+@media (hover: hover) {
+  .star-rating__star:hover {
+    color: var(--cad-accent-text);
+  }
+}
+
+.star-rating__star:focus-visible {
+  outline: 2px solid var(--cad-accent);
+  outline-offset: 2px;
+}
+
+.star-rating__star:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
