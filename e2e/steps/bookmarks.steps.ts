@@ -273,7 +273,9 @@ Then(
 When('I delete the bookmark at {string}', async ({ page }, time: string) => {
   await rowAt(page, time).getByTestId('bookmark-row-more').click();
   await page.locator('ion-action-sheet').getByRole('button', { name: 'Delete bookmark' }).click();
-  const alert = page.locator('ion-alert');
+  // Pick OUR alert by header: Ionic keeps earlier alerts (e.g. "New playlist")
+  // in the DOM, hidden, so a bare ion-alert locator is ambiguous.
+  const alert = page.locator('ion-alert[header="Delete bookmark?"]');
   await expect(alert).toBeVisible({ timeout: DATA_WAIT });
   await alert.getByRole('button', { name: 'Delete' }).click();
   await expect(alert).toBeHidden({ timeout: DATA_WAIT });
