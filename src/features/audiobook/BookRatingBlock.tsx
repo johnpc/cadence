@@ -36,7 +36,7 @@ export function BookRatingBlock({ book }: { book: Book }) {
         }}
       />
       <span className="cad-meta book-rating__hint" data-testid="book-rating-hint">
-        {rating > 0 ? `${rating} of 5 · tap again to clear` : 'Only you see this'}
+        {rating > 0 ? `${rating} of 5 · pick the same star again to clear` : 'Only you see this'}
       </span>
     </section>
   );

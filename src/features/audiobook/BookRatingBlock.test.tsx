@@ -50,7 +50,9 @@ describe('BookRatingBlock', () => {
     rating = 4;
     renderWithProviders(<BookRatingBlock book={book} />);
     expect(screen.getByTestId('star-rating')).toHaveAttribute('data-value', '4');
-    expect(screen.getByTestId('book-rating-hint')).toHaveTextContent('4 of 5 · tap again to clear');
+    expect(screen.getByTestId('book-rating-hint')).toHaveTextContent(
+      '4 of 5 · pick the same star again to clear',
+    );
   });
 
   it('rates through the hook when a star is tapped', async () => {

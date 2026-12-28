@@ -1,6 +1,7 @@
 import { createBdd } from 'playwright-bdd';
 import { expect, type Page } from '@playwright/test';
 import { DATA_WAIT } from './timeouts';
+import { navigate } from './app-shell.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -70,7 +71,7 @@ When('I rate the book {int} stars', async ({ page }, n: number) => {
   await stars(page).getByTestId(`star-${n}`).click();
 });
 
-When('I tap the lit {int}-star rating again', async ({ page }, n: number) => {
+When('I pick the lit {int}-star rating again', async ({ page }, n: number) => {
   const star = stars(page).getByTestId(`star-${n}`);
   await expect(star).toHaveAttribute('aria-checked', 'true', { timeout: DATA_WAIT });
   await star.click();
@@ -83,7 +84,9 @@ Then("the book's rating reads {int} stars", async ({ page, $testInfo }, n: numbe
     'aria-checked',
     'true',
   );
-  await expect(page.getByTestId('book-rating-hint')).toHaveText(`${n} of 5 · tap again to clear`);
+  await expect(page.getByTestId('book-rating-hint')).toHaveText(
+    `${n} of 5 · pick the same star again to clear`,
+  );
   await page.screenshot({ path: $testInfo.outputPath(`book-rating-${n}-stars.png`) });
 });
 
@@ -133,19 +136,29 @@ Then('the row for {string} shows no rating', async ({ page }, title: string) => 
   });
 });
 
-Then("the row's rating still shows on a phone-sized screen", async ({ page, $testInfo }) => {
-  const desktop = page.viewportSize() ?? { width: 1280, height: 720 };
-  await page.setViewportSize({ width: 390, height: 844 });
-  const glyph = page.getByTestId('book-rating-glyph').first();
-  await expect(glyph).toBeVisible({ timeout: DATA_WAIT });
-  // Not just present: fully inside the 390 px viewport (the meta line must
-  // ellipsize the author, never push the stars off the edge).
-  const box = await glyph.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: $testInfo.outputPath('books-row-rated-phone.png') });
-  await page.setViewportSize(desktop);
-});
+Then(
+  'the row for {string} shows its {int}-star rating on a phone-sized screen',
+  async ({ page, $testInfo }, title: string, n: number) => {
+    // A real phone layout, not a resized desktop one: set the viewport, reload so
+    // the shell mounts for that width (no stale desktop page underneath), and
+    // open the Books tab through the tab bar.
+    const desktop = page.viewportSize() ?? { width: 1280, height: 720 };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await navigate(page, 'Audiobooks');
+    const glyph = rowOf(page, title).getByTestId('book-rating-glyph');
+    await expect(glyph).toHaveText(String(n), { timeout: DATA_WAIT });
+    // Fully inside the 390 px viewport: the meta line ellipsizes the author, it
+    // never pushes the stars off the edge.
+    const box = await glyph.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: $testInfo.outputPath('books-row-rated-phone.png') });
+    await page.setViewportSize(desktop);
+    await page.reload();
+    await navigate(page, 'Audiobooks');
+  },
+);
 
 When('I sort the books by {string}', async ({ page }, label: string) => {
   // IonSelect popover: see library-view.steps for why we wait for any previous
@@ -157,12 +170,22 @@ When('I sort the books by {string}', async ({ page }, label: string) => {
   await expect(popover).toHaveCount(0, { timeout: DATA_WAIT });
 });
 
-Then('the first book listed is {string}', async ({ page }, title: string) => {
-  // The highlights section (Continue listening) may precede the list; the
-  // sorted list is the LAST section's rows.
-  const list = page.getByTestId('audiobooks').locator('section').last().getByTestId('book-row');
-  await expect(list.first()).toContainText(title, { timeout: DATA_WAIT });
-});
+Then(
+  'the books are listed as {string}, {string}, then the rest',
+  async ({ page }, first: string, second: string) => {
+    // The sorted list is the LAST section's rows (Continue listening may precede
+    // it). Both named books must lead, in this order — a stable sort that merely
+    // kept the alphabetical order would fail this.
+    const list = page.getByTestId('audiobooks').locator('section').last().getByTestId('book-row');
+    await expect(list.nth(0).locator('.track-row__title')).toHaveText(first, {
+      timeout: DATA_WAIT,
+    });
+    await expect(list.nth(1).locator('.track-row__title')).toHaveText(second, {
+      timeout: DATA_WAIT,
+    });
+    expect(await list.count()).toBeGreaterThan(2);
+  },
+);
 
 Then("the book's page invites me to rate it", async ({ page, $testInfo }) => {
   const block = page.getByTestId('book-rating');

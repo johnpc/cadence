@@ -29,6 +29,7 @@ export function BookStateGlyphs({
         <span
           className="book-row__glyph book-row__rating"
           data-testid="book-rating-glyph"
+          role="img"
           aria-label={`Your rating: ${rating} of 5`}
           title="Your rating"
         >

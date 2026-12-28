@@ -23,8 +23,12 @@
   color: var(--cad-accent);
 }
 
-.star-rating__star:hover {
-  color: var(--cad-accent-text);
+/* Only pointers that can hover get a hover state — on touch it would stick
+   to the last tapped star. */
+@media (hover: hover) {
+  .star-rating__star:hover {
+    color: var(--cad-accent-text);
+  }
 }
 
 .star-rating__star:focus-visible {

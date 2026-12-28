@@ -79,7 +79,7 @@
 
 /* "★ 4": the star hugs its number, in the same accent as the other marks. */
 .book-row__rating {
-  gap: 2px;
+  gap: var(--cad-space-1);
   font-size: var(--cad-text-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;

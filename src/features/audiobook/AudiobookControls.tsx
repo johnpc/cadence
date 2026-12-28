@@ -1,5 +1,5 @@
 import { IonSearchbar, IonSelect, IonSelectOption } from '@ionic/react';
-import { BOOK_SORTS, type BookSort } from './sortBooks';
+import { bookSortOptions, type BookSort } from './sortBooks';
 import './audiobookControls.css';
 
 /** The Audiobooks tools row: a "Find an audiobook" box and a sort selector
@@ -9,13 +9,13 @@ export function AudiobookControls({
   onQuery,
   sort,
   onSort,
-  sorts = BOOK_SORTS,
+  sorts = bookSortOptions(false),
 }: {
   query: string;
   onQuery: (q: string) => void;
   sort: BookSort;
   onSort: (s: BookSort) => void;
-  /** The sorts this server offers (bookSortOptions); all of them by default. */
+  /** The sorts this server offers (bookSortOptions); without ratings by default. */
   sorts?: { value: BookSort; label: string }[];
 }) {
   return (

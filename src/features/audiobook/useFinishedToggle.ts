@@ -17,7 +17,9 @@ export function useFinishedToggle(book: Book) {
     serverValue: bookProgress(book).completed,
     apply: async (next) => {
       await Promise.all(book.parts.map((p) => (next ? markPlayed(p.Id) : unmarkPlayed(p.Id))));
-      ratePromptStore.set(next ? book.id : null);
+      // Finishing invites a rating on THIS book; un-finishing withdraws only its own
+      // invitation, never another book's.
+      ratePromptStore.update((id) => (next ? book.id : id === book.id ? null : id));
     },
     failCopy: (next) => (next ? "Couldn't mark as finished" : "Couldn't mark as unfinished"),
   });

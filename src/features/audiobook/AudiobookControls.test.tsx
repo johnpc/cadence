@@ -40,19 +40,23 @@ describe('AudiobookControls', () => {
     expect(sel.value).toBe('added');
     expect(screen.getByText('A–Z')).toBeInTheDocument();
     expect(screen.getByText('Recently played')).toBeInTheDocument();
-    expect(screen.getByText('Your rating')).toBeInTheDocument();
+    // "Your rating" needs a ratings plugin; it is not offered by default.
+    expect(screen.queryByText('Your rating')).not.toBeInTheDocument();
   });
 
-  it('renders only the sorts this server offers when told', () => {
+  it('renders the extra sorts this server offers when told', () => {
     render(
       <AudiobookControls
         query=""
         onQuery={vi.fn()}
         sort="alpha"
         onSort={vi.fn()}
-        sorts={[{ value: 'alpha', label: 'A–Z' }]}
+        sorts={[
+          { value: 'alpha', label: 'A–Z' },
+          { value: 'rating', label: 'Your rating' },
+        ]}
       />,
     );
-    expect(screen.queryByText('Your rating')).not.toBeInTheDocument();
+    expect(screen.getByText('Your rating')).toBeInTheDocument();
   });
 });

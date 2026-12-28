@@ -12,12 +12,10 @@ export function StarRating({
   value,
   onChange,
   disabled = false,
-  label = 'Rate this book',
 }: {
   value: number;
   onChange: (next: number) => void;
   disabled?: boolean;
-  label?: string;
 }) {
   const stars = Array.from({ length: MAX_STARS }, (_, i) => i + MIN_STARS);
   const group = useRef<HTMLDivElement>(null);
@@ -28,7 +26,7 @@ export function StarRating({
       ref={group}
       className="star-rating"
       role="radiogroup"
-      aria-label={label}
+      aria-label="Rate this book"
       data-testid="star-rating"
       data-value={value}
       onKeyDown={(e) => {
