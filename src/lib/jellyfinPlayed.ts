@@ -7,14 +7,18 @@
 import { request } from './jellyfinFetch';
 import { getSession } from './sessionStore';
 
-function playedPath(itemId: string): string {
+function playedPath(itemId: string, datePlayed?: string): string {
   const userId = getSession()?.userId ?? '';
-  return `/UserPlayedItems/${itemId}?${new URLSearchParams({ userId }).toString()}`;
+  const params = new URLSearchParams({ userId });
+  if (datePlayed) params.set('datePlayed', datePlayed);
+  return `/UserPlayedItems/${itemId}?${params.toString()}`;
 }
 
-/** Mark one item as played (finished) for the user. */
-export async function markPlayed(itemId: string): Promise<void> {
-  await request(playedPath(itemId), { method: 'POST' });
+/** Mark one item as played (finished) for the user. `datePlayed` (an ISO
+ * instant) sets WHEN — Jellyfin stores it as the item's LastPlayedDate, which
+ * is the book's finish date in the reading log; omitted, the server stamps now. */
+export async function markPlayed(itemId: string, datePlayed?: string): Promise<void> {
+  await request(playedPath(itemId, datePlayed), { method: 'POST' });
 }
 
 /** Clear the played flag on one item for the user. */

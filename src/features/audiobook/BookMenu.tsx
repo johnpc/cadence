@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { IonActionSheet, IonAlert, IonIcon } from '@ionic/react';
 import { ellipsisHorizontal } from 'ionicons/icons';
 import { useOverlay } from '../../lib/useOverlay';
@@ -9,6 +10,11 @@ import { bookMenuButtons, type BookMenuActions } from './bookMenuButtons';
 export function BookMenu({ title, actions }: { title: string; actions: BookMenuActions }) {
   const { open, show, closed } = useOverlay<'menu' | 'confirm-clear'>();
   const { clearProgress } = actions;
+  // What to open once the sheet has fully dismissed. Opening the confirm from
+  // inside the sheet's button handler unmounted the sheet mid-dismiss, which
+  // intermittently left its element orphaned in the DOM; letting Ionic finish
+  // the dismiss first (onDidDismiss) is the only clean hand-off.
+  const next = useRef<'confirm-clear' | null>(null);
   return (
     <>
       <button
@@ -32,9 +38,19 @@ export function BookMenu({ title, actions }: { title: string; actions: BookMenuA
           header={title}
           buttons={bookMenuButtons({
             ...actions,
-            clearProgress: clearProgress && (() => show('confirm-clear')),
+            clearProgress:
+              clearProgress &&
+              (() => {
+                next.current = 'confirm-clear';
+              }),
           })}
-          onDidDismiss={() => closed('menu')}
+          onDidDismiss={() => {
+            closed('menu');
+            if (next.current) {
+              show(next.current);
+              next.current = null;
+            }
+          }}
         />
       )}
       {open === 'confirm-clear' && (

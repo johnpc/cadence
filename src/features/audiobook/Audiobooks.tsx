@@ -3,6 +3,7 @@ import { LoadState } from '../../components/LoadState';
 import { AudiobookControls } from './AudiobookControls';
 import { AudiobookSections } from './AudiobookSections';
 import { BookRow } from './BookRow';
+import { FinishedSections } from './FinishedSections';
 import { groupBooks } from './groupBooks';
 import { filterBooks } from './filterBooks';
 import { highlightBooks } from './highlightBooks';
@@ -13,6 +14,7 @@ import { useStore } from '../../lib/store';
 import { useReadAlongLibrary } from '../readalong/useReadAlongLibrary';
 import { BookFilterChips } from './BookFilterChips';
 import { bookFilterStore } from './bookFilterStore';
+import { effectiveSort } from './effectiveSort';
 import { hideFinishedStore } from './hideFinishedStore';
 import { applyBookFilter, effectiveBookFilter } from './readAlongFilter';
 import { applyFinishedFilter } from './finishedFilter';
@@ -23,19 +25,25 @@ import { emptyCopy, sectionTitle } from './audiobookCopy';
  * one finished or clear its progress from its "…" menu to take it off), and the
  * full book list with multi-file books collapsed into one row (groupBooks).
  * Search filters the full list; sort orders it (A–Z / recently added / recently
- * played); the highlights hide while searching. Sorted A–Z, the list is split
- * into letter sections with an A–Z rail to jump by (AudiobookSections). With a
- * Storyteller bridge and at least one book ready, All / Read along chips narrow
- * both sections to the books that can be read along; Hide finished drops the
- * books with every part played from both. */
+ * played / recently finished); the highlights hide while searching. Sorted A–Z,
+ * the list is split into letter sections with an A–Z rail to jump by
+ * (AudiobookSections). The Finished chip turns the tab into a reading log:
+ * only finished books, newest first, in year sections with each row dated
+ * (FinishedSections); Hide finished steps aside there. With a Storyteller
+ * bridge and at least one book ready, All / Read along chips narrow both
+ * sections to the books that can be read along; Hide finished drops the books
+ * with every part played from both. */
 export function Audiobooks() {
   const { books, highlights, isLoading, isError, refetch } = useAudiobookLibrary();
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<BookSort>('alpha');
+  const [chosenSort, setChosenSort] = useState<BookSort | null>(null);
   const readAlong = useReadAlongLibrary();
   const storedFilter = useStore(bookFilterStore);
-  const hideFinished = useStore(hideFinishedStore);
+  const storedHide = useStore(hideFinishedStore);
   const filter = effectiveBookFilter(storedFilter, readAlong);
+  const log = filter === 'finished';
+  const hideFinished = storedHide && !log;
+  const sort = effectiveSort(chosenSort, filter);
   const grouped = useMemo(
     () => applyFinishedFilter(applyBookFilter(groupBooks(books), filter, readAlong), hideFinished),
     [books, filter, readAlong, hideFinished],
@@ -46,6 +54,7 @@ export function Audiobooks() {
   const topBooks = useMemo(() => highlightBooks(highlights, grouped), [highlights, grouped]);
   const searching = query.trim().length > 0;
   const empty = emptyCopy(filter, hideFinished);
+  const byYear = log && !searching && sort === 'finished';
 
   return (
     <LoadState
@@ -58,7 +67,7 @@ export function Audiobooks() {
       emptyIcon={bookOutline}
     >
       <div data-testid="audiobooks">
-        <AudiobookControls query={query} onQuery={setQuery} sort={sort} onSort={setSort} />
+        <AudiobookControls query={query} onQuery={setQuery} sort={sort} onSort={setChosenSort} />
         <BookFilterChips
           filter={filter}
           onChange={(f) => bookFilterStore.set(f)}
@@ -81,15 +90,25 @@ export function Audiobooks() {
           emptyMessage={empty.message}
           emptyIcon={bookOutline}
         >
-          <section>
-            <h2 className="cad-headline">{sectionTitle(searching, filter, hideFinished)}</h2>
-            <AudiobookSections books={shown} indexed={!searching && sort === 'alpha'} />
-            {searching && shown.length === 0 && (
-              <p className="cad-meta" data-testid="audiobook-no-matches">
-                No audiobooks match “{query.trim()}”.
-              </p>
-            )}
-          </section>
+          {byYear ? (
+            <FinishedSections books={shown} />
+          ) : (
+            <section>
+              <h2 className="cad-headline">{sectionTitle(searching, filter, hideFinished)}</h2>
+              {/* The reading log keeps its dates under any sort or search; the
+                  A–Z rail is for browsing the whole library, not the log. */}
+              <AudiobookSections
+                books={shown}
+                indexed={!searching && sort === 'alpha' && !log}
+                dated={log}
+              />
+              {searching && shown.length === 0 && (
+                <p className="cad-meta" data-testid="audiobook-no-matches">
+                  No audiobooks match “{query.trim()}”.
+                </p>
+              )}
+            </section>
+          )}
         </LoadState>
       </div>
     </LoadState>

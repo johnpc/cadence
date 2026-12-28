@@ -46,6 +46,13 @@
   border-radius: 2px;
 }
 
+/* The reading log's date line under the author — its own line so a long author
+   name never clips the date on a phone. */
+.book-row__finished {
+  display: block;
+  margin-top: 2px;
+}
+
 /* Author · parts · progress on one ellipsizing line, then the state marks
    (bookmark, download badge), which keep their width. */
 .book-row__meta {

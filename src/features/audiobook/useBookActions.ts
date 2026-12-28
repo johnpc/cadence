@@ -15,10 +15,13 @@ import type { BookMenuActions } from './bookMenuButtons';
  * (the book's favorite, offline-safe), finished, the whole-book download with
  * its live fraction, play/resume and share. The row renders state from it and
  * hands the actions to its "…" menu. `resumable` says the server lists the book
- * as in progress, which the (separately cached) library may not know yet. */
+ * as in progress, which the (separately cached) library may not know yet;
+ * `onSetFinishedDate` is the row's own overlay opener — the hook cannot render
+ * the date prompt itself. */
 export function useBookActions(
   book: Book,
   resumable = false,
+  onSetFinishedDate: () => void = () => undefined,
 ): BookMenuActions & { downloadFraction: number } {
   const player = usePlayer();
   const toast = useToast();
@@ -36,6 +39,7 @@ export function useBookActions(
     toggleFinished: finished.toggle,
     finished: finished.finished,
     clearProgress: started || resumable ? () => void clearProgress() : null,
+    setFinishedDate: onSetFinishedDate,
     toggleDownload: () => void (dl.state === 'downloaded' ? dl.removeAll() : dl.downloadAll()),
     downloadState: dl.state,
     downloadFraction: dl.progress.fraction,

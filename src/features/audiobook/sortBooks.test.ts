@@ -61,3 +61,25 @@ describe('sortBooks', () => {
     expect(books.map((b) => b.id)).toEqual(before);
   });
 });
+
+describe('sortBooks: finished', () => {
+  const done = (id: string, date?: string) =>
+    mk(id, id, [{ UserData: { Played: true, LastPlayedDate: date } }]);
+
+  it('puts the most recently finished book first', () => {
+    const books = [
+      done('older', '2025-03-01T12:00:00.000Z'),
+      done('newer', '2026-11-20T12:00:00.000Z'),
+    ];
+    expect(sortBooks(books, 'finished').map((b) => b.id)).toEqual(['newer', 'older']);
+  });
+
+  it('keeps unfinished and undated books below, in their incoming order', () => {
+    const books = [
+      mk('reading', 'Reading', [{ UserData: { LastPlayedDate: '2026-12-01T12:00:00.000Z' } }]),
+      done('undated'),
+      done('dated', '2026-01-01T12:00:00.000Z'),
+    ];
+    expect(sortBooks(books, 'finished').map((b) => b.id)).toEqual(['dated', 'reading', 'undated']);
+  });
+});

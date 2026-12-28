@@ -9,6 +9,7 @@ export function sectionTitle(
   if (searching) return 'Results';
   if (filter === 'readalong') return 'Ready to read along';
   if (filter === 'wanted') return 'Want to read';
+  if (filter === 'finished') return 'Finished audiobooks';
   return hideFinished ? 'Unfinished audiobooks' : 'All audiobooks';
 }
 
@@ -28,6 +29,12 @@ export function emptyCopy(
     return {
       title: 'Nothing on your Want to read list',
       message: 'Tap the bookmark on a book to shortlist it here.',
+    };
+  }
+  if (filter === 'finished') {
+    return {
+      title: 'No finished books yet',
+      message: 'Mark a book finished from its page or its “…” menu and it joins your reading log.',
     };
   }
   if (hideFinished) {

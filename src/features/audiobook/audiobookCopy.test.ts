@@ -6,6 +6,7 @@ describe('sectionTitle', () => {
     expect(sectionTitle(true, 'all', true)).toBe('Results');
     expect(sectionTitle(false, 'readalong', true)).toBe('Ready to read along');
     expect(sectionTitle(false, 'wanted', true)).toBe('Want to read');
+    expect(sectionTitle(false, 'finished', false)).toBe('Finished audiobooks');
     expect(sectionTitle(false, 'all', true)).toBe('Unfinished audiobooks');
     expect(sectionTitle(false, 'all', false)).toBe('All audiobooks');
   });
@@ -15,6 +16,7 @@ describe('emptyCopy', () => {
   it('explains the filter that emptied the list', () => {
     expect(emptyCopy('readalong', false).title).toBe('No books ready to read along yet');
     expect(emptyCopy('wanted', false).title).toBe('Nothing on your Want to read list');
+    expect(emptyCopy('finished', false).title).toBe('No finished books yet');
     expect(emptyCopy('all', true).title).toBe('All finished');
     expect(emptyCopy('all', false).title).toBe('No audiobooks');
   });

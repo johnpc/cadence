@@ -17,6 +17,14 @@ describe('jellyfinPlayed', () => {
     expect(request).toHaveBeenCalledWith('/UserPlayedItems/abc?userId=u1', { method: 'POST' });
   });
 
+  it('sends the finish day as datePlayed when given one', async () => {
+    await markPlayed('abc', '2026-12-01T12:00:00.000Z');
+    expect(request).toHaveBeenCalledWith(
+      '/UserPlayedItems/abc?userId=u1&datePlayed=2026-12-01T12%3A00%3A00.000Z',
+      { method: 'POST' },
+    );
+  });
+
   it('clears the played flag with DELETE', async () => {
     await unmarkPlayed('abc');
     expect(request).toHaveBeenCalledWith('/UserPlayedItems/abc?userId=u1', { method: 'DELETE' });

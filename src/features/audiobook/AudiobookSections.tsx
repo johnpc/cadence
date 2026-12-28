@@ -6,15 +6,24 @@ import type { Book } from './groupBooks';
 
 /** The main book list. Alphabetical and unfiltered by search, it is split into
  * letter sections with an A–Z rail that jumps to them; otherwise (a search, a
- * date sort) it is the plain list in the given order. */
-export function AudiobookSections({ books, indexed }: { books: Book[]; indexed: boolean }) {
+ * date sort) it is the plain list in the given order. `dated` (the Finished
+ * view under a non-default sort or a search) keeps each row's finish date. */
+export function AudiobookSections({
+  books,
+  indexed,
+  dated = false,
+}: {
+  books: Book[];
+  indexed: boolean;
+  dated?: boolean;
+}) {
   const list = useRef<HTMLDivElement>(null);
   const sections = indexed ? letterSections(books) : [];
   if (sections.length < 2) {
     return (
       <>
         {books.map((book) => (
-          <BookRow key={book.id} book={book} />
+          <BookRow key={book.id} book={book} dated={dated} />
         ))}
       </>
     );
@@ -38,7 +47,7 @@ export function AudiobookSections({ books, indexed }: { books: Book[]; indexed: 
             {s.letter}
           </h3>
           {s.books.map((book) => (
-            <BookRow key={book.id} book={book} />
+            <BookRow key={book.id} book={book} dated={dated} />
           ))}
         </section>
       ))}

@@ -1,4 +1,5 @@
 import { statusOf, type ReadAlongIndex } from '../readalong/readAlongLibrary';
+import { bookProgress } from './bookProgress';
 import type { Book } from './groupBooks';
 import type { BookFilter } from './bookFilterStore';
 import { isWanted } from './wantToRead';
@@ -13,5 +14,6 @@ export function effectiveBookFilter(stored: BookFilter, index: ReadAlongIndex): 
 export function applyBookFilter(books: Book[], filter: BookFilter, index: ReadAlongIndex): Book[] {
   if (filter === 'all') return books;
   if (filter === 'wanted') return books.filter(isWanted);
+  if (filter === 'finished') return books.filter((b) => bookProgress(b).completed);
   return books.filter((b) => statusOf(index, b) === 'ready');
 }
