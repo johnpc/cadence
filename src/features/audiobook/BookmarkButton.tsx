@@ -1,10 +1,11 @@
 import { IonIcon } from '@ionic/react';
-import { bookmarkOutline } from 'ionicons/icons';
+import { pinOutline } from 'ionicons/icons';
 import { useCaptureBookmark } from './useCaptureBookmark';
 
-/** The player's bookmark button: one tap marks the moment being heard (see
+/** The player's bookmark button: one tap pins the moment being heard (see
  * useCaptureBookmark). Sits in the audiobook seek row beside the speed pill;
- * renders nothing when the server has nowhere to keep bookmarks. */
+ * renders nothing when the server has nowhere to keep bookmarks. A pin, so it
+ * never reads as the Want-to-read ribbon. */
 export function BookmarkButton() {
   const capture = useCaptureBookmark();
   if (!capture) return null;
@@ -17,7 +18,7 @@ export function BookmarkButton() {
       title="Bookmark this moment"
       data-testid="bookmark-now"
     >
-      <IonIcon icon={bookmarkOutline} />
+      <IonIcon icon={pinOutline} />
     </button>
   );
 }
