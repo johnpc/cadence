@@ -47,6 +47,11 @@ export interface RuntimeConfig {
    * fetch (pluginConfigStore); gates the "Read along" button and the Settings
    * "Storyteller" card. */
   storyteller?: boolean;
+  /** When true, the CadenceConfig Jellyfin plugin stores per-user book ratings
+   * (`/Cadence/Books/*`). Set by the plugin-config fetch (pluginConfigStore);
+   * gates every star-rating control — without the plugin a server has nowhere
+   * to keep a rating, so the app shows none. */
+  bookRatings?: boolean;
 }
 
 /** The boolean-valued keys of RuntimeConfig — the set of plugin/deploy feature

@@ -17,7 +17,7 @@ import { withoutTotalCount } from './listQuery';
 export { Unauthenticated, RequestTimeout, HttpError } from './jellyfinErrors';
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   /** Override the session token (used by sign-in, before the session is set). */
   token?: string;

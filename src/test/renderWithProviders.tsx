@@ -58,13 +58,15 @@ export function renderWithProviders(
     player,
     progress,
     route,
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   }: {
     player?: PlayerContextValue;
     progress?: Omit<PlayerProgress, 'phase'> & Partial<Pick<PlayerProgress, 'phase'>>;
     route?: string;
+    /** A pre-seeded QueryClient (e.g. with cached server state), else a fresh one. */
+    client?: QueryClient;
   } = {},
 ) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={route ? [route] : undefined}>

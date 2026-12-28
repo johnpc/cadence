@@ -11,11 +11,12 @@ import { BookMenu } from './BookMenu';
 import { BookStateGlyphs } from './BookStateGlyphs';
 import { FinishedDateAlert } from './FinishedDateAlert';
 import { useBookActions } from './useBookActions';
+import { useBookRating } from './useBookRatings';
 import './bookRow.css';
 
 /** One book in the audiobook library: a roomy row — 60 px cover, title, then an
  * author · parts · progress line ("42% · 3h left" / "Finished") ending in the
- * book's state marks (Want to read bookmark, download badge). The row SHOWS
+ * book's state marks (your star rating, Want to read bookmark, download badge). The row SHOWS
  * state; it acts through one "…" menu (play/resume, Want to read, mark
  * finished, set finished date, clear progress, download, share) so nothing on
  * the row is a target but the row itself (opens the book), the cover (plays it)
@@ -37,6 +38,7 @@ export function BookRow({
   const history = useHistory();
   const [dateOpen, setDateOpen] = useState(false);
   const actions = useBookActions(book, resumable, () => setDateOpen(true));
+  const rating = useBookRating(book);
   const isCurrent = book.parts.some((p) => p.Id === player.current?.Id);
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
   const multi = book.parts.length > 1;
@@ -73,6 +75,7 @@ export function BookRow({
               wanted={actions.wanted}
               downloadState={actions.downloadState}
               downloadFraction={actions.downloadFraction}
+              rating={rating}
             />
           </span>
           {logDate && (

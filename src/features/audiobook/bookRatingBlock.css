@@ -1,0 +1,22 @@
+/* The rating block under the book header: kicker, stars, a one-line hint. Sits
+   on the page's centre line like the header above it. */
+.book-rating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cad-space-1);
+  padding: var(--cad-space-3);
+  margin: 0 0 var(--cad-space-4);
+  border-radius: var(--cad-radius-card);
+  transition: background-color 400ms ease;
+}
+
+/* Just marked finished and still unrated: the block steps forward on an
+   elevated surface so the eye lands on it — once, until they rate or leave. */
+.book-rating--prompt {
+  background: var(--cad-surface-2);
+}
+
+.book-rating__hint {
+  color: var(--cad-text-tertiary);
+}

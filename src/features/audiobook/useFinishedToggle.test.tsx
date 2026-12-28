@@ -10,6 +10,7 @@ vi.mock('../toast/useToast', () => ({ useToast: () => toast }));
 
 import { markPlayed, unmarkPlayed } from '../../lib/jellyfinPlayed';
 import { useFinishedToggle } from './useFinishedToggle';
+import { ratePromptStore } from './ratePromptStore';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -56,6 +57,8 @@ describe('useFinishedToggle', () => {
     await waitFor(() => expect(result.current.busy).toBe(false));
     expect(markPlayed).toHaveBeenCalledWith('a');
     expect(markPlayed).toHaveBeenCalledWith('b');
+    // Finishing invites a rating on the book's page (once, while unrated).
+    expect(ratePromptStore.get()).toBe('a');
     expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
       ['audiobooks'],
       ['audiobooks-resumable'],

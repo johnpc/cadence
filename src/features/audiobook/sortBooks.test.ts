@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sortBooks } from './sortBooks';
+import { bookSortOptions, sortBooks } from './sortBooks';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -59,6 +59,32 @@ describe('sortBooks', () => {
     const before = books.map((b) => b.id);
     sortBooks(books, 'alpha');
     expect(books.map((b) => b.id)).toEqual(before);
+  });
+
+  it("sorts by the user's rating, highest first, unrated last in their incoming order", () => {
+    const books = [
+      mk('u1', 'Unrated A', [{}]),
+      mk('r3', 'Three', [{}]),
+      mk('u2', 'Unrated B', [{}]),
+      mk('r5', 'Five', [{}]),
+    ];
+    expect(sortBooks(books, 'rating', { r3: 3, r5: 5 }).map((b) => b.id)).toEqual([
+      'r5',
+      'r3',
+      'u1',
+      'u2',
+    ]);
+    expect(sortBooks(books, 'rating').map((b) => b.id)).toEqual(['u1', 'r3', 'u2', 'r5']);
+  });
+
+  it('offers the rating sort only when the server stores ratings', () => {
+    expect(bookSortOptions(false).map((s) => s.value)).toEqual(['alpha', 'added', 'played']);
+    expect(bookSortOptions(true).map((s) => s.value)).toEqual([
+      'alpha',
+      'added',
+      'played',
+      'rating',
+    ]);
   });
 });
 
