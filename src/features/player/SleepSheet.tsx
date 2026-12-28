@@ -45,7 +45,6 @@ export function SleepSheet({ open, onClose }: { open: boolean; onClose: () => vo
       buttons={buttons.map((b) => ({
         text: b.text,
         role: b.role,
-        cssClass: b.cssClass,
         handler: b.handler,
         htmlAttributes: { 'data-testid': `sleep-${b.id}` },
       }))}

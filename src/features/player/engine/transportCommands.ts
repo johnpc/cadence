@@ -42,16 +42,20 @@ export function transportCommands(
    * interruption-resume nudge will not wake it. */
   const sleepFired = () => {
     const was = get().sleep;
-    if (was.kind === 'off' && audio.paused) return;
-    log('sleep', 'sleep timer paused playback', { kind: was.kind });
-    // Clear first: the pause below raises a 'pause' event, and a pause at a
-    // due deadline is itself read as the timer going off.
+    const wasPlaying = !audio.paused;
+    if (was.kind === 'off' && !wasPlaying) return;
+    log('sleep', 'sleep timer paused playback', { kind: was.kind, wasPlaying: String(wasPlaying) });
+    // Clear the state first: the pause below raises a 'pause' event, and a pause
+    // at a due deadline is itself read as the timer going off. Pause BEFORE the
+    // scheduler clears (clearing restores the level — silence first, then level).
     patch({ sleep: SLEEP_OFF });
     deps.persist.sleep(SLEEP_OFF);
-    sleep.clear();
     c.pause();
+    sleep.clear();
     sleep.restoreVolume();
-    if (was.kind !== 'off') deps.notify('Sleep timer paused playback');
+    // Only something that was playing is worth announcing: a timer restored on
+    // a paused relaunch just goes away.
+    if (was.kind !== 'off' && wasPlaying) deps.notify('Sleep timer paused playback');
   };
   const sleep = createSleepScheduler(audio, () => get().volume, sleepFired);
 

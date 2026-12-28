@@ -30,7 +30,7 @@ export function SleepButton() {
         className={running ? 'sleep-button sleep-button--on' : 'sleep-button'}
         onClick={() => setSheet('open')}
         aria-label={label}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={sheet === 'open'}
         data-testid="sleep-button"
         data-sleep={sleep.kind}

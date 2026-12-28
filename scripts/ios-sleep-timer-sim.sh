@@ -17,11 +17,13 @@
 #      reports STOP (the song itself had minutes left) and nothing advances (one
 #      Start, no Stopped storm); and when the app comes back to the front the
 #      web takes the pause as the timer — no Progress resumes, no new Start.
+#   4. the same again with an END-OF-CHAPTER timer (CADENCE_SIM_SLEEP_CHAPTER=1)
+#      on the shortest song: the file's own end must finish the timer and stay
+#      put — one Start report, never a second track — while backgrounded.
 # The simulator has no lock screen; the real-device rig covers that.
 set -euo pipefail
 say() { echo "sleep-timer-sim: $*"; }
 SLEEP_SECS="${SLEEP_SIM_SECONDS:-45}"   # from the web's arm (a few seconds after launch)
-FADE_SECS="${SLEEP_SIM_FADE:-10}"
 QUIET=25                                 # a window with no Progress = paused (reports are every 10 s)
 
 TOKEN=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["token"])' "$SESSION")
@@ -47,9 +49,9 @@ audio_log() { # the native engine's own lines since T0 that mention the sleep ti
 }
 
 T0=$(date "+%Y-%m-%d %H:%M:%S")
-SIMCTL_CHILD_CADENCE_SIM_AUTOPLAY=1 SIMCTL_CHILD_CADENCE_SIM_SLEEP_SECONDS="$SLEEP_SECS" SIMCTL_CHILD_CADENCE_SIM_SLEEP_FADE="$FADE_SECS" \
+SIMCTL_CHILD_CADENCE_SIM_AUTOPLAY=1 SIMCTL_CHILD_CADENCE_SIM_SLEEP_SECONDS="$SLEEP_SECS" \
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" >/dev/null
-say "relaunched; the web will arm a ${SLEEP_SECS}s sleep timer (fade ${FADE_SECS}s)"
+say "relaunched; the web will arm a ${SLEEP_SECS}s sleep timer"
 for _ in $(seq 1 90); do [ "$(report /Sessions/Playing)" -ge 1 ] && break; sleep 1; done
 [ "$(report /Sessions/Playing)" -ge 1 ] || { say "FAIL — nothing started playing"; exit 1; }
 xcrun simctl io "$UDID" screenshot "$OUT/sleep-playing.png" >/dev/null && say "screenshot → $OUT/sleep-playing.png"
@@ -81,4 +83,45 @@ final_progress=$(report /Sessions/Playing/Progress); final_starts=$(report /Sess
 say "reports after coming back: start=$final_starts progress=$final_progress"
 [ "$final_progress" -eq "$after_progress" ] && [ "$final_starts" -eq "$starts" ] || { say "FAIL — playback resumed by itself when the app came back"; exit 1; }
 audio_log | sed 's/^/  log: /'
-say "PASS — the web armed it, native faded and paused at the deadline while backgrounded, nothing advanced or resumed"
+say "minute timer verified — the web armed it, native faded and paused at the deadline while backgrounded, nothing advanced or resumed"
+
+# ---- 4. End of chapter: the file's end sleeps instead of advancing --------------
+# Like ONLY the shortest song (the fixture songs run ~60 s) so the end arrives
+# inside the run; the liked set already holds the long ones, so unlike those.
+for id in $IDS; do
+  curl -s -o /dev/null --max-time 30 -X DELETE "$JF_URL/Users/$USER_ID/FavoriteItems/$id" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
+done
+SHORT=$(curl -s --max-time 30 "$JF_URL/Items?IncludeItemTypes=Audio&Recursive=true&Limit=1&SortBy=Runtime&SortOrder=Ascending&userId=$USER_ID" \
+  -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH" \
+  | python3 -c 'import json,sys; i=json.load(sys.stdin)["Items"][0]; print(i["Id"], int(i.get("RunTimeTicks", 0) / 10_000_000))')
+set -- $SHORT; SHORT_ID=$1; SHORT_SECS=${2:-60}
+curl -s -o /dev/null --max-time 30 -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$SHORT_ID" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
+# A one-song liked list would end the queue anyway; add a second (long) song so
+# that advancing IS what would happen without the timer.
+set -- $IDS; curl -s -o /dev/null --max-time 30 -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$1" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
+say "end-of-chapter check: the short song runs ${SHORT_SECS}s, a long one follows it"
+BASE_START=$(report /Sessions/Playing)
+T0=$(date "+%Y-%m-%d %H:%M:%S")
+SIMCTL_CHILD_CADENCE_SIM_AUTOPLAY=1 SIMCTL_CHILD_CADENCE_SIM_SLEEP_CHAPTER=1 \
+  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" >/dev/null
+for _ in $(seq 1 90); do [ "$(report /Sessions/Playing)" -gt "$BASE_START" ] && break; sleep 1; done
+[ "$(report /Sessions/Playing)" -gt "$BASE_START" ] || { say "FAIL — nothing started playing for the end-of-chapter check"; exit 1; }
+for _ in $(seq 1 30); do audio_log | grep -q "sleep timer armed" && break; sleep 1; done
+audio_log | grep -q "sleep timer armed" || { say "FAIL — the web never handed native the end-of-chapter deadline"; audio_log; exit 1; }
+say "native holds the end-of-chapter deadline: $(audio_log | grep 'sleep timer armed' | tail -1 | sed 's/.*\] //')"
+xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null
+say "backgrounded; waiting for the short song to end (~${SHORT_SECS}s)"
+for _ in $(seq 1 $((SHORT_SECS + 40))); do audio_log | grep -qE "sleeping here, not advancing|sleep timer: pausing" && break; sleep 1; done
+audio_log | grep -qE "sleeping here, not advancing|sleep timer: pausing" || { say "FAIL — the file ended but native neither slept nor logged it"; audio_log; exit 1; }
+say "native: $(audio_log | grep -E 'sleeping here|sleep timer: pausing' | tail -1 | sed 's/.*\] //')"
+sleep "$QUIET"
+ch_starts=$(( $(report /Sessions/Playing) - BASE_START ))
+say "Start reports in the end-of-chapter run: $ch_starts (the following song must never start)"
+[ "$ch_starts" -eq 1 ] || { say "FAIL — the queue advanced past the chapter boundary (Start reports: $ch_starts)"; exit 1; }
+xcrun simctl launch "$UDID" "$BUNDLE_ID" >/dev/null
+sleep "$QUIET"
+ch_starts2=$(( $(report /Sessions/Playing) - BASE_START ))
+[ "$ch_starts2" -eq 1 ] || { say "FAIL — the next song started once the app came back (Start reports: $ch_starts2)"; exit 1; }
+xcrun simctl io "$UDID" screenshot "$OUT/sleep-chapter-after-background.png" >/dev/null && say "screenshot → $OUT/sleep-chapter-after-background.png"
+audio_log | sed 's/^/  log: /'
+say "PASS — minute timer and end-of-chapter timer both held natively while backgrounded; nothing advanced or resumed"

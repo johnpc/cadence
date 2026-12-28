@@ -55,6 +55,11 @@ export function useWidgetDeepLink(): void {
           if (env.sleepSeconds && env.sleepSeconds > 0) {
             armSleepRef.current({ kind: 'minutes', endsAt: Date.now() + env.sleepSeconds * 1000 });
           }
+          // An end-of-chapter timer: the placeholder deadline is corrected to the
+          // playing file's end by the chapter sync the moment its duration is known.
+          if (env.sleepChapter) {
+            armSleepRef.current({ kind: 'chapter', endsAt: Date.now() + 3_600_000 });
+          }
         })
         .catch(() => undefined);
     }

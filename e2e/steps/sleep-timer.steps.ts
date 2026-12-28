@@ -132,13 +132,18 @@ When('the book plays to near the end of its first part', async ({ page }) => {
 });
 
 Then('the player is still on the first part, not the next', async ({ page }) => {
-  // Without the timer the engine would have advanced to part 2 at the end of
-  // part 1 (a new src). Give a would-be advance time to happen, then require
-  // the same file, paused, at its end.
+  // Without the timer the engine advances to part 2 at the end of part 1 (a new
+  // src, and the part label moves on). Require the paused player to settle at
+  // the END of the same file, still labelled part 1 — the chapter bar's own
+  // words, not a clock.
   const before = await audio(page);
-  await page.waitForTimeout(3_000);
+  await expect
+    .poll(async () => {
+      const a = await audio(page);
+      return a.paused && a.src === before.src && a.duration - a.currentTime < 2;
+    })
+    .toBe(true);
+  await expect(page.getByTestId('full-player').getByText(/Part 1 of \d+/)).toBeVisible();
   const after = await audio(page);
   expect(after.src, 'the player moved on to another part').toBe(before.src);
-  expect(after.paused).toBe(true);
-  expect(after.duration - after.currentTime).toBeLessThan(2);
 });

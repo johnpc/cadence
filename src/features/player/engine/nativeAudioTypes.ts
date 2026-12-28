@@ -60,7 +60,12 @@ export interface NativeAudioPlugin {
   /** Simulator validation support: whether this is the simulator, whether the
    * launch asked for the liked songs to start playing at boot, and (sleep-timer
    * check) a sleep timer to arm, in seconds from now. */
-  getEnvironment(): Promise<{ simulator: boolean; autoplay: boolean; sleepSeconds?: number }>;
+  getEnvironment(): Promise<{
+    simulator: boolean;
+    autoplay: boolean;
+    sleepSeconds?: number;
+    sleepChapter?: boolean;
+  }>;
   /** Take (and forget) the plays the native reporter could not deliver — a
    * Start the server never took, or an audiobook position — so the web's play
    * outbox records them once the server answers again. */

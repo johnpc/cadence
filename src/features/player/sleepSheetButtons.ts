@@ -6,7 +6,6 @@ import type { SleepTimer } from './types';
 export interface SleepSheetButton {
   text: string;
   role?: 'cancel' | 'destructive';
-  cssClass?: string;
   handler?: () => void;
   /** For tests and e2e: which choice this is. */
   id: string;
@@ -32,12 +31,7 @@ export function sleepSheetButtons(
 ): SleepSheetButton[] {
   const rows: SleepSheetButton[] = [];
   if (timer.kind !== 'off') {
-    rows.push({
-      id: 'extend',
-      text: `+${SLEEP_EXTEND_MINUTES} min`,
-      cssClass: 'sleep-sheet__row--on',
-      handler: a.extend,
-    });
+    rows.push({ id: 'extend', text: `+${SLEEP_EXTEND_MINUTES} min`, handler: a.extend });
     rows.push({ id: 'off', text: 'Turn off', role: 'destructive', handler: a.off });
   }
   for (const m of SLEEP_MINUTE_PRESETS) {

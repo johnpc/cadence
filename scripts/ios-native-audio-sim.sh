@@ -116,4 +116,7 @@ say "in-app controls verified"
 
 # ---- 5. Media-services reset (the Dec-20 phone incident) ----------------------
 bash "$(dirname "$0")/ios-media-reset-sim.sh" || { say "FAIL — media-services reset check failed"; exit 1; }
-say "PASS — native engine: autoplay, background auto-advance, reporting, in-app controls and media-services reset recovery all verified"
+
+# ---- 6. Sleep timer: native fades + pauses at the deadline while backgrounded -----
+bash "$(dirname "$0")/ios-sleep-timer-sim.sh" || { say "FAIL — sleep timer check failed"; exit 1; }
+say "PASS — native engine: autoplay, background auto-advance, reporting, in-app controls, media-services reset recovery and the sleep timer all verified"

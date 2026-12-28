@@ -19,7 +19,7 @@
 }
 
 .sleep-button--on {
-  min-height: 32px;
+  min-height: var(--cad-space-8);
   padding: var(--cad-space-1) var(--cad-space-3);
   background: color-mix(in srgb, var(--cad-accent) 16%, transparent);
   color: var(--cad-accent-text);

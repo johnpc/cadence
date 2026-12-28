@@ -34,4 +34,22 @@ enum SleepFadePolicy {
     static func firstFireDelay(remaining: TimeInterval, fade: TimeInterval) -> TimeInterval {
         max(0, remaining - max(0, fade))
     }
+
+    enum EndedAction: Equatable {
+        /// The file ended with the deadline already inside reach: the end of the
+        /// chapter IS the moment to sleep — finish the timer, do not advance.
+        case finishTimer
+        /// The deadline is still well ahead: carry on to the next track as usual.
+        case advance
+    }
+
+    /// What the natural end of a file does while a sleep deadline is armed. An
+    /// end-of-chapter timer's deadline lands at (or a tick after) the file's end,
+    /// and a minute timer about to fade would only play a few seconds of the next
+    /// track before silencing it — so within the fade plus the advance grace the
+    /// end of the file finishes the timer. No deadline (nil) always advances.
+    static func endedAction(remaining: TimeInterval?, fade: TimeInterval, grace: TimeInterval) -> EndedAction {
+        guard let remaining = remaining else { return .advance }
+        return remaining <= max(0, fade) + max(0, grace) ? .finishTimer : .advance
+    }
 }

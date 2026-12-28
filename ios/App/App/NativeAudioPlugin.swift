@@ -103,6 +103,11 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         if simulator, let secs = ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_SECONDS"].flatMap(Double.init), secs > 0 {
             env["sleepSeconds"] = secs
         }
+        // …or an end-of-chapter timer (the web computes the deadline from the
+        // playing file's end), to prove the file's end sleeps instead of advancing.
+        if simulator, ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_CHAPTER"] == "1" {
+            env["sleepChapter"] = true
+        }
         #endif
         audioLog.info("environment: simulator=\(simulator, privacy: .public) autoplay=\(autoplay, privacy: .public)")
         call.resolve(env)
@@ -416,6 +421,9 @@ final class NativeAudioEngine: NSObject {
         paused = true
         pausedAt = Date()
         playWatchdog?.cancel()
+        // A pause after the file ended (the web finishing a sleep timer) means
+        // "stay here": the native advance must not carry on to the next track.
+        if ended { advanceTimer?.cancel() }
         player.pause()
         stopProgressTimer()
         emit("pause")
@@ -475,13 +483,20 @@ final class NativeAudioEngine: NSObject {
             player.volume = volume * factor
         case .due:
             audioLog.notice("sleep timer: pausing at \(self.currentTime, privacy: .public)s")
-            sleepTimer?.cancel()
-            sleepTimer = nil
-            sleepDeadline = nil
+            advanceTimer?.cancel()
             if !paused { pause() }
-            player.volume = volume
-            emit("sleeptimer")
+            finishSleepTimer()
         }
+    }
+
+    /// The timer is done (deadline reached, or the file ended inside its reach):
+    /// forget the deadline, put the listener's volume back, tell the web.
+    private func finishSleepTimer() {
+        sleepTimer?.cancel()
+        sleepTimer = nil
+        sleepDeadline = nil
+        player.volume = volume
+        emit("sleeptimer")
     }
 
     func unload() {
@@ -557,6 +572,19 @@ final class NativeAudioEngine: NSObject {
         paused = true
         stopProgressTimer()
         reporter.stop(position: duration > 0 ? duration : currentTime)
+        // "Sleep at the end of this chapter": the file ending inside the timer's
+        // reach is the moment to sleep — finish the timer and stay on this part.
+        // (The web engine's endedAction makes the same call; this is what keeps it
+        // true while the web is suspended.)
+        let remaining = sleepDeadline.map { Date().distance(to: $0) }
+        if SleepFadePolicy.endedAction(remaining: remaining, fade: sleepFade, grace: NativeAudioEngine.advanceGrace) == .finishTimer {
+            audioLog.notice("ended inside the sleep timer's reach (\(Int(remaining ?? 0), privacy: .public)s left) — sleeping here, not advancing")
+            // `ended` first: an awake web still holds the armed timer and reads this
+            // end as the timer (endedAction → sleep); only then is the deadline gone.
+            emit("ended")
+            finishSleepTimer()
+            return
+        }
         emit("ended")
         // Give the web `advanceGrace` to load the next track itself; if it is
         // suspended it never will, and native carries on with its window.

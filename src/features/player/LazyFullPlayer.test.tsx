@@ -20,3 +20,30 @@ describe('LazyFullPlayer', () => {
     expect(screen.getByTestId('full-player-stub')).toHaveAttribute('data-open', 'true');
   });
 });
+
+describe('PlayerChunkBoundary', () => {
+  const Boom = () => {
+    throw new Error('chunk failed');
+  };
+  it('renders nothing when the player chunk fails, and tries again on the next open', async () => {
+    const { PlayerChunkBoundary } = await import('./LazyFullPlayer');
+    const { render } = await import('@testing-library/react');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let fail = true;
+    const Child = () => (fail ? <Boom /> : <div data-testid="player-ok" />);
+    const { rerender, container } = render(
+      <PlayerChunkBoundary open={false}>
+        <Child />
+      </PlayerChunkBoundary>,
+    );
+    expect(container).toBeEmptyDOMElement();
+    fail = false;
+    rerender(
+      <PlayerChunkBoundary open>
+        <Child />
+      </PlayerChunkBoundary>,
+    );
+    expect(screen.getByTestId('player-ok')).toBeInTheDocument();
+    spy.mockRestore();
+  });
+});

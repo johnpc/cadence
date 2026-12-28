@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 
 // Fetched the moment this module loads — i.e. at app start, while the network
 // is there — not when the first track plays: a downloaded track must play, and
@@ -7,7 +7,31 @@ import { lazy, Suspense } from 'react';
 // precache; built apps do). Playback itself is in the entry; this is only the
 // player's surface.
 const chunk = import('./FullPlayer');
-const Player = lazy(() => chunk.then((m) => ({ default: m.FullPlayer })));
+// A failed first fetch (a deploy rotated the hashed file name mid-load) gets one
+// fresh try when the player is first rendered, instead of React.lazy caching
+// the rejection for the rest of the session.
+const Player = lazy(() =>
+  chunk.catch(() => import('./FullPlayer')).then((m) => ({ default: m.FullPlayer })),
+);
+
+/** The player chunk could not be loaded at all: the mini-player keeps working
+ * (playback lives in the entry); the full player is simply not there this
+ * session, and the next attempt to open it tries again. */
+export class PlayerChunkBoundary extends Component<
+  { open: boolean; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  componentDidUpdate(prev: { open: boolean }): void {
+    if (this.state.failed && this.props.open && !prev.open) this.setState({ failed: false });
+  }
+  render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 /**
  * The full-screen player, in its own chunk, so the whole player surface (art,
@@ -18,8 +42,10 @@ const Player = lazy(() => chunk.then((m) => ({ default: m.FullPlayer })));
  */
 export function LazyFullPlayer({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Suspense fallback={null}>
-      <Player open={open} onClose={onClose} />
-    </Suspense>
+    <PlayerChunkBoundary open={open}>
+      <Suspense fallback={null}>
+        <Player open={open} onClose={onClose} />
+      </Suspense>
+    </PlayerChunkBoundary>
   );
 }

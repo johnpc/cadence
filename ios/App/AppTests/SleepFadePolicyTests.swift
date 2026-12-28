@@ -22,6 +22,18 @@ final class SleepFadePolicyTests: XCTestCase {
         XCTAssertEqual(SleepFadePolicy.step(remaining: 0, fade: 0), .due)
     }
 
+    func testAFileEndingInsideTheFadeWindowFinishesTheTimer() {
+        XCTAssertEqual(SleepFadePolicy.endedAction(remaining: 0.3, fade: 10, grace: 1.5), .finishTimer)
+        XCTAssertEqual(SleepFadePolicy.endedAction(remaining: 11.5, fade: 10, grace: 1.5), .finishTimer)
+        XCTAssertEqual(SleepFadePolicy.endedAction(remaining: -4, fade: 10, grace: 1.5), .finishTimer)
+    }
+
+    func testAFileEndingWellBeforeTheDeadlineAdvances() {
+        XCTAssertEqual(SleepFadePolicy.endedAction(remaining: 11.6, fade: 10, grace: 1.5), .advance)
+        XCTAssertEqual(SleepFadePolicy.endedAction(remaining: 600, fade: 10, grace: 1.5), .advance)
+        XCTAssertEqual(SleepFadePolicy.endedAction(remaining: nil, fade: 10, grace: 1.5), .advance)
+    }
+
     func testFirstFireLandsAtTheStartOfTheFade() {
         XCTAssertEqual(SleepFadePolicy.firstFireDelay(remaining: 600, fade: 10), 590)
         XCTAssertEqual(SleepFadePolicy.firstFireDelay(remaining: 4, fade: 10), 0)

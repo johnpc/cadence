@@ -24,7 +24,12 @@ vi.mock('../../lib/sessionStore', () => ({
   },
 }));
 let nativeAvailable = false;
-let environment: { simulator: boolean; autoplay: boolean; sleepSeconds?: number } = {
+let environment: {
+  simulator: boolean;
+  autoplay: boolean;
+  sleepSeconds?: number;
+  sleepChapter?: boolean;
+} = {
   simulator: false,
   autoplay: false,
 };
@@ -206,6 +211,18 @@ describe('cadence://play (diagnostics hook)', () => {
     expect(timer.kind).toBe('minutes');
     expect(timer.endsAt).toBeGreaterThanOrEqual(before + 45_000);
     expect(playQueueMock).not.toHaveBeenCalled();
+    nativeAvailable = false;
+    environment = { simulator: false, autoplay: false };
+  });
+
+  it('a simulator launch that asks for an end-of-chapter timer arms one', async () => {
+    nativeAvailable = true;
+    environment = { simulator: true, autoplay: false, sleepChapter: true };
+    armSleepMock.mockClear();
+    getLaunchUrl.mockResolvedValue(undefined);
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() => expect(armSleepMock).toHaveBeenCalled());
+    expect((armSleepMock.mock.calls[0][0] as { kind: string }).kind).toBe('chapter');
     nativeAvailable = false;
     environment = { simulator: false, autoplay: false };
   });
