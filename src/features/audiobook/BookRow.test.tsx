@@ -7,6 +7,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { renderWithProviders, stubPlayer } from '../../test/renderWithProviders';
 import { markConfigHydrated } from '../../lib/pluginConfigHydration';
 import { BOOK_RATINGS_KEY } from './useBookRatings';
+
+vi.mock('./useBookScores', () => ({ useBookScore: vi.fn(() => null) }));
+import { useBookScore } from './useBookScores';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -134,5 +137,26 @@ describe('BookRow', () => {
     renderWithProviders(<BookRow book={single} />, { player: stubPlayer(), client });
     expect(screen.getByTestId('book-rating-glyph')).toHaveTextContent('4');
     delete window.__CADENCE_CONFIG__;
+  });
+
+  it('shows the community score right after the author when the server has one', () => {
+    vi.mocked(useBookScore).mockReturnValueOnce({
+      rating: 4.3,
+      count: 12345,
+      source: 'hardcover',
+      url: 'u',
+    });
+    renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
+    const meta = screen.getByText('Author', { exact: false }).closest('.book-row__meta-text')!;
+    expect(meta.textContent).toMatch(/^Author · ★4\.3 · 3 parts/);
+    expect(screen.getByTestId('book-score')).toHaveAttribute(
+      'aria-label',
+      'Hardcover rating 4.3 from 12,345 readers',
+    );
+  });
+
+  it('shows no score element for an unscored book', () => {
+    renderWithProviders(<BookRow book={single} />, { player: stubPlayer() });
+    expect(screen.queryByTestId('book-score')).not.toBeInTheDocument();
   });
 });

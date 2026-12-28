@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookSortOptions, sortBooks } from './sortBooks';
+import { BOOK_SORTS, bookSortOptions, sortBooks } from './sortBooks';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -113,5 +113,37 @@ describe('sortBooks: finished', () => {
       done('dated', '2026-01-01T12:00:00.000Z'),
     ];
     expect(sortBooks(books, 'finished').map((b) => b.id)).toEqual(['dated', 'reading', 'undated']);
+  });
+});
+
+describe('sortBooks by community score', () => {
+  const books = [
+    mk('low', 'Low', [{}]),
+    mk('none', 'None', [{}]),
+    mk('high', 'High', [{}]),
+    mk('mid', 'Mid', [{}]),
+  ];
+  const scores: Record<string, number> = { low: 3.1, high: 4.7, mid: 4.0 };
+  const scoreOf = (b: Book) => (scores[b.id] ? { rating: scores[b.id] } : null);
+
+  it('puts the highest-rated first and unscored books last, in their incoming order', () => {
+    expect(sortBooks(books, 'score', {}, scoreOf).map((b) => b.id)).toEqual([
+      'high',
+      'mid',
+      'low',
+      'none',
+    ]);
+  });
+
+  it('keeps the incoming order without a score lookup', () => {
+    expect(sortBooks(books, 'score').map((b) => b.id)).toEqual(['low', 'none', 'high', 'mid']);
+  });
+
+  it('offers Top rated only when the server serves scores, independently of ratings', () => {
+    const labels = (opts: { label: string }[]) => opts.map((o) => o.label);
+    expect(labels(bookSortOptions(false))).not.toContain('Top rated');
+    expect(labels(bookSortOptions(false, true))).toContain('Top rated');
+    expect(labels(bookSortOptions(false, true))).not.toContain('Your rating');
+    expect(labels(bookSortOptions(true, true))).toEqual(labels(BOOK_SORTS));
   });
 });

@@ -58,6 +58,12 @@ export interface RuntimeConfig {
    * on a book's page and the note editor — a server without the plugin has
    * nowhere to keep them, so the app shows none. */
   bookBookmarks?: boolean;
+  /** When true, the CadenceConfig Jellyfin plugin serves community book scores
+   * (`GET /Cadence/Books/Scores`: each audiobook's average reader rating from
+   * Hardcover or Open Library, cached server-side). Set by the plugin-config
+   * fetch (pluginConfigStore); gates the score on book rows and pages and the
+   * "Top rated" sort. */
+  bookScores?: boolean;
 }
 
 /** The boolean-valued keys of RuntimeConfig — the set of plugin/deploy feature

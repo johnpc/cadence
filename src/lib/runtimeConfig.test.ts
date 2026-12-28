@@ -9,6 +9,7 @@ import {
   storytellerEnabled,
   bookRatingsEnabled,
   bookBookmarksEnabled,
+  bookScoresEnabled,
   marlinProxyEnabled,
   signupUrl,
 } from './runtimeConfig';
@@ -173,5 +174,15 @@ describe('castReceiverAppId', () => {
     expect(castReceiverAppId()).toBeNull();
     window.__CADENCE_CONFIG__ = { castReceiverAppId: 'javascript:alert(1)' };
     expect(castReceiverAppId()).toBeNull();
+  });
+});
+
+describe('bookScoresEnabled', () => {
+  it('is false with no config and true only for an explicit true', () => {
+    expect(bookScoresEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookScores: 'yes' as unknown as boolean };
+    expect(bookScoresEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookScores: true };
+    expect(bookScoresEnabled()).toBe(true);
   });
 });

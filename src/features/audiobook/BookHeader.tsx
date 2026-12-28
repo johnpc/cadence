@@ -20,8 +20,11 @@ import { BookmarkHereButton } from './BookmarkHereButton';
 import { bookmarkCount } from './bookmarkText';
 import { useBookBookmarks, useBookBookmarksEnabled } from './useBookBookmarks';
 import { pageTitleProps } from '../../components/barPage/usePageBar';
+import { useBookScore } from './useBookScores';
+import { ScoreLine } from './ScoreLine';
 
 /** The book detail header: cover, title, author, whole-book progress, and the
+ * community score line when the server has one, and the
  * primary actions — Resume (jumps to the part you were on) when started, else
  * Play from the beginning, plus Want to read (the book's favorite, as a
  * bookmark), mark-finished, bookmark-this-moment (while playing), download-all
@@ -36,6 +39,7 @@ export function BookHeader({ book }: { book: Book }) {
   const resumeAt = resumePartIndex(book);
   const started = progress.started && !progress.completed;
   const bookmarks = useBookBookmarks(useBookBookmarksEnabled() ? book.id : null);
+  const score = useBookScore(book);
 
   return (
     <GradientHeader item={book.book}>
@@ -53,6 +57,8 @@ export function BookHeader({ book }: { book: Book }) {
           <FinishedDateButton book={book} />
           <LazyReadAlongMarker book={book} />
         </div>
+        {/* The community rating with its source named and linked (plugin-served). */}
+        {score && <ScoreLine score={score} />}
         <div className="book-detail__actions">
           <IonButton
             className="book-detail__primary"

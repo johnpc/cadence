@@ -105,6 +105,10 @@ single "Meridian Falls" "Nell Varga" ddbea9
 single "Night Ferry" "Ines Calloway" 3d405b
 single "Orchard Road" "Ines Calloway" 81b29a
 single "Paper Lanterns" "Dev Okafor" e07a5f
+# ONE real-world title so a live CadenceConfig plugin can prove community-score
+# matching end to end (Open Library / Hardcover know this book; the invented
+# titles above are unmatched by design, which the plugin reports as such).
+single "Project Hail Mary" "Andy Weir" 2b2d42
 single "Quiet Harbour" "Dev Okafor" f2cc8f
 single "River of Glass" "Sol Ardent" 2a9d8f
 single "Salt and Cedar" "Sol Ardent" e9c46a

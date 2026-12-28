@@ -11,8 +11,11 @@ import type { BookRatings } from './bookRatingsApi';
  *   unfinished or undated books keep their order below the dated ones.
  * - 'rating': the user's own stars, highest first; unrated books keep their
  *   incoming order below the rated ones. Offered only when the server stores
- *   ratings (bookSortOptions). */
-export type BookSort = 'alpha' | 'added' | 'played' | 'finished' | 'rating';
+ *   ratings (bookSortOptions).
+ * - 'score': highest COMMUNITY rating first (the plugin's Hardcover / Open
+ *   Library score); unscored books keep their order below the scored ones.
+ *   Offered only when the server serves scores (bookSortOptions). */
+export type BookSort = 'alpha' | 'added' | 'played' | 'finished' | 'rating' | 'score';
 
 /** The sort options shown in the Audiobooks sort dropdown, with human labels.
  * Mirrors the Your Library sort control (LIBRARY_SORTS). */
@@ -22,12 +25,22 @@ export const BOOK_SORTS: { value: BookSort; label: string }[] = [
   { value: 'played', label: 'Recently played' },
   { value: 'finished', label: 'Recently finished' },
   { value: 'rating', label: 'Your rating' },
+  { value: 'score', label: 'Top rated' },
 ];
 
-/** The sort options this server offers: "Your rating" only with a ratings plugin. */
-export function bookSortOptions(ratingsEnabled: boolean): { value: BookSort; label: string }[] {
-  return BOOK_SORTS.filter((s) => ratingsEnabled || s.value !== 'rating');
+/** The sort options this server offers: "Your rating" only with a ratings plugin,
+ * "Top rated" only when the plugin serves community scores. */
+export function bookSortOptions(
+  ratingsEnabled: boolean,
+  scoresEnabled = false,
+): { value: BookSort; label: string }[] {
+  return BOOK_SORTS.filter(
+    (s) => (ratingsEnabled || s.value !== 'rating') && (scoresEnabled || s.value !== 'score'),
+  );
 }
+
+/** A book's community rating for the 'score' sort (null = unscored). */
+export type ScoreLookup = (book: Book) => { rating: number } | null;
 
 /** The book's sort timestamp for a date sort: the MAX across its parts (a
  * multi-file book is "added"/"played" when its most recent part was), or 0 when
@@ -43,9 +56,15 @@ function bookDate(book: Book, sort: 'added' | 'played'): number {
 }
 
 /** The numeric key one of the ranked sorts orders by (desc). */
-function sortKey(book: Book, sort: Exclude<BookSort, 'alpha'>, ratings: BookRatings): number {
+function sortKey(
+  book: Book,
+  sort: Exclude<BookSort, 'alpha'>,
+  ratings: BookRatings,
+  scoreOf?: ScoreLookup,
+): number {
   if (sort === 'finished') return finishedTime(book);
   if (sort === 'rating') return ratings[book.id] ?? 0;
+  if (sort === 'score') return scoreOf?.(book)?.rating ?? 0;
   return bookDate(book, sort);
 }
 
@@ -54,7 +73,12 @@ function sortKey(book: Book, sort: Exclude<BookSort, 'alpha'>, ratings: BookRati
  * every date sort is a STABLE sort by a numeric key desc, so ties and keyless
  * books keep their incoming (server SortName) order. Pure + unit-testable.
  */
-export function sortBooks(books: Book[], sort: BookSort, ratings: BookRatings = {}): Book[] {
+export function sortBooks(
+  books: Book[],
+  sort: BookSort,
+  ratings: BookRatings = {},
+  scoreOf?: ScoreLookup,
+): Book[] {
   if (sort === 'alpha') {
     return [...books].sort((a, b) =>
       a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
@@ -62,6 +86,9 @@ export function sortBooks(books: Book[], sort: BookSort, ratings: BookRatings = 
   }
   return books
     .map((b, i) => ({ b, i }))
-    .sort((x, y) => sortKey(y.b, sort, ratings) - sortKey(x.b, sort, ratings) || x.i - y.i)
+    .sort(
+      (x, y) =>
+        sortKey(y.b, sort, ratings, scoreOf) - sortKey(x.b, sort, ratings, scoreOf) || x.i - y.i,
+    )
     .map((e) => e.b);
 }
