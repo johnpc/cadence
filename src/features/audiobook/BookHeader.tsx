@@ -16,13 +16,17 @@ import { MarkFinishedButton } from './MarkFinishedButton';
 import { FinishedDateButton } from './FinishedDateButton';
 import { finishedLabel } from './finishedDate';
 import { WantToReadButton } from './WantToReadButton';
+import { BookmarkHereButton } from './BookmarkHereButton';
+import { bookmarkCount } from './bookmarkText';
+import { useBookBookmarks, useBookBookmarksEnabled } from './useBookBookmarks';
 import { pageTitleProps } from '../../components/barPage/usePageBar';
 
 /** The book detail header: cover, title, author, whole-book progress, and the
  * primary actions — Resume (jumps to the part you were on) when started, else
  * Play from the beginning, plus Want to read (the book's favorite, as a
- * bookmark), mark-finished, download-all and share controls; a finished book
- * also shows when it was finished, with a way to change that date. */
+ * bookmark), mark-finished, bookmark-this-moment (while playing), download-all
+ * and share controls; a finished book also shows when it was finished, with a
+ * way to change that date. The meta line also counts the book's bookmarks. */
 export function BookHeader({ book }: { book: Book }) {
   const player = usePlayer();
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
@@ -31,6 +35,7 @@ export function BookHeader({ book }: { book: Book }) {
   const label = progress.completed ? finishedLabel(book) : bookProgressLabel(progress);
   const resumeAt = resumePartIndex(book);
   const started = progress.started && !progress.completed;
+  const bookmarks = useBookBookmarks(useBookBookmarksEnabled() ? book.id : null);
 
   return (
     <GradientHeader item={book.book}>
@@ -42,7 +47,7 @@ export function BookHeader({ book }: { book: Book }) {
         {author && <p className="book-detail__author cad-byline">{author}</p>}
         <div className="book-detail__meta-line">
           <p className="cad-meta" data-testid="book-progress-label">
-            {bookHeaderMeta(book, label)}
+            {bookHeaderMeta(book, label, bookmarkCount(bookmarks.length))}
           </p>
           {/* "· Change date" — corrects a finished book's date (reading log). */}
           <FinishedDateButton book={book} />
@@ -63,6 +68,8 @@ export function BookHeader({ book }: { book: Book }) {
           {/* Marks every part played: the book reads "Finished", leaves Continue
             listening, and hides behind the Hide finished chip. */}
           <MarkFinishedButton book={book} />
+          {/* Marks the moment being heard — only while this book is playing. */}
+          <BookmarkHereButton book={book} />
           <DownloadCollectionButton tracks={book.parts} />
           {/* Shares a readable /audiobook/<slug>-<id8> link (shareLink.itemPath). */}
           <ShareButton item={book.book} />

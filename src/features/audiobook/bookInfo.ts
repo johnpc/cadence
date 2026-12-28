@@ -28,14 +28,15 @@ function bookLength(book: Book): string {
   return durationWords(Math.round(ticks / 10_000_000 / 60));
 }
 
-/** The book header's one meta line — "12h 9m · 3 parts · 65% · 4h 14m left", in
- * the same compact units as the progress — each piece omitted when unknown or
- * uninteresting (a single part, not started yet). */
-export function bookHeaderMeta(book: Book, progressLabel: string | null): string {
+/** The book header's one meta line — "12h 9m · 3 parts · 65% · 4h 14m left ·
+ * 3 bookmarks", in the same compact units as the progress — each piece omitted
+ * when unknown or uninteresting (a single part, not started yet, nothing
+ * bookmarked). `extra` is any trailing fact the page wants to add. */
+export function bookHeaderMeta(book: Book, progressLabel: string | null, extra = ''): string {
   const ticks = book.parts.reduce((sum, p) => sum + (p.RunTimeTicks ?? 0), 0);
   const length = ticks > 0 ? hoursMinutes(ticks / 10_000_000) : '';
   const parts = book.parts.length > 1 ? `${book.parts.length} parts` : '';
-  return [length, parts, progressLabel ?? ''].filter(Boolean).join(' · ');
+  return [length, parts, progressLabel ?? '', extra].filter(Boolean).join(' · ');
 }
 
 /** The detail-page facts for a book: length, part count, release year, and when

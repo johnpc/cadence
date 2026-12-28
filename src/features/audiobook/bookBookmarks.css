@@ -1,0 +1,66 @@
+/* The Bookmarks section on a book's page: headline + a "…" for the whole list,
+   then one row per bookmark — the moment in tabular figures, then chapter and
+   note stacked. */
+.bookmarks__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cad-space-2);
+}
+
+.bookmarks__head h2 {
+  margin: 0;
+}
+
+.bookmark-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-1);
+  border-bottom: 1px solid var(--cad-hairline);
+}
+
+.bookmark-row__jump {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cad-space-3);
+  padding: var(--cad-space-3) 0;
+  border: none;
+  background: none;
+  color: var(--cad-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bookmark-row__time {
+  flex-shrink: 0;
+  min-width: 4.5em;
+  padding-top: 1px;
+  color: var(--cad-accent-text);
+  font-size: var(--cad-text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bookmark-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bookmark-row__note {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--cad-text-base);
+  line-height: 1.4;
+  color: var(--cad-text);
+}
+
+.bookmark-row__note--empty {
+  color: var(--cad-text-tertiary);
+}

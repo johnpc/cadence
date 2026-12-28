@@ -22,3 +22,10 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* The bookmark button ends the seek row at the same weight as the ±30 s pair;
+   a hairline-gap keeps it read as its own action, not a third skip. */
+.ab-seek__aux {
+  margin-left: calc(var(--cad-space-2) * -1);
+  padding: var(--cad-space-1);
+}
