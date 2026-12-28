@@ -5,7 +5,8 @@
  */
 import { hasNext, type QueueState } from '../queue';
 import type { PlayerState, TransportStatus } from './types';
-import type { RepeatMode } from '../types';
+import type { RepeatMode, SleepTimer } from '../types';
+import { SLEEP_FADE_SECONDS } from './sleepTimer';
 
 /** What the UI shows as "playing": local audio running (even while buffering),
  * or the TV playing during a cast. */
@@ -56,9 +57,6 @@ export function nextPlayableIndex(
   }
   return null;
 }
-
-import { SLEEP_FADE_SECONDS } from './sleepTimer';
-import type { SleepTimer } from '../types';
 
 /** The native engine waits this long for the web before advancing itself
  * (NativeAudioEngine.advanceGrace); the end-of-file sleep window includes it. */

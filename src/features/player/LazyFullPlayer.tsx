@@ -14,9 +14,11 @@ const Player = lazy(() =>
   chunk.catch(() => import('./FullPlayer')).then((m) => ({ default: m.FullPlayer })),
 );
 
-/** The player chunk could not be loaded at all: the mini-player keeps working
- * (playback lives in the entry); the full player is simply not there this
- * session, and the next attempt to open it tries again. */
+/** The player chunk could not be loaded (both the start-up fetch and the one
+ * retry failed): the mini-player keeps working — playback lives in the entry —
+ * and the full player is simply not there for the rest of this session (React
+ * caches the failed import; a reload gets a fresh one). The boundary clears on
+ * the next open so a transient render error does not stick either. */
 export class PlayerChunkBoundary extends Component<
   { open: boolean; children: ReactNode },
   { failed: boolean }

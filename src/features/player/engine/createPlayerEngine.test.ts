@@ -706,6 +706,16 @@ describe('sleep timer', () => {
     expect(stale.engine.state.get().sleep).toEqual({ kind: 'off' });
   });
 
+  it('a restored timer that fires on a paused relaunch clears quietly — no toast', () => {
+    const { engine, deps } = startedEngine({ queue: startQueue(ab()), sleep: minutes(1) });
+    // Restored queues load PAUSED; nothing is playing when the deadline arrives.
+    expect(engine.state.get().status).toBe('paused');
+    vi.advanceTimersByTime(60_500);
+    expect(engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, intent: false });
+    expect(deps.persist.sleep).toHaveBeenLastCalledWith({ kind: 'off' });
+    expect(deps.notify).not.toHaveBeenCalled();
+  });
+
   it('a minute timer never stops the queue advancing; stop() clears the timer', () => {
     const { engine, audio, deps } = startedEngine();
     engine.playQueue(ab(), 0);
