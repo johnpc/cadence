@@ -55,13 +55,6 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 NotificationCenter.default.post(name: AVAudioSession.mediaServicesWereResetNotification, object: AVAudioSession.sharedInstance())
             }
         }
-        // Validation only (scripts/ios-sleep-timer-sim.sh): arm a native sleep
-        // timer N seconds from launch, as the web would, so the simulator run can
-        // background the app and prove native alone fades and pauses on time.
-        if let secs = ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_SECONDS"].flatMap(Double.init), secs > 0 {
-            let fade = ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_FADE"].flatMap(Double.init) ?? SleepFadePolicy.defaultFade
-            engine.setSleepTimer(endsAt: Date().addingTimeInterval(secs), fadeSeconds: fade)
-        }
         #endif
     }
 
@@ -102,8 +95,17 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let simulator = false
         #endif
         let autoplay = simulator && ProcessInfo.processInfo.environment["CADENCE_SIM_AUTOPLAY"] == "1"
+        var env: [String: Any] = ["simulator": simulator, "autoplay": autoplay]
+        #if DEBUG
+        // Validation only (scripts/ios-sleep-timer-sim.sh): ask the web to arm a
+        // sleep timer N seconds out, the way a listener would — the web then hands
+        // the deadline down to this engine, so the whole chain is what is proven.
+        if simulator, let secs = ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_SECONDS"].flatMap(Double.init), secs > 0 {
+            env["sleepSeconds"] = secs
+        }
+        #endif
         audioLog.info("environment: simulator=\(simulator, privacy: .public) autoplay=\(autoplay, privacy: .public)")
-        call.resolve(["simulator": simulator, "autoplay": autoplay])
+        call.resolve(env)
     }
     @objc func setQueue(_ call: CAPPluginCall) {
         engine.setQueue(NativeQueue.decode(call.options) ?? .empty)

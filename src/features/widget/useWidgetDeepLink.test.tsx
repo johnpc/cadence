@@ -24,12 +24,18 @@ vi.mock('../../lib/sessionStore', () => ({
   },
 }));
 let nativeAvailable = false;
-let environment = { simulator: false, autoplay: false };
+let environment: { simulator: boolean; autoplay: boolean; sleepSeconds?: number } = {
+  simulator: false,
+  autoplay: false,
+};
+const armSleepMock = vi.fn();
 vi.mock('../player/engine/nativeAudioRegistry', () => ({
   nativeAudioImpl: () =>
     nativeAvailable ? { plugin: { getEnvironment: () => Promise.resolve(environment) } } : null,
 }));
-vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue: playQueueMock }) }));
+vi.mock('../player/usePlayer', () => ({
+  usePlayer: () => ({ playQueue: playQueueMock, armSleep: armSleepMock }),
+}));
 const favoriteSongs = vi.fn(() => Promise.resolve([{ Id: 't1', Name: 'Song', Type: 'Audio' }]));
 const getItemMock = vi.fn((id: string) =>
   Promise.resolve({ Id: id, Name: 'Hogfather', Type: 'AudioBook' }),
@@ -186,6 +192,22 @@ describe('cadence://play (diagnostics hook)', () => {
     await vi.waitFor(() => expect(playQueueMock).toHaveBeenCalled());
     nativeAvailable = false;
     localStorage.removeItem('cadence.diagnostics');
+  });
+
+  it('a simulator launch that asks for a sleep timer arms it through the engine', async () => {
+    nativeAvailable = true;
+    environment = { simulator: true, autoplay: false, sleepSeconds: 45 };
+    armSleepMock.mockClear();
+    getLaunchUrl.mockResolvedValue(undefined);
+    const before = Date.now();
+    renderHook(() => useWidgetDeepLink());
+    await vi.waitFor(() => expect(armSleepMock).toHaveBeenCalled());
+    const timer = armSleepMock.mock.calls[0][0] as { kind: string; endsAt: number };
+    expect(timer.kind).toBe('minutes');
+    expect(timer.endsAt).toBeGreaterThanOrEqual(before + 45_000);
+    expect(playQueueMock).not.toHaveBeenCalled();
+    nativeAvailable = false;
+    environment = { simulator: false, autoplay: false };
   });
 
   it('waits for the session before fetching the liked songs at a cold start', async () => {
