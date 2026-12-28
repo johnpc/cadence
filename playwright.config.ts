@@ -55,9 +55,7 @@ export default defineConfig({
     navigationTimeout: 30_000,
     // SLOWMO=<ms> launches a visible browser that pauses between actions so a
     // human can watch the Gherkin run, e.g. `SLOWMO=600 npm run test:e2e`.
-    // A VIDEO=1 recording gets a gentle default pace so each step is legible in
-    // the demo clip (a recording aid only — assertions never rely on it).
-    launchOptions: { slowMo: Number(process.env.SLOWMO) || (process.env.VIDEO ? 250 : 0) },
+    launchOptions: { slowMo: Number(process.env.SLOWMO) || 0 },
   },
   projects: [
     {
