@@ -80,12 +80,14 @@ describe('sortBooks', () => {
   it('offers the rating sort only when the server stores ratings', () => {
     expect(bookSortOptions(false).map((s) => s.value)).toEqual([
       'alpha',
+      'series',
       'added',
       'played',
       'finished',
     ]);
     expect(bookSortOptions(true).map((s) => s.value)).toEqual([
       'alpha',
+      'series',
       'added',
       'played',
       'finished',
@@ -145,5 +147,10 @@ describe('sortBooks by community score', () => {
     expect(labels(bookSortOptions(false, true))).toContain('Top rated');
     expect(labels(bookSortOptions(false, true))).not.toContain('Your rating');
     expect(labels(bookSortOptions(true, true))).toEqual(labels(BOOK_SORTS));
+  });
+
+  it("sorts 'series' A–Z like alpha (the grouping happens in the view)", () => {
+    const books = [mk('b', 'banana', [{}]), mk('a', 'Apple', [{}])];
+    expect(sortBooks(books, 'series').map((b) => b.title)).toEqual(['Apple', 'banana']);
   });
 });

@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useHistory, useLocation } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
 import { AudiobookControls } from './AudiobookControls';
-import { AudiobookSections } from './AudiobookSections';
 import { BookRow } from './BookRow';
-import { FinishedSections } from './FinishedSections';
+import { BookListBody } from './BookListBody';
 import { groupBooks } from './groupBooks';
 import { filterBooks } from './filterBooks';
 import { highlightBooks } from './highlightBooks';
@@ -21,7 +21,8 @@ import { effectiveSort } from './effectiveSort';
 import { hideFinishedStore } from './hideFinishedStore';
 import { applyBookFilter, effectiveBookFilter } from './readAlongFilter';
 import { applyFinishedFilter } from './finishedFilter';
-import { emptyCopy, sectionTitle } from './audiobookCopy';
+import { emptyCopy } from './audiobookCopy';
+import { focusedSeries } from './seriesRoute';
 
 /** The audiobook library: a search + sort tools row, filter chips, a "Continue
  * listening" top section (in-progress books, resuming where you left off — mark
@@ -32,7 +33,9 @@ import { emptyCopy, sectionTitle } from './audiobookCopy';
  * the plugin stores ratings / serves community scores); the highlights hide
  * while searching. Sorted A–Z,
  * the list is split into letter sections with an A–Z rail to jump by
- * (AudiobookSections). The Finished chip turns the tab into a reading log:
+ * (AudiobookSections); By series groups it into one section per series in
+ * reading order with standalone books last (SeriesSections — a book page's
+ * "Book 2 of …" line lands here via `?series=`). The Finished chip turns the tab into a reading log:
  * only finished books, newest first, in year sections with each row dated
  * (FinishedSections); Hide finished steps aside there. With a Storyteller
  * bridge and at least one book ready, All / Read along chips narrow both
@@ -41,7 +44,15 @@ import { emptyCopy, sectionTitle } from './audiobookCopy';
 export function Audiobooks() {
   const { books, highlights, isLoading, isError, refetch } = useAudiobookLibrary();
   const [query, setQuery] = useState('');
-  const [chosenSort, setChosenSort] = useState<BookSort | null>(null);
+  const history = useHistory();
+  const focus = focusedSeries(useLocation().search);
+  // Arriving from a book's "Book 2 of …" line (`?series=`): open in the series
+  // view (no A–Z flash), where SeriesSections scrolls that series into view and
+  // then reports back so the URL — and the jump — are consumed once.
+  const [chosenSort, setChosenSort] = useState<BookSort | null>(focus ? 'series' : null);
+  useEffect(() => {
+    if (focus) setChosenSort('series');
+  }, [focus]);
   const readAlong = useReadAlongLibrary();
   const ratings = useBookRatings();
   const ratingsEnabled = useBookRatingsEnabled();
@@ -68,7 +79,6 @@ export function Audiobooks() {
   const topBooks = useMemo(() => highlightBooks(highlights, grouped), [highlights, grouped]);
   const searching = query.trim().length > 0;
   const empty = emptyCopy(filter, hideFinished);
-  const byYear = log && !searching && sort === 'finished';
 
   return (
     <LoadState
@@ -110,25 +120,15 @@ export function Audiobooks() {
           emptyMessage={empty.message}
           emptyIcon={bookOutline}
         >
-          {byYear ? (
-            <FinishedSections books={shown} />
-          ) : (
-            <section>
-              <h2 className="cad-headline">{sectionTitle(searching, filter, hideFinished)}</h2>
-              {/* The reading log keeps its dates under any sort or search; the
-                  A–Z rail is for browsing the whole library, not the log. */}
-              <AudiobookSections
-                books={shown}
-                indexed={!searching && sort === 'alpha' && !log}
-                dated={log}
-              />
-              {searching && shown.length === 0 && (
-                <p className="cad-meta" data-testid="audiobook-no-matches">
-                  No audiobooks match “{query.trim()}”.
-                </p>
-              )}
-            </section>
-          )}
+          <BookListBody
+            books={shown}
+            sort={sort}
+            filter={filter}
+            hideFinished={hideFinished}
+            query={query}
+            focus={focus}
+            onFocused={() => history.replace('/audiobooks')}
+          />
         </LoadState>
       </div>
     </LoadState>
