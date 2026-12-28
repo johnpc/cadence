@@ -5,6 +5,7 @@ import { EMPTY_QUEUE, type QueueState } from '../features/player/queue';
 import type { EngineDeps, PlayerEngine } from '../features/player/engine/types';
 import type { JellyfinItem } from '../lib/jellyfinTypes';
 import type { Rates } from '../features/player/playbackPrefs';
+import type { SleepTimer } from '../features/player/types';
 import { FakeAudio } from './fakeAudio';
 
 export const track = (id: string, extra: Partial<JellyfinItem> = {}): JellyfinItem => ({
@@ -25,6 +26,7 @@ export function fakePlatform(
     volume?: number;
     rate?: number;
     rates?: Partial<Rates>;
+    sleep?: SleepTimer;
   } = {},
 ) {
   const audio = new FakeAudio();
@@ -43,8 +45,9 @@ export function fakePlatform(
         music: options.rates?.music ?? options.rate ?? 1,
         audiobook: options.rates?.audiobook ?? options.rate ?? 1,
       },
+      sleep: options.sleep ?? { kind: 'off' },
     },
-    persist: { queue: vi.fn(), modes: vi.fn(), volume: vi.fn(), rates: vi.fn() },
+    persist: { queue: vi.fn(), modes: vi.fn(), volume: vi.fn(), rates: vi.fn(), sleep: vi.fn() },
     resolveSrc: vi.fn(
       (id: string): string | Promise<string> => `https://jf.test/Audio/${id}/universal`,
     ),

@@ -14,7 +14,6 @@ import { AudioQuality } from './AudioQuality';
 import { SearchBackend } from './SearchBackend';
 import { SettingsExtras } from '../../extensions/slots/SettingsExtras';
 import { PlaybackSpeed } from './PlaybackSpeed';
-import { SleepTimer } from './SleepTimer';
 import { DownloadsManager } from './DownloadsManager';
 import { Feedback } from './Feedback';
 import { Diagnostics } from './Diagnostics';
@@ -47,7 +46,6 @@ export function Settings() {
           <Autoplay />
           <AudioQuality />
           <PlaybackSpeed />
-          <SleepTimer />
           <SearchBackend />
           <SettingsExtras />
           <DownloadsManager />

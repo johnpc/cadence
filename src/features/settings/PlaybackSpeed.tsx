@@ -1,7 +1,7 @@
 import { usePlayer } from '../player/usePlayer';
 import { PLAYBACK_RATES } from '../player/playbackPrefs';
 import { MEDIA_KINDS, type MediaKind } from '../player/mediaKind';
-import './sleepTimer.css';
+import './optionPills.css';
 
 const KIND_LABEL: Record<MediaKind, string> = { music: 'Music', audiobook: 'Audiobooks' };
 
@@ -12,15 +12,15 @@ const KIND_LABEL: Record<MediaKind, string> = { music: 'Music', audiobook: 'Audi
 export function PlaybackSpeed() {
   const { rates, setRateFor } = usePlayer();
   return (
-    <section className="sleep">
-      <h2 className="sleep__title cad-kicker">Playback speed</h2>
+    <section className="opt-pills">
+      <h2 className="opt-pills__title cad-kicker">Playback speed</h2>
       {MEDIA_KINDS.map((kind) => (
-        <div key={kind} className="sleep__row">
-          <span className="sleep__row-label cad-meta" id={`speed-${kind}-label`}>
+        <div key={kind} className="opt-pills__row">
+          <span className="opt-pills__row-label cad-meta" id={`speed-${kind}-label`}>
             {KIND_LABEL[kind]}
           </span>
           <div
-            className="sleep__options"
+            className="opt-pills__options"
             role="group"
             aria-labelledby={`speed-${kind}-label`}
             data-testid={`speed-${kind}`}
@@ -31,7 +31,9 @@ export function PlaybackSpeed() {
                 <button
                   key={r}
                   type="button"
-                  className={on ? 'sleep__option sleep__option--active' : 'sleep__option'}
+                  className={
+                    on ? 'opt-pills__option opt-pills__option--active' : 'opt-pills__option'
+                  }
                   aria-pressed={on}
                   data-testid={`speed-${kind}-${r}`}
                   onClick={() => setRateFor(kind, r)}

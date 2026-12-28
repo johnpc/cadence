@@ -29,7 +29,7 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "NativeAudio"
     public let pluginMethods: [CAPPluginMethod] = [
         "load", "play", "pause", "seek", "setRate", "setVolume", "unload", "getState", "setQueue", "setReporting", "getEnvironment",
-        "drainUnreported",
+        "drainUnreported", "setSleepTimer",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     static weak var shared: NativeAudioPlugin?
@@ -55,6 +55,13 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 NotificationCenter.default.post(name: AVAudioSession.mediaServicesWereResetNotification, object: AVAudioSession.sharedInstance())
             }
         }
+        // Validation only (scripts/ios-sleep-timer-sim.sh): arm a native sleep
+        // timer N seconds from launch, as the web would, so the simulator run can
+        // background the app and prove native alone fades and pauses on time.
+        if let secs = ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_SECONDS"].flatMap(Double.init), secs > 0 {
+            let fade = ProcessInfo.processInfo.environment["CADENCE_SIM_SLEEP_FADE"].flatMap(Double.init) ?? SleepFadePolicy.defaultFade
+            engine.setSleepTimer(endsAt: Date().addingTimeInterval(secs), fadeSeconds: fade)
+        }
         #endif
     }
 
@@ -73,6 +80,17 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setVolume(_ call: CAPPluginCall) { engine.setVolume(Float(call.getDouble("volume") ?? 1)); call.resolve(engine.state()) }
     @objc func unload(_ call: CAPPluginCall) { engine.unload(); call.resolve(engine.state()) }
     @objc func getState(_ call: CAPPluginCall) { call.resolve(engine.state()) }
+    /// The web's sleep deadline (epoch ms; absent/null clears). Native keeps it
+    /// from here on — see NativeAudioEngine.setSleepTimer.
+    @objc func setSleepTimer(_ call: CAPPluginCall) {
+        let fade = call.getDouble("fadeSeconds") ?? SleepFadePolicy.defaultFade
+        if let ms = call.getDouble("endsAt"), ms > 0 {
+            engine.setSleepTimer(endsAt: Date(timeIntervalSince1970: ms / 1000), fadeSeconds: fade)
+        } else {
+            engine.setSleepTimer(endsAt: nil, fadeSeconds: fade)
+        }
+        call.resolve(engine.state())
+    }
 
     /// Where the app runs. The simulator validation (scripts/ios-native-audio-sim.sh)
     /// launches with CADENCE_SIM_AUTOPLAY=1 so the web starts the liked songs at
@@ -175,6 +193,12 @@ final class NativeAudioEngine: NSObject {
     private var volume: Float = 1
     private var audiobook = false
     private var reportedId: String?
+    /// The sleep timer's deadline, when one is armed; its ticking timer; and the
+    /// fade it was asked for. Native owns these so the fade and the pause happen
+    /// while the web process sleeps.
+    private var sleepDeadline: Date?
+    private var sleepTimer: DispatchSourceTimer?
+    private var sleepFade: TimeInterval = SleepFadePolicy.defaultFade
 
     override init() {
         super.init()
@@ -411,6 +435,53 @@ final class NativeAudioEngine: NSObject {
         player.volume = volume
     }
 
+    // MARK: - Sleep timer (native owns the deadline)
+
+    /// Arm (or, with nil, clear) the sleep deadline. From `fadeSeconds` before it
+    /// the player's volume falls to silence; at the deadline playback pauses,
+    /// the listener's volume is restored and a `sleeptimer` event tells the web
+    /// (when it next runs). The stored `volume` is never touched by the fade.
+    func setSleepTimer(endsAt: Date?, fadeSeconds: TimeInterval) {
+        sleepTimer?.cancel()
+        sleepTimer = nil
+        let wasFading = sleepDeadline.map { Date().distance(to: $0) < sleepFade } ?? false
+        sleepDeadline = endsAt
+        sleepFade = max(0, fadeSeconds)
+        guard let deadline = endsAt else {
+            audioLog.notice("sleep timer cleared")
+            if wasFading { player.volume = volume }
+            return
+        }
+        let remaining = Date().distance(to: deadline)
+        audioLog.notice("sleep timer armed: \(Int(remaining), privacy: .public)s from now, fade \(Int(self.sleepFade), privacy: .public)s")
+        if !wasFading || remaining >= sleepFade { player.volume = volume }
+        let t = DispatchSource.makeTimerSource(queue: .main)
+        // Wall-clock scheduling: the deadline is a moment in the night, not a
+        // count of ticks, and must hold across the device dozing.
+        t.schedule(wallDeadline: .now() + SleepFadePolicy.firstFireDelay(remaining: remaining, fade: sleepFade), repeating: .milliseconds(250))
+        t.setEventHandler { [weak self] in self?.sleepTick() }
+        t.resume()
+        sleepTimer = t
+    }
+
+    private func sleepTick() {
+        guard let deadline = sleepDeadline else { return }
+        switch SleepFadePolicy.step(remaining: Date().distance(to: deadline), fade: sleepFade) {
+        case .wait:
+            break
+        case .fade(let factor):
+            player.volume = volume * factor
+        case .due:
+            audioLog.notice("sleep timer: pausing at \(self.currentTime, privacy: .public)s")
+            sleepTimer?.cancel()
+            sleepTimer = nil
+            sleepDeadline = nil
+            if !paused { pause() }
+            player.volume = volume
+            emit("sleeptimer")
+        }
+    }
+
     func unload() {
         advanceTimer?.cancel()
         if reporter.sessionId != nil { reporter.stop(position: currentTime) }
@@ -470,6 +541,7 @@ final class NativeAudioEngine: NSObject {
         ]
         if let id = currentId { s["currentId"] = id }
         if let e = errorCode { s["error"] = e }
+        if let d = sleepDeadline { s["sleepEndsAt"] = d.timeIntervalSince1970 * 1000 }
         return s
     }
 

@@ -44,6 +44,7 @@ function fakePlugin() {
     setVolume: (o) => reply('setVolume', o, { volume: o.volume }),
     unload: () => reply('unload', undefined, { src: '', paused: true, readyState: 0 }),
     getState: () => reply('getState'),
+    setSleepTimer: (o) => reply('setSleepTimer', o, { sleepEndsAt: o.endsAt ?? undefined }),
     setQueue: (o) => {
       calls.push(['setQueue', o]);
       return Promise.resolve();
@@ -304,5 +305,24 @@ describe('createNativeAudioElement', () => {
     expect(el.error).toBeNull();
     f.emit({ paused: false, readyState: 2, currentTime: 3 }, 'playing');
     expect(el.error).toBeNull();
+  });
+});
+
+describe('sleep deadline', () => {
+  it('hands the deadline (and a clear) to native, and relays its sleeptimer event', async () => {
+    const f = fakePlugin();
+    const el = createNativeAudioElement(f.plugin);
+    const fired = vi.fn();
+    el.addEventListener('sleeptimer', fired);
+    el.sleepDeadline?.(1_700_000_000_000, 10);
+    el.sleepDeadline?.(null, 10);
+    await tick();
+    expect(f.calls.filter(([n]) => n === 'setSleepTimer')).toEqual([
+      ['setSleepTimer', { endsAt: 1_700_000_000_000, fadeSeconds: 10 }],
+      ['setSleepTimer', { endsAt: null, fadeSeconds: 10 }],
+    ]);
+    f.emit({ paused: true }, 'sleeptimer');
+    expect(fired).toHaveBeenCalledOnce();
+    expect(el.paused).toBe(true);
   });
 });

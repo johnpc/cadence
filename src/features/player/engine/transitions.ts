@@ -61,8 +61,10 @@ export function nextPlayableIndex(
 export type EndedAction = 'sleep' | 'replay' | 'end' | 'advance';
 
 export function endedAction(s: Pick<PlayerState, 'sleep' | 'repeat' | 'queue'>): EndedAction {
-  // "Stop after this track": a natural end pauses and disarms instead of advancing.
-  if (s.sleep === 'track') return 'sleep';
+  // "Sleep at the end of this chapter/part": its natural end pauses and disarms
+  // instead of advancing (the timer's fade normally lands first; this is the
+  // backstop when the file ends before the deadline).
+  if (s.sleep.kind === 'chapter') return 'sleep';
   if (s.repeat === 'one') return 'replay';
   // Nothing follows (repeat off, no next — Autoplay radio would have appended by
   // now): say so rather than leave playback looking frozen.

@@ -10,6 +10,7 @@ import { queueCommands } from './queueCommands';
 import { transportCommands } from './transportCommands';
 import { offlineRecovery } from './offlineRecovery';
 import { endedAction, isCasting, nextStatus, type ElementEvent } from './transitions';
+import { restoreTimer, sleepDue } from './sleepTimer';
 import type { JellyfinItem } from '../../../lib/jellyfinTypes';
 import type {
   EngineDeps,
@@ -39,7 +40,7 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
     intent: false,
     started: false,
     health: 'ok',
-    sleep: null,
+    sleep: restoreTimer(deps.initial.sleep, Date.now()),
   });
   const progress = createStore<PlayerProgress>({ position: 0, duration: 0, phase: 'pending' });
   const get = state.get;
@@ -80,11 +81,15 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
     patch({ ...change, status });
   };
 
-  const onElement = (event: ElementEvent, change: Partial<PlayerState> = {}) =>
+  const onElement = (event: ElementEvent, change: Partial<PlayerState> = {}) => {
     transition(
       nextStatus(get().status, event, { paused: audio.paused, hasTrack: !!current() }),
       change,
     );
+    // A pause that arrives at (or after) the sleep deadline IS the sleep timer:
+    // the element kept the deadline itself while the web slept. Finish it.
+    if (event === 'pause' && sleepDue(get().sleep, Date.now())) transport.sleepFired();
+  };
 
   const unload = () => {
     loader.forget();
@@ -150,8 +155,7 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
     const s = get();
     const action = endedAction(s);
     if (action === 'sleep') {
-      transport.pause();
-      transport.armSleep(null);
+      transport.sleepFired();
     } else if (action === 'replay') {
       audio.currentTime = 0;
       void audio.play().catch(() => undefined);
@@ -217,6 +221,7 @@ export function createPlayerEngine(deps: EngineDeps): PlayerEngine {
           duration: (duration) => progress.set({ ...progress.get(), duration }),
           ended: onEnded,
           error: rec.recover,
+          sleepFired: () => transport.sleepFired(),
         },
         deps.log,
       );

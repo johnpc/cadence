@@ -16,6 +16,8 @@ export interface NativeAudioState {
   currentId?: string;
   error?: number;
   queueIndex?: number;
+  /** The sleep deadline native holds (epoch ms), when one is armed. */
+  sleepEndsAt?: number;
   event?: string;
 }
 
@@ -45,6 +47,10 @@ export interface NativeAudioPlugin {
   setVolume(o: { volume: number }): Promise<NativeAudioState>;
   unload(): Promise<NativeAudioState>;
   getState(): Promise<NativeAudioState>;
+  /** Hand native the sleep deadline (epoch ms; null clears): it fades its own
+   * volume over `fadeSeconds` and pauses at the deadline even while the web is
+   * suspended, then emits a `sleeptimer` state event. */
+  setSleepTimer(o: { endsAt: number | null; fadeSeconds: number }): Promise<NativeAudioState>;
   setQueue(o: { items: NativeQueueItem[]; index: number }): Promise<void>;
   setReporting(o: {
     apiBase?: string;

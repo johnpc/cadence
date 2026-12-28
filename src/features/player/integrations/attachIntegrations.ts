@@ -34,6 +34,11 @@ export function attachIntegrations(
       () => import('./nextTrackPrefetch'),
       (m) => m.attachNextTrackPrefetch(engine),
     ),
+    // An end-of-chapter sleep timer follows seeks, speed changes and part changes.
+    attachLazily(
+      () => import('./sleepChapterSync'),
+      (m) => m.attachSleepChapterSync(engine),
+    ),
     attachDocumentTitle(engine),
     attachInterruptionResume(engine),
     attachAudioRouteLost(engine),

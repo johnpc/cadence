@@ -171,3 +171,15 @@ describe('NowPlayingBar', () => {
     expect(screen.getByTestId('npbar-volume')).toHaveAttribute('aria-valuetext', '30%');
   });
 });
+
+describe('NowPlayingBar sleep timer', () => {
+  it('marks the artist line with a moon while a sleep timer runs', () => {
+    renderBar(ctx({ current: song, sleep: { kind: 'minutes', endsAt: Date.now() + 60_000 } }));
+    expect(screen.getByTestId('now-playing-sleep')).toBeInTheDocument();
+  });
+
+  it('shows no moon when the timer is off', () => {
+    renderBar(ctx({ current: song }));
+    expect(screen.queryByTestId('now-playing-sleep')).toBeNull();
+  });
+});

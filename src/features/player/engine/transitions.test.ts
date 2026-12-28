@@ -69,14 +69,17 @@ describe('nextStatus', () => {
 });
 
 describe('endedAction', () => {
-  it('sleep-at-track-end beats everything', () => {
-    expect(endedAction({ sleep: 'track', repeat: 'one', queue: two })).toBe('sleep');
+  const off = { kind: 'off' as const };
+  it('sleep-at-chapter-end beats everything', () => {
+    const chapter = { kind: 'chapter' as const, endsAt: 1 };
+    expect(endedAction({ sleep: chapter, repeat: 'one', queue: two })).toBe('sleep');
   });
   it('repeat-one replays; the end of a non-repeating queue ends; otherwise advance', () => {
-    expect(endedAction({ sleep: null, repeat: 'one', queue: lastOfTwo })).toBe('replay');
-    expect(endedAction({ sleep: null, repeat: 'off', queue: lastOfTwo })).toBe('end');
-    expect(endedAction({ sleep: 5, repeat: 'off', queue: two })).toBe('advance');
-    expect(endedAction({ sleep: null, repeat: 'all', queue: lastOfTwo })).toBe('advance');
+    expect(endedAction({ sleep: off, repeat: 'one', queue: lastOfTwo })).toBe('replay');
+    expect(endedAction({ sleep: off, repeat: 'off', queue: lastOfTwo })).toBe('end');
+    const minutes = { kind: 'minutes' as const, endsAt: 1 };
+    expect(endedAction({ sleep: minutes, repeat: 'off', queue: two })).toBe('advance');
+    expect(endedAction({ sleep: off, repeat: 'all', queue: lastOfTwo })).toBe('advance');
   });
 });
 

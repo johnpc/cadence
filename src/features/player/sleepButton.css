@@ -1,0 +1,33 @@
+/* The sleep timer control in the full player's header: a bare moon when off, an
+   accent pill with the countdown while running. Sized to the header's 44 px
+   slot so the caption stays centred; the pill may grow past it to the left. */
+.sleep-button {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--cad-space-2);
+  border: none;
+  border-radius: var(--cad-radius-pill);
+  background: none;
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-icon-lg);
+  cursor: pointer;
+}
+
+.sleep-button--on {
+  min-height: 32px;
+  padding: var(--cad-space-1) var(--cad-space-3);
+  background: color-mix(in srgb, var(--cad-accent) 16%, transparent);
+  color: var(--cad-accent-text);
+  font-size: var(--cad-text-base);
+}
+
+.sleep-button__time {
+  font-size: var(--cad-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

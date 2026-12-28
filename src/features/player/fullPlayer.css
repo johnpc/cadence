@@ -31,15 +31,12 @@
   position: relative;
   align-self: stretch;
   display: grid;
-  /* chevron · caption · spacer: the caption stays centred on the screen. */
-  grid-template-columns: 44px 1fr 44px;
+  /* chevron · caption · sleep timer: the caption stays centred on the screen
+     (the running timer's pill may grow leftwards over the caption's edge). */
+  grid-template-columns: 44px 1fr minmax(44px, auto);
   align-items: center;
   min-height: 44px;
   touch-action: none;
-}
-
-.fullplayer__grab-spacer {
-  width: 44px;
 }
 
 .fullplayer__grab-handle {

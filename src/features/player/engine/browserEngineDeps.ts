@@ -10,6 +10,7 @@ import { storytellerResumeSeconds } from '../../readalong/storytellerResume';
 import { loadQueue, saveQueue } from '../queuePersistence';
 import { loadModes, saveModes } from '../playerModes';
 import { loadRates, loadVolume, saveRates, saveVolume } from '../playbackPrefs';
+import { loadSleepTimer, saveSleepTimer } from '../sleepPersistence';
 import { resolveTrackSrc } from '../startPlayback';
 import { getReachability } from '../../../lib/reachabilityStore';
 import { readForceOffline } from '../../settings/forceOfflineStore';
@@ -56,8 +57,15 @@ export function browserEngineDeps(notify: (message: string) => void): EngineDeps
       repeat: modes.repeat,
       volume: loadVolume(),
       rates: loadRates(),
+      sleep: loadSleepTimer(),
     },
-    persist: { queue: saveQueue, modes: saveModes, volume: saveVolume, rates: saveRates },
+    persist: {
+      queue: saveQueue,
+      modes: saveModes,
+      volume: saveVolume,
+      rates: saveRates,
+      sleep: saveSleepTimer,
+    },
     resolveSrc: resolveTrackSrc,
     session: { userId: () => getSession()?.userId ?? '', subscribe: onSessionChange },
     cast: {

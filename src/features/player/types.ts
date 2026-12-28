@@ -5,9 +5,20 @@ import type { MediaKind } from './mediaKind';
 /** Repeat mode: off, repeat the whole queue, or repeat the current track. */
 export type RepeatMode = 'off' | 'all' | 'one';
 
-/** What the sleep timer is set to: a minute count, 'track' (stop when the
- * current song ends), or null (off). */
-export type SleepMode = number | 'track' | null;
+/**
+ * The sleep timer, as ONE explicit state (it used to be `number | 'track' |
+ * null`, a value whose meaning changed with its type).
+ *
+ * - `off`      no timer.
+ * - `minutes`  pause at `endsAt` (epoch ms), armed from a minute count.
+ * - `chapter`  pause when the current chapter (or part / track, when there are
+ *              no chapter markers) ends — `endsAt` is that moment on the wall
+ *              clock, recomputed when the listener seeks or changes speed.
+ *
+ * Playback fades out over the last seconds before `endsAt`, then pauses.
+ */
+export type SleepTimer =
+  { kind: 'off' } | { kind: 'minutes'; endsAt: number } | { kind: 'chapter'; endsAt: number };
 
 /** Player state + actions exposed via PlayerContext. */
 export interface PlayerContextValue {
@@ -53,10 +64,12 @@ export interface PlayerContextValue {
   toggleShuffle: () => void;
   /** Cycle repeat: off → all → one → off. */
   cycleRepeat: () => void;
-  /** The armed sleep timer: minutes, 'track' (stop at song end), or null. */
-  sleepMode: SleepMode;
-  /** Arm the sleep timer: N minutes, 'track', or null to cancel. */
-  armSleep: (mode: SleepMode) => void;
+  /** The sleep timer (see {@link SleepTimer}). */
+  sleep: SleepTimer;
+  /** Arm (or, with `{ kind: 'off' }`, cancel) the sleep timer. */
+  armSleep: (timer: SleepTimer) => void;
+  /** Push a running timer's deadline back by N minutes. */
+  extendSleep: (minutes: number) => void;
   /** Playback volume, 0–1. */
   volume: number;
   setVolume: (volume: number) => void;
