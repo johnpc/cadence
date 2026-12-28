@@ -4,7 +4,10 @@ Feature: Listening with no connection
   and says why in a band at the top. It plays only what is on the device: a
   song that isn't downloaded is skipped straight to the next download, and a
   like made offline is kept (even across a restart) and saved once the
-  connection comes back.
+  connection comes back — and so is every play: a song listened to offline
+  counts as played, with the time it was played, once the server can be
+  reached, so Recently played and anything else that reads your last play
+  catch up instead of stopping at the last online song.
 
   Background:
     Given I am signed in
@@ -58,3 +61,14 @@ Feature: Listening with no connection
     Then the playing song still shows as liked
     When the server is reachable again
     Then the server has "Undertow" in Liked Songs
+
+  @offline-play
+  Scenario: A song played while the server is unreachable counts as played once it is back
+    When the server becomes unreachable
+    And I reopen the app
+    And I open the Downloads tab
+    And I play my first downloaded song
+    Then the audio element is playing from a local download
+    And the server has not recorded a play of the playing song
+    When the server is reachable again
+    Then the server has recorded the play of that song

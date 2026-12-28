@@ -158,6 +158,33 @@ export async function likedTrackNames(s: Session, albumId: string): Promise<stri
   return r.Items.map((i) => i.Name);
 }
 
+/** The names of album `albumId`'s tracks the user has played (play count > 0). */
+export async function playedTrackNames(s: Session, albumId: string): Promise<string[]> {
+  const q = new URLSearchParams({
+    ParentId: albumId,
+    IncludeItemTypes: 'Audio',
+    Recursive: 'true',
+    Filters: 'IsPlayed',
+    userId: s.userId,
+  });
+  const r = await api<{ Items: { Name: string }[] }>(`/Items?${q}`, { token: s.token });
+  return r.Items.map((i) => i.Name);
+}
+
+/** Forget every play of album `albumId`'s tracks (scenario teardown). */
+export async function unplayAlbumTracks(s: Session, albumId: string): Promise<void> {
+  const q = new URLSearchParams({
+    ParentId: albumId,
+    IncludeItemTypes: 'Audio',
+    Recursive: 'true',
+    Filters: 'IsPlayed',
+    userId: s.userId,
+  });
+  const r = await api<{ Items: { Id: string }[] }>(`/Items?${q}`, { token: s.token });
+  for (const i of r.Items)
+    await api(`/UserPlayedItems/${i.Id}?userId=${s.userId}`, { method: 'DELETE', token: s.token });
+}
+
 /** Un-like every track in album `albumId` (scenario teardown). */
 export async function unlikeAlbumTracks(s: Session, albumId: string): Promise<void> {
   const q = new URLSearchParams({

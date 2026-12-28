@@ -3,6 +3,87 @@ import os.log
 
 private let reportLog = Logger(subsystem: "com.johncorser.cadence", category: "report")
 
+/// A play the server never heard about — a Start it did not take (offline, no
+/// network), or an audiobook position that did not land. The same shape as the
+/// web's `PendingPlay` (`src/features/player/playOutbox.ts`).
+struct UnreportedPlay: Codable, Equatable {
+    let id: String
+    /// When the play started (ISO 8601) — becomes the item's last-played date.
+    let at: String
+    let audiobook: Bool
+    /// 1 for a Start the server never saw; 0 for a position-only entry.
+    var plays: Int
+    /// An audiobook's last known position, in seconds.
+    var position: Double?
+
+    /// The plugin's wire shape; a nil position is left out, like every other
+    /// optional the plugin emits.
+    var dictionary: [String: Any] {
+        var d: [String: Any] = ["id": id, "at": at, "audiobook": audiobook, "plays": plays]
+        if let position = position { d["position"] = position }
+        return d
+    }
+}
+
+/// The unreported plays, kept on disk (UserDefaults) until the web drains them
+/// into its play outbox (`NativeAudio.drainUnreported`) and records them once
+/// the server answers again. Native itself only collects: the recording logic
+/// lives in one place, the web, so both engines agree on what a play is.
+final class UnreportedPlays {
+    static let key = "cadence.unreported-plays"
+    /// The most entries kept; the oldest go first when exceeded.
+    static let maxEntries = 500
+
+    private let defaults: UserDefaults
+    private let now: () -> Date
+    private(set) var all: [UnreportedPlay]
+
+    init(defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init) {
+        self.defaults = defaults
+        self.now = now
+        let data = defaults.data(forKey: UnreportedPlays.key) ?? Data()
+        all = (try? JSONDecoder().decode([UnreportedPlay].self, from: data)) ?? []
+    }
+
+    private static let iso: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    /// A Start the server did not take.
+    func add(id: String, audiobook: Bool) {
+        all.append(UnreportedPlay(id: id, at: UnreportedPlays.iso.string(from: now()), audiobook: audiobook, plays: 1, position: nil))
+        persist()
+    }
+
+    /// An audiobook position the server did not take: goes on the book's latest
+    /// pending entry, or on a position-only entry when its Start had landed.
+    func notePosition(id: String, position: Double) {
+        guard position > 0 else { return }
+        if let i = all.lastIndex(where: { $0.id == id }) {
+            all[i].position = position
+        } else {
+            all.append(UnreportedPlay(id: id, at: UnreportedPlays.iso.string(from: now()), audiobook: true, plays: 0, position: position))
+        }
+        persist()
+    }
+
+    /// Hand everything over and forget it.
+    func drain() -> [UnreportedPlay] {
+        let out = all
+        all = []
+        persist()
+        return out
+    }
+
+    private func persist() {
+        if all.count > UnreportedPlays.maxEntries { all.removeFirst(all.count - UnreportedPlays.maxEntries) }
+        if all.isEmpty { defaults.removeObject(forKey: UnreportedPlays.key) }
+        else if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: UnreportedPlays.key) }
+    }
+}
+
 /// Playback reporting to Jellyfin from native — the same three calls the web
 /// player makes (`src/lib/jellyfinPlayback.ts`): Start when a track actually
 /// plays, Progress every 10 s, Stopped when the track changes or playback is
@@ -10,6 +91,9 @@ private let reportLog = Logger(subsystem: "com.johncorser.cadence", category: "r
 /// report. Native owns reporting on iOS so play counts, Recently Played and
 /// cross-client Now Playing stay current while the web process is suspended.
 /// The web hands over the API base, the auth headers and the user id.
+///
+/// What the server does not take — a Start while offline, a book position —
+/// is kept in `unreported` for the web to drain and record later.
 final class JellyfinReporter {
     struct Config: Equatable {
         let apiBase: String
@@ -29,9 +113,15 @@ final class JellyfinReporter {
     /// "stop" is announced after the session's LAST write — for a book that is the
     /// position save — so what the web writes in answer (a cleared book) sticks.
     var onReported: ((String, String) -> Void)?
+    /// Plays and positions the server did not take (see UnreportedPlays).
+    let unreported: UnreportedPlays
 
     private(set) var sessionId: String?
     private var audiobook = false
+
+    init(unreported: UnreportedPlays = UnreportedPlays()) {
+        self.unreported = unreported
+    }
 
     /// A track became audible. Idempotent for the same id.
     func start(id: String, audiobook: Bool) {
@@ -39,7 +129,9 @@ final class JellyfinReporter {
         if sessionId != nil { stop(position: 0) }
         sessionId = id
         self.audiobook = audiobook
-        report("/Sessions/Playing", id: id, position: 0, kind: "start")
+        report("/Sessions/Playing", id: id, position: 0, kind: "start") { [weak self] ok in
+            if !ok { self?.unreported.add(id: id, audiobook: audiobook) }
+        }
     }
 
     /// Periodic position while playing (caller supplies the 10 s cadence).
@@ -50,7 +142,9 @@ final class JellyfinReporter {
         guard let id = sessionId, position > 0 else { return }
         let book = audiobook
         report("/Sessions/Playing/Progress", id: id, position: position, kind: "progress") { [weak self] ok in
-            if ok, book { self?.save(id: id, position: position) }
+            guard book else { return }
+            if ok { self?.save(id: id, position: position) { saved in if !saved { self?.unreported.notePosition(id: id, position: position) } } }
+            else { self?.unreported.notePosition(id: id, position: position) }
         }
     }
 
@@ -60,9 +154,18 @@ final class JellyfinReporter {
         sessionId = nil
         let book = audiobook
         report("/Sessions/Playing/Stopped", id: id, position: position, kind: nil) { [weak self] ok in
-            guard let self = self, ok else { return }
+            guard let self = self else { return }
+            guard ok else {
+                if book, position > 0 { self.unreported.notePosition(id: id, position: position) }
+                return
+            }
             let announce = { [weak self] in self?.onReported?("stop", id) }
-            if book, position > 0 { self.save(id: id, position: position) { _ in announce() } } else { announce() }
+            if book, position > 0 {
+                self.save(id: id, position: position) { [weak self] saved in
+                    if !saved { self?.unreported.notePosition(id: id, position: position) }
+                    announce()
+                }
+            } else { announce() }
         }
     }
 
