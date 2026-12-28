@@ -108,7 +108,12 @@ When('I pause the book at {int} seconds into its first part', async ({ page }, s
     undefined,
     { timeout: DATA_WAIT },
   );
-  await page.getByTestId('now-playing-toggle').click();
+  // The mini-player's play/pause is `now-playing-toggle` on a phone and the
+  // desktop transport's `npbar-toggle` at this viewport: tap whichever shows.
+  await page
+    .locator('[data-testid="npbar-toggle"]:visible, [data-testid="now-playing-toggle"]:visible')
+    .first()
+    .click();
   await expect.poll(async () => (await audio(page))?.paused, { timeout: DATA_WAIT }).toBe(true);
   await page.evaluate((s) => {
     const a = document.querySelector('audio');
