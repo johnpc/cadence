@@ -48,12 +48,18 @@ audio_log() { # the native engine's own lines since T0 that mention the sleep ti
     --predicate 'subsystem == "com.johncorser.cadence" AND category == "audio"' 2>/dev/null | grep -i "sleep timer" || true
 }
 
+# Counts are RELATIVE to this point: the proxy log already holds every report the
+# earlier checks in the chain (native-audio-sim, media-reset-sim) produced.
+BASE_START=$(report /Sessions/Playing); BASE_PROGRESS=$(report /Sessions/Playing/Progress); BASE_STOP=$(report /Sessions/Playing/Stopped)
+starts() { echo $(( $(report /Sessions/Playing) - BASE_START )); }
+progress() { echo $(( $(report /Sessions/Playing/Progress) - BASE_PROGRESS )); }
+stops() { echo $(( $(report /Sessions/Playing/Stopped) - BASE_STOP )); }
 T0=$(date "+%Y-%m-%d %H:%M:%S")
 SIMCTL_CHILD_CADENCE_SIM_AUTOPLAY=1 SIMCTL_CHILD_CADENCE_SIM_SLEEP_SECONDS="$SLEEP_SECS" \
   xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" >/dev/null
 say "relaunched; the web will arm a ${SLEEP_SECS}s sleep timer"
-for _ in $(seq 1 90); do [ "$(report /Sessions/Playing)" -ge 1 ] && break; sleep 1; done
-[ "$(report /Sessions/Playing)" -ge 1 ] || { say "FAIL — nothing started playing"; exit 1; }
+for _ in $(seq 1 90); do [ "$(starts)" -ge 1 ] && break; sleep 1; done
+[ "$(starts)" -ge 1 ] || { say "FAIL — nothing started playing"; exit 1; }
 xcrun simctl io "$UDID" screenshot "$OUT/sleep-playing.png" >/dev/null && say "screenshot → $OUT/sleep-playing.png"
 for _ in $(seq 1 30); do audio_log | grep -q "sleep timer armed" && break; sleep 1; done
 audio_log | grep -q "sleep timer armed" || { say "FAIL — the web never handed native a sleep deadline"; audio_log; exit 1; }
@@ -66,11 +72,11 @@ audio_log | grep -q "sleep timer: pausing" || { say "FAIL — the native engine 
 say "native paused: $(audio_log | grep 'sleep timer: pausing' | tail -1 | sed 's/.*\] //')"
 # A Progress report in flight at the deadline may still land; after that, silence.
 sleep 12
-settled_progress=$(report /Sessions/Playing/Progress); settled_starts=$(report /Sessions/Playing)
+settled_progress=$(progress); settled_starts=$(starts)
 sleep "$QUIET"
-after_progress=$(report /Sessions/Playing/Progress); stops=$(report /Sessions/Playing/Stopped); starts=$(report /Sessions/Playing)
-say "reports while backgrounded past the deadline: start=$starts stopped=$stops progress=$after_progress (settled at $settled_progress)"
-[ "$starts" -eq "$settled_starts" ] && [ "$starts" -eq 1 ] || { say "FAIL — the queue moved on (Start reports: $starts); the sleep pause did not hold"; exit 1; }
+after_progress=$(progress); after_stops=$(stops); after_starts=$(starts)
+say "reports in this run while backgrounded past the deadline: start=$after_starts stopped=$after_stops progress=$after_progress (settled at $settled_progress)"
+[ "$after_starts" -eq "$settled_starts" ] && [ "$after_starts" -eq 1 ] || { say "FAIL — the queue moved on (Start reports: $after_starts); the sleep pause did not hold"; exit 1; }
 [ "$after_progress" -eq "$settled_progress" ] || { say "FAIL — Progress reports kept coming after the deadline: playback did not pause"; exit 1; }
 [ "$settled_progress" -ge 1 ] || { say "FAIL — no Progress report before the deadline: nothing was playing to pause"; exit 1; }
 
@@ -79,27 +85,30 @@ xcrun simctl launch "$UDID" "$BUNDLE_ID" >/dev/null
 sleep 5
 xcrun simctl io "$UDID" screenshot "$OUT/sleep-after-background.png" >/dev/null && say "screenshot → $OUT/sleep-after-background.png"
 sleep "$QUIET"
-final_progress=$(report /Sessions/Playing/Progress); final_starts=$(report /Sessions/Playing)
+final_progress=$(progress); final_starts=$(starts)
 say "reports after coming back: start=$final_starts progress=$final_progress"
-[ "$final_progress" -eq "$after_progress" ] && [ "$final_starts" -eq "$starts" ] || { say "FAIL — playback resumed by itself when the app came back"; exit 1; }
+[ "$final_progress" -eq "$after_progress" ] && [ "$final_starts" -eq "$after_starts" ] || { say "FAIL — playback resumed by itself when the app came back"; exit 1; }
 audio_log | sed 's/^/  log: /'
 say "minute timer verified — the web armed it, native faded and paused at the deadline while backgrounded, nothing advanced or resumed"
 
 # ---- 4. End of chapter: the file's end sleeps instead of advancing --------------
-# Like ONLY the shortest song (the fixture songs run ~60 s) so the end arrives
-# inside the run; the liked set already holds the long ones, so unlike those.
-for id in $IDS; do
+# Start from a clean liked list of exactly the TWO shortest songs (the earlier
+# checks liked others): whichever plays first ends within the run, and a second
+# song is there so that advancing IS what would happen without the timer.
+LIKED_IDS=$(curl -s --max-time 30 "$JF_URL/Items?IncludeItemTypes=Audio&Recursive=true&Filters=IsFavorite&Limit=200&userId=$USER_ID" \
+  -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH" \
+  | python3 -c 'import json,sys; print(" ".join(i["Id"] for i in json.load(sys.stdin).get("Items", [])))' 2>/dev/null)
+for id in $LIKED_IDS; do
   curl -s -o /dev/null --max-time 30 -X DELETE "$JF_URL/Users/$USER_ID/FavoriteItems/$id" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
 done
-SHORT=$(curl -s --max-time 30 "$JF_URL/Items?IncludeItemTypes=Audio&Recursive=true&Limit=1&SortBy=Runtime&SortOrder=Ascending&userId=$USER_ID" \
+SHORT=$(curl -s --max-time 30 "$JF_URL/Items?IncludeItemTypes=Audio&Recursive=true&Limit=2&SortBy=Runtime&SortOrder=Ascending&userId=$USER_ID" \
   -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH" \
-  | python3 -c 'import json,sys; i=json.load(sys.stdin)["Items"][0]; print(i["Id"], int(i.get("RunTimeTicks", 0) / 10_000_000))')
-set -- $SHORT; SHORT_ID=$1; SHORT_SECS=${2:-60}
-curl -s -o /dev/null --max-time 30 -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$SHORT_ID" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
-# A one-song liked list would end the queue anyway; add a second (long) song so
-# that advancing IS what would happen without the timer.
-set -- $IDS; curl -s -o /dev/null --max-time 30 -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$1" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
-say "end-of-chapter check: the short song runs ${SHORT_SECS}s, a long one follows it"
+  | python3 -c 'import json,sys; items=json.load(sys.stdin)["Items"]; print(" ".join(i["Id"] for i in items), max(int(i.get("RunTimeTicks", 0) / 10_000_000) for i in items))')
+set -- $SHORT; SHORT_SECS=${3:-70}
+for id in "$1" "$2"; do
+  curl -s -o /dev/null --max-time 30 -X POST "$JF_URL/Users/$USER_ID/FavoriteItems/$id" -H "Authorization: $AUTH" -H "X-Emby-Authorization: $AUTH"
+done
+say "end-of-chapter check: two short songs liked (the longer runs ${SHORT_SECS}s); the first to play must end the session"
 BASE_START=$(report /Sessions/Playing)
 T0=$(date "+%Y-%m-%d %H:%M:%S")
 SIMCTL_CHILD_CADENCE_SIM_AUTOPLAY=1 SIMCTL_CHILD_CADENCE_SIM_SLEEP_CHAPTER=1 \
