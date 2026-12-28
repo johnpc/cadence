@@ -50,7 +50,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${E2E_PORT}`,
     trace: 'on-first-retry',
-    video: process.env.VIDEO ? 'on' : 'off',
+    // Record at the viewport's own size: the default 800×800 canvas letterboxes a
+    // 1280×720 page with a dead band along the bottom.
+    video: process.env.VIDEO ? { mode: 'on', size: { width: 1280, height: 720 } } : 'off',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
     // SLOWMO=<ms> launches a visible browser that pauses between actions so a

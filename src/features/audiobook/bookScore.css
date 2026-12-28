@@ -30,7 +30,7 @@
 .book-score-line__source {
   color: var(--cad-text);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 0.2em;
   text-decoration-color: var(--cad-text-tertiary);
 }
 

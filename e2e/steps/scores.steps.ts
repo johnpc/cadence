@@ -15,14 +15,14 @@ const PASSWORD = process.env.TEST_PASSWORD;
  */
 const SCORED = [
   {
-    title: 'Harbor Winds',
+    title: 'Kestrel Hour',
     Rating: 4.31,
     Count: 12345,
     Source: 'hardcover',
-    Url: 'https://hardcover.app/books/harbor-winds',
+    Url: 'https://hardcover.app/books/kestrel-hour',
   },
   {
-    title: 'Kestrel Hour',
+    title: 'Harbor Winds',
     Rating: 3.9,
     Count: 87,
     Source: 'openlibrary',
@@ -68,6 +68,17 @@ Given('the server serves no community scores', async ({ page }) => {
 
 When('the app is shown at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+});
+
+Given('the app uses the light theme', async ({ page }) => {
+  // The theme preference is read before first paint (initTheme) from this key.
+  await page.addInitScript(() => localStorage.setItem('cadence.theme-preference', 'light'));
+});
+
+Then('the Books list reads in the light theme', async ({ page, $testInfo }) => {
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: DATA_WAIT });
+  await expect(rows(page).first().getByTestId('book-score')).toBeVisible({ timeout: DATA_WAIT });
+  await page.screenshot({ path: $testInfo.outputPath('books-scores-light.png') });
 });
 
 Then(
