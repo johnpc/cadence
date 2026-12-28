@@ -7,7 +7,9 @@ import {
   likedTrackNames,
   login,
   logout,
+  playedTrackNames,
   unlikeAlbumTracks,
+  unplayAlbumTracks,
   type Session,
 } from './jellyfinApi';
 
@@ -26,6 +28,14 @@ After({ tags: '@offline-like' }, async () => {
   try {
     const s = await session();
     if (albumId) await unlikeAlbumTracks(s, albumId);
+  } catch {
+    /* best-effort teardown */
+  }
+});
+After({ tags: '@offline-play' }, async () => {
+  try {
+    const s = await session();
+    if (albumId) await unplayAlbumTracks(s, albumId);
   } catch {
     /* best-effort teardown */
   }
@@ -247,4 +257,20 @@ When("the phone's connection comes back", async ({ page }) => {
 Then('the server has {string} in Liked Songs', async ({ $testInfo: _info }, title: string) => {
   const s = await session();
   await expect.poll(() => likedTrackNames(s, albumId), { timeout: DATA_WAIT }).toContain(title);
+});
+
+// The play is kept on the device while the server can't be reached (it never
+// saw the Start), and recorded — count, date — the moment it answers again.
+let playedOffline = '';
+Then('the server has not recorded a play of the playing song', async ({ page }) => {
+  playedOffline = (await page.getByTestId('now-playing-title').textContent()) ?? '';
+  expect(playedOffline).not.toBe('');
+  expect(await playedTrackNames(await session(), albumId)).not.toContain(playedOffline);
+});
+
+Then('the server has recorded the play of that song', async () => {
+  const s = await session();
+  await expect
+    .poll(() => playedTrackNames(s, albumId), { timeout: DATA_WAIT })
+    .toContain(playedOffline);
 });

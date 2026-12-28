@@ -29,6 +29,7 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "NativeAudio"
     public let pluginMethods: [CAPPluginMethod] = [
         "load", "play", "pause", "seek", "setRate", "setVolume", "unload", "getState", "setQueue", "setReporting", "getEnvironment",
+        "drainUnreported",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     static weak var shared: NativeAudioPlugin?
@@ -100,6 +101,13 @@ public class NativeAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let headers = (call.getObject("headers") ?? [:]).compactMapValues { $0 as? String }
         engine.reporter.config = .init(apiBase: base, headers: headers, userId: call.getString("userId") ?? "")
         call.resolve()
+    }
+    /// The plays the reporter could not deliver, handed to the web's play outbox
+    /// (which records them once the server answers) and forgotten here.
+    @objc func drainUnreported(_ call: CAPPluginCall) {
+        let plays = engine.reporter.unreported.drain()
+        if !plays.isEmpty { audioLog.info("handing \(plays.count, privacy: .public) unreported plays to the web") }
+        call.resolve(["plays": plays.map { $0.dictionary }])
     }
 }
 

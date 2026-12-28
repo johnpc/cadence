@@ -19,13 +19,18 @@ import type { PlayerEngine, PlayerState } from '../engine/types';
 
 export const REPORT_INTERVAL_MS = 10_000;
 
-/** The Jellyfin play-report calls (injectable for tests). */
+/** The Jellyfin play-report calls (injectable for tests). The reports resolve
+ * true when the server took them, false when it did not; they never reject. */
 export interface ReportApi {
-  start(id: string): Promise<void>;
-  progress(id: string, seconds: number): Promise<void>;
-  stopped(id: string, seconds: number): Promise<void>;
-  save(id: string, seconds: number): Promise<void>;
+  start(id: string): Promise<boolean>;
+  progress(id: string, seconds: number): Promise<boolean>;
+  stopped(id: string, seconds: number): Promise<boolean>;
+  save(id: string, seconds: number): Promise<boolean>;
   beacon(id: string, seconds: number): boolean;
+  /** Keep a Start the server did not take, to record once it is back. */
+  queuePlay(id: string, audiobook: boolean): void;
+  /** Keep an audiobook position the server did not take. */
+  notePosition(id: string, seconds: number): void;
   /** Write the item's favorite again if one was set since this session's Start
    * (Jellyfin 12.4 reverts it on every report — see favoriteGuard). */
   reassertFavorite(id: string): Promise<void>;
@@ -44,6 +49,11 @@ const jellyfinReports: ReportApi = {
   stopped: reportPlaybackStopped,
   save: savePlaybackPosition,
   beacon: beaconPlaybackPosition,
+  // Only ever needed offline — the outbox stays out of the entry bundle.
+  queuePlay: (id, audiobook) =>
+    void import('../playOutbox').then((m) => m.queuePlay(id, audiobook)),
+  notePosition: (id, seconds) =>
+    void import('../playOutbox').then((m) => m.notePosition(id, seconds)),
   reassertFavorite: jellyfinReassert,
 };
 
@@ -73,6 +83,10 @@ const audibleId = (s: PlayerState): string | null =>
  *
  * A book whose progress the user just cleared is not saved again, and is cleared
  * once more after the session's last write (progressGuard).
+ *
+ * A Start the server did not take (offline) goes to the play outbox, and so does
+ * a book position that did not land; playOutboxSync records them once the
+ * server answers again.
  */
 export function attachPlaybackReporting(
   engine: Pick<PlayerEngine, 'state' | 'position'>,
@@ -86,8 +100,12 @@ export function attachPlaybackReporting(
     if (session?.audiobook && pos > 0) api.beacon(session.id, pos);
   };
 
-  const save = async (id: string, pos: number) => {
-    if (!isProgressCleared(id)) await api.save(id, pos);
+  /** Resolves false when the position should have been saved but was not. */
+  const save = async (id: string, pos: number): Promise<boolean> =>
+    isProgressCleared(id) ? true : api.save(id, pos);
+  /** After a book's position write: keep what did not land. */
+  const keepPosition = (id: string, pos: number) => (saved: boolean) => {
+    if (!saved) api.notePosition(id, pos);
   };
 
   const finish = () => {
@@ -98,7 +116,10 @@ export function attachPlaybackReporting(
     window.removeEventListener('pagehide', onHide);
     const pos = engine.position();
     const stopped = Promise.resolve(api.stopped(id, pos));
-    const lastWrite = audiobook && pos > 0 ? stopped.then(() => save(id, pos)) : stopped;
+    const lastWrite =
+      audiobook && pos > 0
+        ? stopped.then((ok) => (ok ? save(id, pos) : false)).then(keepPosition(id, pos))
+        : stopped;
     void lastWrite.catch(() => undefined).then(() => settleProgressCleared(id));
     void stopped.then(
       () => api.reassertFavorite(id).finally(() => forgetFavoriteWritten(id)),
@@ -116,10 +137,9 @@ export function attachPlaybackReporting(
       if (pos <= 0) return;
       const progress = Promise.resolve(api.progress(id, pos));
       if (audiobook)
-        void progress.then(
-          () => save(id, pos),
-          () => undefined,
-        );
+        void progress
+          .then((ok) => (ok ? save(id, pos) : false))
+          .then(keepPosition(id, pos), () => undefined);
       void progress.then(
         () => api.reassertFavorite(id),
         () => undefined,
@@ -128,7 +148,10 @@ export function attachPlaybackReporting(
     session = { id, audiobook, timer };
     window.addEventListener('pagehide', onHide);
     const started = Promise.resolve(api.start(id));
-    void started.then(onReported, () => undefined);
+    void started.then(
+      (ok) => (ok ? onReported() : api.queuePlay(id, audiobook)),
+      () => api.queuePlay(id, audiobook),
+    );
     void started.then(
       () => api.reassertFavorite(id),
       () => undefined,

@@ -2,7 +2,7 @@
   {
     "name": "app entry (index)",
     "path": ["dist/assets/index-*.js"],
-    "limit": "50 kB",
+    "limit": "51 kB",
     "gzip": true
   },
   {
