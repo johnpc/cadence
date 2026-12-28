@@ -8,6 +8,10 @@
  * Warming them once, shortly after the streaming shell is up, makes the swap
  * instant and independent of the network. Built apps also have the service
  * worker's precache; the dev server and the simulator do not.
+ *
+ * The full player is warmed the same way: it is its own chunk (entry budget),
+ * the mini-player mounts it the moment a track loads, and a downloaded track
+ * must play — and open its player — with no network at all.
  */
 let warmed = false;
 
@@ -21,6 +25,7 @@ const defaultLoad: Loader = () =>
     import('../offline/OfflineHome'),
     import('../offline/OfflineLibraryPage'),
     import('../offline/OfflineBooksPage'),
+    import('../player/FullPlayer'),
   ]);
 
 /** Load the offline shell's chunks once; a failure (already offline) lets a
