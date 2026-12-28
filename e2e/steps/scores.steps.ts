@@ -86,6 +86,8 @@ Then(
   async ({ page, $testInfo }, title: string, score: string) => {
     const mark = rowOf(page, title).getByTestId('book-score');
     await expect(mark).toHaveText(`★${score}`, { timeout: DATA_WAIT });
+    // The row may sit below the fold (K is far down a phone-height list).
+    await mark.scrollIntoViewIfNeeded();
     // The source and reader count ride along as the accessible name.
     await expect(mark).toHaveAttribute(
       'aria-label',
@@ -107,6 +109,7 @@ Then('the row for {string} keeps its title and author in view', async ({ page },
   // At 390 px the meta line ellipsizes before anything is pushed off the row:
   // the title, the author and the score mark are all inside the viewport.
   const row = rowOf(page, title);
+  await row.scrollIntoViewIfNeeded();
   for (const el of [row.locator('.track-row__title'), row.getByTestId('book-score')]) {
     await expect(el).toBeInViewport({ timeout: DATA_WAIT });
   }
