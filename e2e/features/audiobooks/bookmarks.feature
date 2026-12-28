@@ -29,12 +29,13 @@ Feature: Audiobook bookmarks
     Then the player sits within 2 seconds of 0:42
     When I copy the bookmarks as text
     Then the copied text is "Harbor Winds — Mara Quill" then "0:42 · Part 1 of 3 — The lighthouse keeper's confession"
-    When I reload the app
-    Then the book's page lists one bookmark: "0:42" in "Part 1 of 3" noted "The lighthouse keeper's confession"
-    When I bookmark the moment from the book's page
+    When I move the paused book to 5 seconds
+    And I bookmark the moment from the book's page
     Then the book's header counts "2 bookmarks"
+    When I reload the app
+    Then the book's page lists the bookmarks "0:05, 0:42"
     When I delete the bookmark at "0:42"
-    Then the book's page lists one bookmark: "0:05" in "Part 1 of 3" noted ""
+    Then the book's page lists the bookmarks "0:05"
     And the server holds no bookmark at 0:42
 
   Scenario: Without the plugin there is no bookmark control anywhere

@@ -194,6 +194,15 @@ Then(
   },
 );
 
+Then("the book's page lists the bookmarks {string}", async ({ page }, times: string) => {
+  // Listening order, by the rendered times — e.g. "0:05, 0:42".
+  await expect(page.getByTestId('book-detail')).toBeVisible({ timeout: DATA_WAIT });
+  await expect(rows(page).locator('[data-testid="bookmark-row-time"]')).toHaveText(
+    times.split(',').map((t) => t.trim()),
+    { timeout: DATA_WAIT },
+  );
+});
+
 Then("the book's header counts {string}", async ({ page }, count: string) => {
   await expect(page.getByTestId('book-progress-label')).toContainText(count, {
     timeout: DATA_WAIT,
