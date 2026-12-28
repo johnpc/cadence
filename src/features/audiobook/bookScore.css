@@ -5,7 +5,7 @@
 .book-score {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--cad-space-1);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
