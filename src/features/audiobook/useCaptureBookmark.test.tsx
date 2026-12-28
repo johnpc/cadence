@@ -16,7 +16,7 @@ vi.mock('./useBookBookmarks', async (importOriginal) => ({
 }));
 
 import { PlayerContext } from '../player/PlayerContext';
-import { PlayerProgressContext } from '../player/PlayerProgressContext';
+import { registerLiveProgress } from '../player/liveProgress';
 import { markConfigHydrated } from '../../lib/pluginConfigHydration';
 import { stubPlayer } from '../../test/renderWithProviders';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -43,13 +43,10 @@ function render(
   position = 0,
   forBook?: { id: string; parts: { Id: string }[] },
 ) {
+  registerLiveProgress(() => ({ position, duration: 300, phase: 'known' }));
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <PlayerContext.Provider value={player}>
-        <PlayerProgressContext.Provider value={{ position, duration: 300, phase: 'known' }}>
-          {children}
-        </PlayerProgressContext.Provider>
-      </PlayerContext.Provider>
+      <PlayerContext.Provider value={player}>{children}</PlayerContext.Provider>
     </QueryClientProvider>
   );
   return renderHook(() => useCaptureBookmark(forBook), { wrapper }).result;

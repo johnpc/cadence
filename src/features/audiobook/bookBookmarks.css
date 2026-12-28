@@ -9,7 +9,9 @@
 }
 
 .bookmarks__head h2 {
-  margin: 0;
+  /* Keep the headline's own top rhythm (it matches Details / Chapters); only
+     the bottom gap goes, since the rows carry their own padding. */
+  margin-bottom: 0;
 }
 
 .bookmark-row {

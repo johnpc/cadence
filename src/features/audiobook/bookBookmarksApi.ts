@@ -5,6 +5,12 @@
  * the signed-in user — there is no userId on the wire. A book is keyed by its
  * first part's item id (`Book.id`); each bookmark also names the part that was
  * playing and the position inside it. Wire shapes are the plugin's (PascalCase).
+ *
+ * Orphans: if a book is re-tagged or re-grouped so its first part changes, its
+ * bookmarks stay filed under the OLD first-part id and no longer show on the
+ * book — Jellyfin item ids are the only stable key we have. Likewise a bookmark
+ * whose part file was removed is kept but cannot be jumped to (jumpToBookmark
+ * says so). Neither is auto-migrated; both are rare and visible, not silent.
  */
 import { request } from '../../lib/jellyfinFetch';
 

@@ -9,6 +9,7 @@ Feature: Audiobook bookmarks
 
   Scenario: One tap marks the moment; a note follows; the list jumps back, copies and deletes
     Given the server stores bookmarks
+    And the app is loaded as a phone
     And I am signed in
     When I open the Audiobooks tab
     Then I see the audiobook library with books
@@ -23,7 +24,7 @@ Feature: Audiobook bookmarks
     When I close the full player
     Then the book's page lists one bookmark: "0:42" in "Part 1 of 3" noted "The lighthouse keeper's confession"
     And the book's header counts "1 bookmark"
-    And the bookmarks still read well on a phone-sized screen
+    And the bookmark row fits the phone's width
     When I move the paused book to 5 seconds
     And I tap the bookmark at "0:42"
     Then the player sits within 2 seconds of 0:42

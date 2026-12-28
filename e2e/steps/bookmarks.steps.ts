@@ -96,6 +96,17 @@ function fulfillPatch(route: Route, item: string, id: string, note: string | und
   return route.fulfill({ json: found });
 }
 
+Given('the app is loaded as a phone', async ({ page }) => {
+  // The whole scenario runs — and records — at a phone size, so the demo clip
+  // shows what a listener sees (tab bar, mini-player, sheets) and the Bookmarks
+  // section's layout is proven at 390 px throughout, not in one resized shot.
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
+/** Wait for every toast to leave, so a screenshot shows the page, not a toast. */
+const toastsGone = (page: Page) =>
+  expect(page.locator('ion-toast[is-open]')).toHaveCount(0, { timeout: DATA_WAIT });
+
 When('I pause the book at {int} seconds into its first part', async ({ page }, seconds: number) => {
   // Real playback first (the engine has loaded the part), then pause and place
   // the playhead: the engine follows the element's own seek, so the player and
@@ -190,6 +201,8 @@ Then(
     await expect(row).toContainText(chapter);
     if (note) await expect(row.getByTestId('bookmark-row-note')).toHaveText(note);
     else await expect(row).toContainText('No note');
+    await row.scrollIntoViewIfNeeded();
+    await toastsGone(page);
     await page.screenshot({ path: $testInfo.outputPath('bookmark-list.png') });
   },
 );
@@ -209,13 +222,13 @@ Then("the book's header counts {string}", async ({ page }, count: string) => {
   });
 });
 
-Then('the bookmarks still read well on a phone-sized screen', async ({ page, $testInfo }) => {
-  const desktop = page.viewportSize() ?? { width: 1280, height: 720 };
-  await page.setViewportSize({ width: 390, height: 844 });
+Then("the bookmark row fits the phone's width", async ({ page, $testInfo }) => {
   const row = rows(page).first();
   await expect(row).toBeVisible({ timeout: DATA_WAIT });
   await row.scrollIntoViewIfNeeded();
-  // The time, the note and the row menu all inside the 390 px viewport.
+  const width = page.viewportSize()?.width ?? 390;
+  // The time, the note and the row menu all inside the viewport — nothing
+  // pushed off the edge by a long note.
   for (const part of [
     row.getByTestId('bookmark-row-time'),
     row.getByTestId('bookmark-row-note'),
@@ -224,10 +237,10 @@ Then('the bookmarks still read well on a phone-sized screen', async ({ page, $te
     const box = await part.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
   }
+  await toastsGone(page);
   await page.screenshot({ path: $testInfo.outputPath('bookmark-list-phone.png') });
-  await page.setViewportSize(desktop);
 });
 
 When('I move the paused book to {int} seconds', async ({ page }, seconds: number) => {

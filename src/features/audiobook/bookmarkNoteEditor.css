@@ -1,7 +1,7 @@
 /* The note sheet: a short card, not a full page — the modal sizes to it. */
 .bookmark-note-modal {
   --height: auto;
-  --max-width: 480px;
+  --max-width: var(--cad-sheet-max-width);
   --border-radius: var(--cad-radius-card);
   align-items: flex-end;
 }

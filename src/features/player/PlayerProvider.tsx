@@ -10,6 +10,7 @@ import { attachIntegrations } from './integrations/attachIntegrations';
 import { playerContextValue } from './playerContextValue';
 import { useDiagnosticsContext } from './useDiagnosticsContext';
 import { useEffectiveProgress } from '../cast/useEffectiveProgress';
+import { registerLiveProgress } from './liveProgress';
 import { refreshPlayDerivedShelves } from '../home/homeShelfRefresh';
 import { useToast } from '../toast/useToast';
 import type { PlayerEngine } from './engine/types';
@@ -39,6 +40,8 @@ export function PlayerProvider({
   const queryClient = useQueryClient();
 
   useEffect(() => engine.start(), [engine]);
+  // Tap-time readers (bookmark this moment) get the playhead without ticking.
+  useEffect(() => registerLiveProgress(() => engine.progress.get()), [engine]);
   useEffect(
     () =>
       attachIntegrations(engine, {
