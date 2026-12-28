@@ -1,0 +1,11 @@
+/* A year header in the reading log: the year as the section headline with its
+   book count on the same baseline, right after it. */
+.finished-year__header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cad-space-3);
+}
+
+.finished-year__header .cad-headline {
+  margin-bottom: 0;
+}

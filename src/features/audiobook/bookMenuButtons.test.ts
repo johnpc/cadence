@@ -10,6 +10,7 @@ const actions = (over: Partial<BookMenuActions> = {}): BookMenuActions => ({
   toggleFinished: vi.fn(),
   finished: false,
   clearProgress: null,
+  setFinishedDate: vi.fn(),
   toggleDownload: vi.fn(),
   downloadState: 'none',
   share: vi.fn(),
@@ -37,6 +38,7 @@ describe('bookMenuButtons', () => {
       'Resume',
       'Remove from Want to read',
       'Mark as unfinished',
+      'Set finished date…',
       'Remove download',
       'Share',
       'Cancel',
@@ -52,6 +54,15 @@ describe('bookMenuButtons', () => {
     button?.handler?.();
     expect(clearProgress).toHaveBeenCalledOnce();
     expect(labels(actions())).not.toContain('Clear progress');
+  });
+
+  it('offers to set the finish date only once the book is finished', () => {
+    expect(labels(actions())).not.toContain('Set finished date…');
+    const a = actions({ finished: true });
+    bookMenuButtons(a)
+      .find((b) => b.text === 'Set finished date…')
+      ?.handler?.();
+    expect(a.setFinishedDate).toHaveBeenCalled();
   });
 
   it('wires each button to its action and marks cancel', () => {

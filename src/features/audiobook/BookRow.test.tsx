@@ -88,6 +88,22 @@ describe('BookRow', () => {
     expect(screen.getAllByTestId('book-wanted-glyph')).toHaveLength(1);
   });
 
+  it('dates a finished row only in the reading log', () => {
+    const done: Book = {
+      ...single,
+      parts: [
+        { ...single.book, UserData: { Played: true, LastPlayedDate: '2026-11-20T12:00:00Z' } },
+      ],
+    };
+    renderWithProviders(<BookRow book={done} dated />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-row-finished')).toHaveTextContent('Finished Nov 20, 2026');
+    expect(screen.getByTestId('book-row')).not.toHaveTextContent('· Finished');
+    renderWithProviders(<BookRow book={done} />, { player: stubPlayer() });
+    const plain = screen.getAllByTestId('book-row')[1];
+    expect(plain).toHaveTextContent(/· Finished$/);
+    expect(screen.getAllByTestId('book-row-finished')).toHaveLength(1);
+  });
+
   it('shows reading progress (% + time left + bar) once started', () => {
     const SEC = 10_000_000;
     const started: Book = {

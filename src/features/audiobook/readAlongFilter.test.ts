@@ -49,3 +49,31 @@ describe('applyBookFilter', () => {
     expect(applyBookFilter(books, 'readalong', index).map((b) => b.id)).toEqual(['a']);
   });
 });
+
+describe('applyBookFilter: finished', () => {
+  const done = {
+    id: 'done',
+    title: 'done',
+    parts: [
+      { Id: 'd1', UserData: { Played: true } },
+      { Id: 'd2', UserData: { Played: true } },
+    ],
+    book: { Id: 'd1' },
+  } as unknown as Book;
+  const half = {
+    id: 'half',
+    title: 'half',
+    parts: [{ Id: 'h1', UserData: { Played: true } }, { Id: 'h2' }],
+    book: { Id: 'h1' },
+  } as unknown as Book;
+
+  it('keeps only the books with every part played', () => {
+    expect(
+      applyBookFilter([half, done, book('x')], 'finished', EMPTY_INDEX).map((b) => b.id),
+    ).toEqual(['done']);
+  });
+
+  it('survives a server without read-along', () => {
+    expect(effectiveBookFilter('finished', EMPTY_INDEX)).toBe('finished');
+  });
+});

@@ -16,7 +16,8 @@ Then("the book's page says it is ready to read along", async ({ page }) => {
 When('I filter the books to {string}', async ({ page }, label: string) => {
   const chip = page
     .getByRole('group', { name: 'Filter books' })
-    .getByRole('button', { name: label });
+    // exact: "Finished" must not also match "Hide finished".
+    .getByRole('button', { name: label, exact: true });
   await chip.click({ timeout: DATA_WAIT });
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
 });

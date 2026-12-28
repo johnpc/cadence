@@ -134,6 +134,67 @@ describe('Audiobooks', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Want to read' })).toBeInTheDocument();
   });
 
+  it('turns into a reading log in the Finished view: finished books only, by year, dated', async () => {
+    const doneOn = (id: string, date: string): JellyfinItem =>
+      ({ ...book(id), UserData: { Played: true, LastPlayedDate: date } }) as JellyfinItem;
+    stub({
+      books: [
+        doneOn('Kestrel Hour', '2025-03-01T12:00:00.000Z'),
+        book('Sapiens'),
+        doneOn('Tide Clock', '2026-11-20T12:00:00.000Z'),
+      ],
+    });
+    render();
+    await userEvent.click(screen.getByTestId('book-filter-finished'));
+    expect(localStorage.getItem('cadence.books.filter')).toBe('finished');
+    const rows = screen.getAllByTestId('book-row');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Tide Clock'),
+      expect.stringContaining('Kestrel Hour'),
+    ]);
+    expect(rows[0]).toHaveTextContent('Finished Nov 20, 2026');
+    expect(screen.getAllByTestId('finished-year-title').map((h) => h.textContent)).toEqual([
+      '2026',
+      '2025',
+    ]);
+    expect(screen.queryByTestId('book-filter-hide-finished')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('letter-rail')).not.toBeInTheDocument();
+  });
+
+  it('keeps the dates and drops the rail when the log is sorted A–Z or searched', async () => {
+    const doneOn = (id: string, date: string): JellyfinItem =>
+      ({ ...book(id), UserData: { Played: true, LastPlayedDate: date } }) as JellyfinItem;
+    stub({
+      books: [
+        doneOn('Kestrel Hour', '2025-03-01T12:00:00.000Z'),
+        doneOn('Tide Clock', '2026-11-20T12:00:00.000Z'),
+      ],
+    });
+    render();
+    await userEvent.click(screen.getByTestId('book-filter-finished'));
+    await userEvent.type(screen.getByTestId('audiobook-search'), 'kestrel');
+    const rows = screen.getAllByTestId('book-row');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Finished Mar 1, 2025');
+    expect(screen.queryByTestId('finished-year-title')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('letter-rail')).not.toBeInTheDocument();
+  });
+
+  it('says so when nothing is finished yet', async () => {
+    stub({ books: [book('Dune')] });
+    render();
+    await userEvent.click(screen.getByTestId('book-filter-finished'));
+    expect(screen.getByText('No finished books yet')).toBeInTheDocument();
+  });
+
+  it('ignores a remembered Hide finished inside the Finished view', async () => {
+    localStorage.setItem('cadence.books.hideFinished', 'on');
+    stub({ books: [finished('Dune')] });
+    render();
+    await userEvent.click(screen.getByTestId('book-filter-finished'));
+    expect(screen.getAllByTestId('book-row')).toHaveLength(1);
+  });
+
   it('shows a no-matches note when the search finds nothing', async () => {
     stub({ books: [book('Dune')] });
     render();

@@ -44,6 +44,21 @@ describe('BookHeader', () => {
     expect(screen.getByTestId('book-wanted-toggle')).toHaveAccessibleName('Add to Want to read');
   });
 
+  it('shows the finish date with a way to change it, only once finished', () => {
+    const done: Book = {
+      ...unstarted,
+      parts: [
+        part({ Id: 'p0', UserData: { Played: true, LastPlayedDate: '2026-12-06T12:00:00Z' } }),
+      ],
+    };
+    renderWithProviders(<BookHeader book={done} />, { player: stubPlayer() });
+    // One line says it all: the date in the meta, "Change date" right after it.
+    expect(screen.getByTestId('book-progress-label')).toHaveTextContent('Finished Dec 6, 2026');
+    expect(screen.getByTestId('book-finished-date')).toHaveTextContent('Change date');
+    renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
+    expect(screen.getAllByTestId('book-finished-date')).toHaveLength(1);
+  });
+
   it('offers Resume (jumping to the first unfinished part) for a started book', async () => {
     const playQueue = vi.fn();
     const started: Book = {

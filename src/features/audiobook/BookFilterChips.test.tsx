@@ -38,6 +38,18 @@ describe('BookFilterChips', () => {
     expect(p.onChange).toHaveBeenCalledWith('readalong');
   });
 
+  it('selects the Finished view', async () => {
+    const p = renderChips({ readAlongAvailable: false });
+    await userEvent.click(screen.getByTestId('book-filter-finished'));
+    expect(p.onChange).toHaveBeenCalledWith('finished');
+  });
+
+  it('hides the pointless Hide finished toggle in the Finished view', () => {
+    renderChips({ filter: 'finished', hideFinished: true });
+    expect(screen.getByTestId('book-filter-finished')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('book-filter-hide-finished')).not.toBeInTheDocument();
+  });
+
   it('toggles Hide finished', async () => {
     const p = renderChips({ hideFinished: true });
     const chip = screen.getByTestId('book-filter-hide-finished');

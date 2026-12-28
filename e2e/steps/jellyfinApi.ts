@@ -291,3 +291,38 @@ export async function setBookWanted(s: Session, title: string, wanted: boolean):
     token: s.token,
   });
 }
+
+/** `yyyy-mm-dd` of an instant in this machine's timezone (the browser's too). */
+function localDay(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Mark every part of a fixture book played ON a given day (`yyyy-mm-dd`, pinned
+ * to local noon like the app does) — Jellyfin keeps it as each part's
+ * LastPlayedDate, which the reading log reads as the finish date. */
+export async function setBookFinishedOn(s: Session, title: string, day: string): Promise<void> {
+  const [y, m, d] = day.split('-').map(Number);
+  const datePlayed = encodeURIComponent(new Date(y, m - 1, d, 12).toISOString());
+  for (const id of await bookPartIds(s, title)) {
+    await api(`/UserPlayedItems/${id}?userId=${s.userId}&datePlayed=${datePlayed}`, {
+      method: 'POST',
+      token: s.token,
+    });
+  }
+}
+
+/** Each part's live finish day (`yyyy-mm-dd`, local, '' when unset) for a fixture
+ * book — what the server really holds after a date change. */
+export async function bookFinishedDays(s: Session, title: string): Promise<string[]> {
+  const days: string[] = [];
+  for (const id of await bookPartIds(s, title)) {
+    const r = await api<{ UserData?: { Played?: boolean; LastPlayedDate?: string } }>(
+      `/Users/${s.userId}/Items/${id}`,
+      { token: s.token },
+    );
+    const d = r.UserData?.Played ? r.UserData.LastPlayedDate : undefined;
+    days.push(d ? localDay(new Date(d)) : '');
+  }
+  return days;
+}

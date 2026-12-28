@@ -13,18 +13,22 @@ import { usePlayer } from '../player/usePlayer';
 import type { Book } from './groupBooks';
 import { LazyReadAlongMarker } from '../readalong/LazyReadAlongMarker';
 import { MarkFinishedButton } from './MarkFinishedButton';
+import { FinishedDateButton } from './FinishedDateButton';
+import { finishedLabel } from './finishedDate';
 import { WantToReadButton } from './WantToReadButton';
 import { pageTitleProps } from '../../components/barPage/usePageBar';
 
 /** The book detail header: cover, title, author, whole-book progress, and the
  * primary actions — Resume (jumps to the part you were on) when started, else
  * Play from the beginning, plus Want to read (the book's favorite, as a
- * bookmark), mark-finished, download-all and share controls. */
+ * bookmark), mark-finished, download-all and share controls; a finished book
+ * also shows when it was finished, with a way to change that date. */
 export function BookHeader({ book }: { book: Book }) {
   const player = usePlayer();
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
   const progress = bookProgress(book);
-  const label = bookProgressLabel(progress);
+  // A finished book's meta names the day ("Finished Nov 20, 2026") — the reading log's date.
+  const label = progress.completed ? finishedLabel(book) : bookProgressLabel(progress);
   const resumeAt = resumePartIndex(book);
   const started = progress.started && !progress.completed;
 
@@ -40,6 +44,8 @@ export function BookHeader({ book }: { book: Book }) {
           <p className="cad-meta" data-testid="book-progress-label">
             {bookHeaderMeta(book, label)}
           </p>
+          {/* "· Change date" — corrects a finished book's date (reading log). */}
+          <FinishedDateButton book={book} />
           <LazyReadAlongMarker book={book} />
         </div>
         <div className="book-detail__actions">

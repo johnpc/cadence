@@ -27,6 +27,21 @@
   gap: var(--cad-space-2);
 }
 
+/* "· Change date" on a finished book's meta line: reads as the line it
+   continues, with only the verb coloured as a link. */
+.book-detail__date-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--cad-text-secondary);
+  cursor: pointer;
+}
+
+.book-detail__date-btn span {
+  color: var(--cad-accent-text);
+}
+
 .book-detail__author {
   color: var(--cad-text-secondary);
 }
