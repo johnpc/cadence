@@ -39,7 +39,7 @@ Given('a sleep-timer minute lasts {int} seconds', async ({ page }, seconds: numb
 When('I set the sleep timer to {string}', async ({ page, $testInfo }, choice: string) => {
   const player = page.getByTestId('full-player');
   await player.getByTestId('sleep-button').click();
-  const sheet = page.locator('ion-action-sheet');
+  const sheet = page.getByTestId('sleep-sheet');
   await expect(sheet).toBeVisible({ timeout: DATA_WAIT });
   const id =
     choice === 'End of chapter' ? 'sleep-chapter' : `sleep-minutes-${parseInt(choice, 10)}`;
@@ -94,7 +94,7 @@ Then('the sleep timer is off', async ({ page }) => {
 
 When('I turn the sleep timer off', async ({ page }) => {
   await page.getByTestId('full-player').getByTestId('sleep-button').click();
-  const sheet = page.locator('ion-action-sheet');
+  const sheet = page.getByTestId('sleep-sheet');
   await expect(sheet).toBeVisible({ timeout: DATA_WAIT });
   await sheet.getByTestId('sleep-off').click();
   await expect(sheet).toBeHidden({ timeout: DATA_WAIT });

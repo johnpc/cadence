@@ -40,6 +40,7 @@ export function SleepSheet({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <IonActionSheet
       isOpen={open}
+      data-testid="sleep-sheet"
       header={sleepLabel(sleep, formatRemaining(left)) ?? 'Sleep timer'}
       buttons={buttons.map((b) => ({
         text: b.text,
