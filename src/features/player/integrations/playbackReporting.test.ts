@@ -6,6 +6,7 @@ vi.mock('../../../lib/jellyfinFavorites', () => ({
 import { attachPlaybackReporting, REPORT_INTERVAL_MS, type ReportApi } from './playbackReporting';
 import { startQueue } from '../queue';
 import { flush, startedEngine, track } from '../../../test/engineHarness';
+import { noteProgressCleared } from '../../../lib/progressGuard';
 import { favoriteWrittenFor, noteFavoriteWritten } from '../../../lib/favoriteGuard';
 
 function api(): { [K in keyof ReportApi]: ReturnType<typeof vi.fn> } & ReportApi {
@@ -133,6 +134,38 @@ describe('attachPlaybackReporting', () => {
     await flush();
     expect(reports.stopped).toHaveBeenCalledWith('bk', 600);
     expect(reports.save).toHaveBeenCalledTimes(2);
+  });
+
+  it('never saves a book whose progress was cleared, and repeats the clear after Stopped', async () => {
+    const { engine, audio } = startedEngine();
+    const reports = api();
+    attachPlaybackReporting(engine, vi.fn(), reports);
+    engine.playQueue([track('bk', { Type: 'AudioBook' })], 0);
+    audio.tick(600);
+    let landStopped = () => {};
+    reports.stopped.mockReturnValue(new Promise<void>((r) => (landStopped = r)));
+    const clearAgain = vi.fn(async () => undefined);
+    noteProgressCleared('bk', clearAgain);
+    engine.stop();
+    await flush();
+    expect(clearAgain).not.toHaveBeenCalled(); // the last report is still in flight
+    landStopped();
+    await flush();
+    await flush();
+    expect(clearAgain).toHaveBeenCalledOnce();
+    expect(reports.save).not.toHaveBeenCalled();
+  });
+
+  it('playing a cleared book again saves its position as usual', async () => {
+    const { engine, audio } = startedEngine();
+    const reports = api();
+    attachPlaybackReporting(engine, vi.fn(), reports);
+    noteProgressCleared('bk', async () => undefined);
+    engine.playQueue([track('bk', { Type: 'AudioBook' })], 0);
+    audio.tick(30);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    await flush();
+    expect(reports.save).toHaveBeenCalledWith('bk', 30);
   });
 
   it('a cast does not count as local playback (no Start at position 0)', () => {

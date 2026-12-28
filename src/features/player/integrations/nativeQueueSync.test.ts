@@ -33,6 +33,7 @@ import {
   favoriteWrittenFor,
   noteFavoriteWritten,
 } from '../../../lib/favoriteGuard';
+import { noteProgressCleared } from '../../../lib/progressGuard';
 import { attachNativeQueueSync, onNativeReport, queueWindow } from './nativeQueueSync';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -153,6 +154,19 @@ describe('attachNativeQueueSync', () => {
     sessionListener?.();
     expect(calls.filter(([n]) => n === 'setReporting')).toHaveLength(2);
     off();
+  });
+
+  it('repeats a progress clear after Stopped, unless the book was started again', async () => {
+    const again = vi.fn(async () => undefined);
+    noteProgressCleared('bk', again);
+    await onNativeReport({ id: 'bk', kind: 'progress' }, vi.fn());
+    expect(again).not.toHaveBeenCalled();
+    await onNativeReport({ id: 'bk', kind: 'stop' }, vi.fn());
+    expect(again).toHaveBeenCalledOnce();
+    noteProgressCleared('bk', again);
+    await onNativeReport({ id: 'bk', kind: 'start' }, vi.fn());
+    await onNativeReport({ id: 'bk', kind: 'stop' }, vi.fn());
+    expect(again).toHaveBeenCalledOnce();
   });
 
   it('re-asserts a favorite written during the native session and drops it after Stopped', async () => {

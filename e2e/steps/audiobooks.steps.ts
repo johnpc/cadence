@@ -4,6 +4,7 @@ import { expect, type Page } from '@playwright/test';
 import { navigate } from './app-shell.steps';
 import {
   bookPlayedFlags,
+  bookSavedSeconds,
   login,
   savedPositionSeconds,
   setBookPlayed,
@@ -384,6 +385,66 @@ When('I shortlist {string} for Want to read from the list', async ({ page }, tit
 
 When('I remove {string} from Want to read from the list', async ({ page }, title: string) => {
   await rowMenuAction(page, title, 'Remove from Want to read');
+});
+
+// --- Clear progress ---------------------------------------------------------------
+
+Given('the book {string} has never been started', async ({ page: _page }, title: string) => {
+  // Un-marking played also zeroes the saved position.
+  const s = await login(USERNAME as string, PASSWORD as string);
+  await setBookPlayed(s, title, false);
+});
+
+When('I start {string} from its cover', async ({ page }, title: string) => {
+  await rowOf(page, title).getByTestId('book-row-play').click({ timeout: DATA_WAIT });
+});
+
+const continueRow = (page: Page, title: string) =>
+  page.getByTestId('audiobooks-highlights').getByTestId('book-row').filter({ hasText: title });
+
+Then('{string} is under Continue listening', async ({ page }, title: string) => {
+  await expect(continueRow(page, title)).toBeVisible({ timeout: DATA_WAIT });
+});
+
+Then('{string} is not under Continue listening', async ({ page }, title: string) => {
+  await expect(rowOf(page, title)).toBeVisible({ timeout: DATA_WAIT }); // the library has loaded
+  await expect(continueRow(page, title)).toHaveCount(0, { timeout: DATA_WAIT });
+});
+
+When('I resume playback of the loaded book', async ({ page }) => {
+  // The hard case: a LIVE session, whose last position save must not undo the clear.
+  await page.getByTestId('npbar-toggle').click();
+  await page.waitForFunction(
+    () => {
+      const audio = document.querySelector('audio');
+      return !!audio && !audio.paused && audio.currentTime > 5;
+    },
+    undefined,
+    { timeout: DATA_WAIT },
+  );
+});
+
+When('I clear the progress of {string}', async ({ page }, title: string) => {
+  await rowMenuAction(page, title, 'Clear progress');
+  const confirm = page.locator('ion-alert').filter({ hasText: 'Clear progress?' });
+  await confirm.getByRole('button', { name: 'Clear', exact: true }).click();
+});
+
+Then('nothing is loaded in the player', async ({ page }) => {
+  await expect(page.getByTestId('now-playing-bar')).toHaveCount(0, { timeout: DATA_WAIT });
+});
+
+Then('the server keeps no progress for {string}', async ({ page }, title: string) => {
+  const s = await login(USERNAME as string, PASSWORD as string);
+  const progress = async () => ({
+    seconds: await bookSavedSeconds(s, title),
+    played: (await bookPlayedFlags(s, title)).some(Boolean),
+  });
+  const none = { seconds: 0, played: false };
+  await expect.poll(progress, { timeout: DATA_WAIT }).toEqual(none);
+  // "Keeps": outlast the player's 10 s report tick, which is what used to win.
+  await page.waitForTimeout(12_000);
+  expect(await progress()).toEqual(none);
 });
 
 // --- More by author ----------------------------------------------------------------

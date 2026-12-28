@@ -26,6 +26,8 @@ final class JellyfinReporter {
     /// Fires once the server accepted a report: (kind "start" | "progress" | "stop", item id).
     /// The web refreshes play-derived shelves on "start" and re-asserts a favorite
     /// written during the session after every one (Jellyfin 12.4 reverts it otherwise).
+    /// "stop" is announced after the session's LAST write — for a book that is the
+    /// position save — so what the web writes in answer (a cleared book) sticks.
     var onReported: ((String, String) -> Void)?
 
     private(set) var sessionId: String?
@@ -57,8 +59,10 @@ final class JellyfinReporter {
         guard let id = sessionId else { return }
         sessionId = nil
         let book = audiobook
-        report("/Sessions/Playing/Stopped", id: id, position: position, kind: "stop") { [weak self] ok in
-            if ok, book, position > 0 { self?.save(id: id, position: position) }
+        report("/Sessions/Playing/Stopped", id: id, position: position, kind: nil) { [weak self] ok in
+            guard let self = self, ok else { return }
+            let announce = { [weak self] in self?.onReported?("stop", id) }
+            if book, position > 0 { self.save(id: id, position: position) { _ in announce() } } else { announce() }
         }
     }
 
@@ -70,23 +74,23 @@ final class JellyfinReporter {
         (try? JSONSerialization.data(withJSONObject: ["ItemId": id, "PositionTicks": ticks(position)])) ?? Data()
     }
 
-    private func report(_ path: String, id: String, position: Double, kind: String, then: ((Bool) -> Void)? = nil) {
+    private func report(_ path: String, id: String, position: Double, kind: String?, then: ((Bool) -> Void)? = nil) {
         guard let c = config, let url = URL(string: c.apiBase + path) else {
             reportLog.error("no reporting config — dropped \(path, privacy: .public) for \(id, privacy: .public)")
             return
         }
         reportLog.notice("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public)")
         post(url, c.headers, JellyfinReporter.body(id: id, position: position)) { [weak self] ok in
-            if ok { self?.onReported?(kind, id) }
+            if ok, let kind = kind { self?.onReported?(kind, id) }
             then?(ok)
         }
     }
 
-    private func save(id: String, position: Double) {
+    private func save(id: String, position: Double, then: @escaping (Bool) -> Void = { _ in }) {
         guard let c = config, !c.userId.isEmpty,
-              let url = URL(string: "\(c.apiBase)/Users/\(c.userId)/Items/\(id)/UserData") else { return }
+              let url = URL(string: "\(c.apiBase)/Users/\(c.userId)/Items/\(id)/UserData") else { return then(false) }
         let body = (try? JSONSerialization.data(withJSONObject: ["PlaybackPositionTicks": JellyfinReporter.ticks(position)])) ?? Data()
-        post(url, c.headers, body) { _ in }
+        post(url, c.headers, body, then)
     }
 
     static func urlSessionPost(_ url: URL, _ headers: [String: String], _ body: Data, _ done: @escaping (Bool) -> Void) {

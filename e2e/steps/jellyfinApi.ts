@@ -248,6 +248,13 @@ export async function bookPlayedFlags(s: Session, title: string): Promise<boolea
   return flags;
 }
 
+/** Seconds saved across all parts of a fixture book. */
+export async function bookSavedSeconds(s: Session, title: string): Promise<number> {
+  let total = 0;
+  for (const id of await bookPartIds(s, title)) total += await savedPositionSeconds(s, id);
+  return total;
+}
+
 /** Put a fixture book on / take it off the user's Want to read shortlist (the
  * favorite flag on its first part). Scenario setup/teardown. */
 export async function setBookWanted(s: Session, title: string, wanted: boolean): Promise<void> {

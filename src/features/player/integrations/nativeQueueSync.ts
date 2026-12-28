@@ -4,6 +4,7 @@ import { getSession, onSessionChange } from '../../../lib/sessionStore';
 import { imageUrl } from '../../../lib/jellyfinStream';
 import { log } from '../../../lib/diagnostics/diagnosticsStore';
 import { forgetFavoriteWritten } from '../../../lib/favoriteGuard';
+import { forgetProgressCleared, settleProgressCleared } from '../../../lib/progressGuard';
 import { jellyfinReassert } from './playbackReporting';
 import { isAudiobook } from '../../audiobook/isAudiobook';
 import { artistLine } from '../playerFormat';
@@ -64,13 +65,18 @@ async function toItem(t: JellyfinItem): Promise<NativeQueueItem> {
 /** Native just got a report accepted. Jellyfin 12.4 writes its Start-time
  * snapshot of the item's user data back on every report, so a favorite written
  * meanwhile is re-asserted after each one (the web reporter does the same —
- * see favoriteGuard); after Stopped the last write wins and the entry is dropped. */
+ * see favoriteGuard); after Stopped the last write wins and the entry is dropped.
+ * Cleared book progress is likewise cleared again after Stopped (progressGuard). */
 export function onNativeReport(
   { id, kind }: NativeReport,
   onStarted: () => void,
   reassert: (id: string) => Promise<void> = jellyfinReassert,
 ): Promise<void> {
-  if (kind === 'start') onStarted();
+  if (kind === 'start') {
+    onStarted();
+    forgetProgressCleared(id);
+  }
+  if (kind === 'stop') void settleProgressCleared(id);
   return reassert(id)
     .catch(() => undefined)
     .finally(() => {

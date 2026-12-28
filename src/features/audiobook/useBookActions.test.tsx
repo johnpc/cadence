@@ -9,6 +9,8 @@ const finishedToggle = vi.fn();
 vi.mock('./useFinishedToggle', () => ({
   useFinishedToggle: () => ({ finished: false, toggle: finishedToggle, busy: false }),
 }));
+const clearProgress = vi.fn(async () => undefined);
+vi.mock('./useClearProgress', () => ({ useClearProgress: () => clearProgress }));
 const downloadAll = vi.fn(async () => undefined);
 const removeAll = vi.fn(async () => undefined);
 let dlState = 'none';
@@ -63,6 +65,13 @@ describe('useBookActions', () => {
     expect(r.started).toBe(true);
     r.play();
     expect(playQueue).toHaveBeenLastCalledWith(started.parts, 1);
+  });
+
+  it('can clear progress on a started book, or one the server lists as resumable', () => {
+    expect(renderHook(() => useBookActions(fresh)).result.current.clearProgress).toBeNull();
+    renderHook(() => useBookActions(started)).result.current.clearProgress?.();
+    renderHook(() => useBookActions(fresh, true)).result.current.clearProgress?.();
+    expect(clearProgress).toHaveBeenCalledTimes(2);
   });
 
   it('downloads when not saved and removes when saved', () => {

@@ -4,30 +4,28 @@ import { describe, expect, it, vi } from 'vitest';
 import { BookMenu } from './BookMenu';
 import type { BookMenuActions } from './bookMenuButtons';
 
-// Render the action sheet's buttons inline (jsdom can't run Ionic's overlay).
+// Render the overlays' buttons inline (jsdom can't run Ionic's overlay).
 vi.mock('@ionic/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ionic/react')>();
-  return {
-    ...actual,
-    IonActionSheet: ({
-      isOpen,
-      header,
-      buttons,
-    }: {
-      isOpen: boolean;
-      header?: string;
-      buttons: { text: string; handler?: () => void }[];
-    }) =>
-      isOpen ? (
-        <div role="menu" aria-label={header}>
-          {buttons.map((b) => (
-            <button key={b.text} onClick={b.handler}>
-              {b.text}
-            </button>
-          ))}
-        </div>
-      ) : null,
-  };
+  const Overlay = ({
+    isOpen,
+    header,
+    buttons,
+  }: {
+    isOpen: boolean;
+    header?: string;
+    buttons: { text: string; handler?: () => void }[];
+  }) =>
+    isOpen ? (
+      <div role="menu" aria-label={header}>
+        {buttons.map((b) => (
+          <button key={b.text} onClick={b.handler}>
+            {b.text}
+          </button>
+        ))}
+      </div>
+    ) : null;
+  return { ...actual, IonActionSheet: Overlay, IonAlert: Overlay };
 });
 
 const actions = (): BookMenuActions => ({
@@ -37,6 +35,7 @@ const actions = (): BookMenuActions => ({
   wanted: false,
   toggleFinished: vi.fn(),
   finished: true,
+  clearProgress: null,
   toggleDownload: vi.fn(),
   downloadState: 'none',
   share: vi.fn(),
@@ -59,5 +58,16 @@ describe('BookMenu', () => {
     expect(a.toggleFinished).toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Add to Want to read' }));
     expect(a.toggleWanted).toHaveBeenCalled();
+  });
+
+  it('asks before clearing progress', async () => {
+    const clearProgress = vi.fn();
+    render(<BookMenu title="Dune" actions={{ ...actions(), clearProgress }} />);
+    await userEvent.click(screen.getByTestId('book-row-more'));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear progress' }));
+    expect(clearProgress).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu', { name: 'Clear progress?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(clearProgress).toHaveBeenCalledOnce();
   });
 });

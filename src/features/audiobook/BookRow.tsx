@@ -14,15 +14,16 @@ import './bookRow.css';
  * author · parts · progress line ("42% · 3h left" / "Finished") ending in the
  * book's state marks (Want to read bookmark, download badge). The row SHOWS
  * state; it acts through one "…" menu (play/resume, Want to read, mark
- * finished, download, share) so nothing on the row is a target but the row
+ * finished, clear progress, download, share) so nothing on the row is a target but the row
  * itself (opens the book), the cover (plays it) and the menu. Read-along state
  * lives on the book's page. The cover starts the whole book as a queue (a
  * single file is a one-item queue) so multi-part books play straight through;
- * resume applies to the current part (useAudiobookResume). */
-export function BookRow({ book }: { book: Book }) {
+ * resume applies to the current part (useAudiobookResume). `resumable` marks a
+ * Continue listening row. */
+export function BookRow({ book, resumable }: { book: Book; resumable?: boolean }) {
   const player = usePlayer();
   const history = useHistory();
-  const actions = useBookActions(book);
+  const actions = useBookActions(book, resumable);
   const isCurrent = book.parts.some((p) => p.Id === player.current?.Id);
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
   const multi = book.parts.length > 1;
