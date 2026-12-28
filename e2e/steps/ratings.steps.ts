@@ -1,7 +1,6 @@
 import { createBdd } from 'playwright-bdd';
 import { expect, type Page } from '@playwright/test';
 import { DATA_WAIT } from './timeouts';
-import { navigate } from './app-shell.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -17,7 +16,12 @@ let fakeRatings = new Map<string, number>();
 
 const rows = (page: Page) => page.getByTestId('audiobooks').getByTestId('book-row');
 const rowOf = (page: Page, title: string) => rows(page).filter({ hasText: title }).first();
-const stars = (page: Page) => page.getByTestId('book-rating').getByTestId('star-rating');
+// The CURRENT book page only — the last one in the DOM: Ionic keeps earlier
+// book pages mounted in the tab's outlet (see readalong-library.steps).
+const ratingBlock = (page: Page) => page.getByTestId('book-rating').last();
+const stars = (page: Page) => ratingBlock(page).getByTestId('star-rating');
+const hint = (page: Page) => page.getByTestId('book-rating-hint').last();
+const title = (page: Page) => page.getByTestId('book-title').last();
 
 Given('the server stores book ratings', async ({ page }) => {
   fakeRatings = new Map();
@@ -64,7 +68,7 @@ Then("the book's page offers a rating with no stars lit", async ({ page }) => {
   const group = stars(page);
   await expect(group).toHaveAttribute('data-value', '0', { timeout: DATA_WAIT });
   await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
-  await expect(page.getByTestId('book-rating-hint')).toHaveText('Only you see this');
+  await expect(hint(page)).toHaveText('Only you see this');
 });
 
 When('I rate the book {int} stars', async ({ page }, n: number) => {
@@ -84,23 +88,21 @@ Then("the book's rating reads {int} stars", async ({ page, $testInfo }, n: numbe
     'aria-checked',
     'true',
   );
-  await expect(page.getByTestId('book-rating-hint')).toHaveText(
-    `${n} of 5 · pick the same star again to clear`,
-  );
+  await expect(hint(page)).toHaveText(`${n} of 5 · pick the same star again to clear`);
   await page.screenshot({ path: $testInfo.outputPath(`book-rating-${n}-stars.png`) });
 });
 
 Then(
   'the app saved a {int}-star rating for {string} on the server',
-  async ({ page }, n: number, title: string) => {
-    await expect(page.getByTestId('book-title')).toHaveText(title, { timeout: DATA_WAIT });
+  async ({ page }, n: number, bookTitle: string) => {
+    await expect(title(page)).toHaveText(bookTitle, { timeout: DATA_WAIT });
     const id = decodeURIComponent(new URL(page.url()).pathname.split('/audiobook/')[1] ?? '');
     await expect(() => expect(fakeRatings.get(id)).toBe(n)).toPass({ timeout: DATA_WAIT });
   },
 );
 
-Then('the server holds no rating for {string}', async ({ page }, title: string) => {
-  await expect(page.getByTestId('book-title')).toHaveText(title, { timeout: DATA_WAIT });
+Then('the server holds no rating for {string}', async ({ page }, bookTitle: string) => {
+  await expect(title(page)).toHaveText(bookTitle, { timeout: DATA_WAIT });
   const id = decodeURIComponent(new URL(page.url()).pathname.split('/audiobook/')[1] ?? '');
   await expect(() => expect(fakeRatings.has(id)).toBe(false)).toPass({ timeout: DATA_WAIT });
 });
@@ -144,8 +146,8 @@ Then(
     // open the Books tab through the tab bar.
     const desktop = page.viewportSize() ?? { width: 1280, height: 720 };
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.reload();
-    await navigate(page, 'Audiobooks');
+    await page.goto('/audiobooks');
+    await expect(page.getByTestId('audiobooks').first()).toBeVisible({ timeout: DATA_WAIT });
     const glyph = rowOf(page, title).getByTestId('book-rating-glyph');
     await expect(glyph).toHaveText(String(n), { timeout: DATA_WAIT });
     // Fully inside the 390 px viewport: the meta line ellipsizes the author, it
@@ -155,8 +157,8 @@ Then(
     expect(box!.x + box!.width).toBeLessThanOrEqual(390);
     await page.screenshot({ path: $testInfo.outputPath('books-row-rated-phone.png') });
     await page.setViewportSize(desktop);
-    await page.reload();
-    await navigate(page, 'Audiobooks');
+    await page.goto('/audiobooks');
+    await expect(page.getByTestId('audiobooks').first()).toBeVisible({ timeout: DATA_WAIT });
   },
 );
 
@@ -173,10 +175,15 @@ When('I sort the books by {string}', async ({ page }, label: string) => {
 Then(
   'the books are listed as {string}, {string}, then the rest',
   async ({ page }, first: string, second: string) => {
-    // The sorted list is the LAST section's rows (Continue listening may precede
-    // it). Both named books must lead, in this order — a stable sort that merely
-    // kept the alphabetical order would fail this.
-    const list = page.getByTestId('audiobooks').locator('section').last().getByTestId('book-row');
+    // The list is the last top-level section (Continue listening may precede
+    // it); A–Z nests letter sections inside it, so take DIRECT child sections
+    // only. Both named books must lead, in this order — a stable sort that
+    // merely kept the alphabetical order would fail this.
+    const list = page
+      .getByTestId('audiobooks')
+      .locator(':scope > section')
+      .last()
+      .getByTestId('book-row');
     await expect(list.nth(0).locator('.track-row__title')).toHaveText(first, {
       timeout: DATA_WAIT,
     });
@@ -188,14 +195,14 @@ Then(
 );
 
 Then("the book's page invites me to rate it", async ({ page, $testInfo }) => {
-  const block = page.getByTestId('book-rating');
+  const block = ratingBlock(page);
   await expect(block).toHaveClass(/book-rating--prompt/, { timeout: DATA_WAIT });
   await expect(block).toContainText('Finished — rate it?');
   await page.screenshot({ path: $testInfo.outputPath('book-rating-prompt.png') });
 });
 
 Then("the book's page does not invite a rating", async ({ page }) => {
-  const block = page.getByTestId('book-rating');
+  const block = ratingBlock(page);
   await expect(block).toBeVisible({ timeout: DATA_WAIT });
   await expect(block).not.toHaveClass(/book-rating--prompt/);
   await expect(block).toContainText('Your rating');
