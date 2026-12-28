@@ -78,11 +78,17 @@ describe('sortBooks', () => {
   });
 
   it('offers the rating sort only when the server stores ratings', () => {
-    expect(bookSortOptions(false).map((s) => s.value)).toEqual(['alpha', 'added', 'played']);
+    expect(bookSortOptions(false).map((s) => s.value)).toEqual([
+      'alpha',
+      'added',
+      'played',
+      'finished',
+    ]);
     expect(bookSortOptions(true).map((s) => s.value)).toEqual([
       'alpha',
       'added',
       'played',
+      'finished',
       'rating',
     ]);
   });

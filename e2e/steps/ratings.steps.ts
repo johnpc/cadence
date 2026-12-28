@@ -115,6 +115,8 @@ Then('the rating reads the same in the light theme', async ({ page, $testInfo })
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light', { timeout: DATA_WAIT });
   await expect(stars(page)).toHaveAttribute('data-value', value ?? '', { timeout: DATA_WAIT });
+  // Park the pointer so no star sits in its hover shade in the shot.
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: $testInfo.outputPath('book-rating-light.png') });
   await page.evaluate(() => localStorage.setItem('cadence.theme-preference', 'dark'));
   await page.reload();
