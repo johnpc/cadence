@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BookHeader } from './BookHeader';
 import { renderWithProviders, stubPlayer } from '../../test/renderWithProviders';
+
+vi.mock('./useBookScores', () => ({ useBookScore: vi.fn(() => null) }));
+import { useBookScore } from './useBookScores';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -74,6 +77,28 @@ describe('BookHeader', () => {
     expect(screen.getByTestId('book-play')).toHaveTextContent('Resume');
     await userEvent.click(screen.getByTestId('book-play'));
     expect(playQueue).toHaveBeenCalledWith(started.parts, 1); // first unfinished part
+  });
+
+  it('spells the community score out under the meta line, naming the source', () => {
+    vi.mocked(useBookScore).mockReturnValueOnce({
+      rating: 4.51,
+      count: 10387,
+      source: 'hardcover',
+      url: 'https://hardcover.app/books/dune',
+    });
+    renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-score-line')).toHaveTextContent(
+      '4.5 · 10,387 ratings on Hardcover',
+    );
+    expect(screen.getByTestId('book-score-source')).toHaveAttribute(
+      'href',
+      'https://hardcover.app/books/dune',
+    );
+  });
+
+  it('shows no score line for an unscored book', () => {
+    renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
+    expect(screen.queryByTestId('book-score-line')).not.toBeInTheDocument();
   });
 });
 

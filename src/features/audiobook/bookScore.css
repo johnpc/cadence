@@ -1,0 +1,39 @@
+/* A book's community score: the one small accent mark on a row's meta line
+   ("★ 4.3"), and the fuller line on the book page ("★ 4.32 · 12,345 ratings on
+   Hardcover"). The star is the accent; the number stays the meta colour so the
+   line reads as one. Never wraps or shrinks. */
+.book-score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-score__star {
+  color: var(--cad-accent-text);
+  font-size: var(--cad-text-sm);
+  line-height: 1;
+}
+
+/* The detail page's line sits under the progress meta, centred like it. */
+.book-score-line {
+  gap: var(--cad-space-1);
+  font-size: var(--cad-text-sm);
+}
+
+.book-score-line .book-score__star {
+  font-size: var(--cad-text-base);
+}
+
+/* The source name is a real link to the book's page on that site. */
+.book-score-line__source {
+  color: var(--cad-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--cad-text-tertiary);
+}
+
+.book-score-line__source:hover {
+  color: var(--cad-accent-text);
+}

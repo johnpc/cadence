@@ -3,7 +3,8 @@ import { bookSortOptions, type BookSort } from './sortBooks';
 import './audiobookControls.css';
 
 /** The Audiobooks tools row: a "Find an audiobook" box and a sort selector
- * (A–Z / Recently added / Recently played / Your rating). Mirrors LikedSongsControls. */
+ * (A–Z / Recently added / Recently played / Your rating / Top rated — the last two
+ * only when the server stores ratings / serves scores). Mirrors LikedSongsControls. */
 export function AudiobookControls({
   query,
   onQuery,

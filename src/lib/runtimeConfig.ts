@@ -96,3 +96,9 @@ export function bookRatingsEnabled(): boolean {
 export function bookBookmarksEnabled(): boolean {
   return configFlag('bookBookmarks');
 }
+
+/** True when the CadenceConfig plugin serves community book scores. Gates the
+ * score mark on book rows/pages and the "Top rated" book sort. */
+export function bookScoresEnabled(): boolean {
+  return configFlag('bookScores');
+}

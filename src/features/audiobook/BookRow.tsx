@@ -12,10 +12,12 @@ import { BookStateGlyphs } from './BookStateGlyphs';
 import { FinishedDateAlert } from './FinishedDateAlert';
 import { useBookActions } from './useBookActions';
 import { useBookRating } from './useBookRatings';
+import { useBookScore } from './useBookScores';
+import { BookMetaText } from './BookMetaText';
 import './bookRow.css';
 
 /** One book in the audiobook library: a roomy row — 60 px cover, title, then an
- * author · parts · progress line ("42% · 3h left" / "Finished") ending in the
+ * author · ★ community score · parts · progress line ("42% · 3h left" / "Finished") ending in the
  * book's state marks (your star rating, Want to read bookmark, download badge). The row SHOWS
  * state; it acts through one "…" menu (play/resume, Want to read, mark
  * finished, set finished date, clear progress, download, share) so nothing on
@@ -41,11 +43,11 @@ export function BookRow({
   const rating = useBookRating(book);
   const isCurrent = book.parts.some((p) => p.Id === player.current?.Id);
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
-  const multi = book.parts.length > 1;
   const progress = bookProgress(book);
   // In the log the date gets its own line (a long author name must not clip it).
   const logDate = dated && progress.completed ? finishedLabel(book) : null;
   const progressLabel = logDate ? null : bookProgressLabel(progress);
+  const score = useBookScore(book);
   const open = () => history.push(`/audiobook/${encodeURIComponent(book.id)}`);
 
   return (
@@ -66,11 +68,12 @@ export function BookRow({
         <span className="track-row__meta">
           <span className="track-row__title">{book.title}</span>
           <span className="track-row__artist book-row__meta">
-            <span className="book-row__meta-text">
-              {author}
-              {multi && ` · ${book.parts.length} parts`}
-              {progressLabel && <> · {progressLabel}</>}
-            </span>
+            <BookMetaText
+              author={author}
+              score={score}
+              parts={book.parts.length}
+              progressLabel={progressLabel}
+            />
             <BookStateGlyphs
               wanted={actions.wanted}
               downloadState={actions.downloadState}
