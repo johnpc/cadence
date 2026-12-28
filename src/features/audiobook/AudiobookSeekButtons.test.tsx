@@ -40,3 +40,22 @@ describe('AudiobookSeekButtons', () => {
     expect(seek).toHaveBeenCalledWith(300);
   });
 });
+
+describe('AudiobookSeekButtons — bookmark', () => {
+  it('has no bookmark button when the server keeps none', () => {
+    render(book);
+    expect(screen.queryByTestId('bookmark-now')).toBeNull();
+  });
+
+  it('ends the row with a bookmark button when the server keeps bookmarks', async () => {
+    const { markConfigHydrated } = await import('../../lib/pluginConfigHydration');
+    window.__CADENCE_CONFIG__ = { bookBookmarks: true };
+    markConfigHydrated();
+    renderWithProviders(<AudiobookSeekButtons />, {
+      player: stubPlayer({ current: book, queue: [book] }),
+      progress: { position: 100, duration: 300 },
+    });
+    expect(screen.getByTestId('bookmark-now')).toBeInTheDocument();
+    delete window.__CADENCE_CONFIG__;
+  });
+});

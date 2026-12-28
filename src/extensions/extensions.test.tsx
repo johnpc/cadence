@@ -36,7 +36,7 @@ describe('extensions', () => {
     expect(isExtensionEnabled('grab')).toBe(false);
   });
 
-  it('slots render their extensions', () => {
+  it('slots render their extensions', async () => {
     render(
       <>
         <SearchEmptyExtras query="rare b-side" show />
@@ -44,10 +44,25 @@ describe('extensions', () => {
         <SettingsExtras />
       </>,
     );
-    expect(screen.getByText('request rare b-side')).toBeInTheDocument();
-    expect(screen.getByText('grab rare b-side')).toBeInTheDocument();
+    // The search prompts load on first use (lazy), so they arrive a tick later —
+    // and only for extensions this deployment offers (Grab is off here).
+    expect(await screen.findByText('request rare b-side')).toBeInTheDocument();
+    expect(screen.queryByText('grab rare b-side')).toBeNull();
     expect(screen.getByText('missing pl1')).toBeInTheDocument();
     expect(screen.getByText('grab settings')).toBeInTheDocument();
+  });
+
+  it('loads the Grab prompt only once a grabber is configured', async () => {
+    vi.mocked(musicGrabberConfigured).mockReturnValue(true);
+    render(<SearchEmptyExtras query="rare b-side" show />);
+    expect(await screen.findByText('grab rare b-side')).toBeInTheDocument();
+    vi.mocked(musicGrabberConfigured).mockReturnValue(false);
+  });
+
+  it('loads nothing under a search that has not come up empty', () => {
+    render(<SearchEmptyExtras query="rare b-side" show={false} />);
+    expect(screen.queryByText('request rare b-side')).toBeNull();
+    expect(screen.queryByText('grab rare b-side')).toBeNull();
   });
 
   it('offers the Grab server settings to admins only (unless one is already set)', () => {

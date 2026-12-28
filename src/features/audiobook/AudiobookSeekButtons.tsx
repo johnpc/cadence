@@ -4,6 +4,7 @@ import { usePlayer } from '../player/usePlayer';
 import { usePlayerProgress } from '../player/PlayerProgressContext';
 import { isAudiobook } from './isAudiobook';
 import { SpeedControl } from './SpeedControl';
+import { BookmarkButton } from './BookmarkButton';
 import './audiobookSeek.css';
 
 /** Skip amount in seconds — the audiobook convention (small nudge to re-hear or
@@ -15,7 +16,8 @@ const SKIP = 30;
  * between them: the same control as the read-along sheet, so speed looks and
  * works one way everywhere (it replaced a full-width slider row). Renders nothing
  * for music, where track prev/next is the right control and the speed pill sits
- * between the elapsed/total times instead. */
+ * between the elapsed/total times instead. When the server keeps bookmarks, a
+ * bookmark button ends the row (BookmarkButton). */
 export function AudiobookSeekButtons() {
   const { current, seek, rate, setRate } = usePlayer();
   const { position, duration } = usePlayerProgress();
@@ -35,6 +37,9 @@ export function AudiobookSeekButtons() {
         <span className="ab-seek__label">30</span>
         <IonIcon icon={playForward} />
       </button>
+      {/* Bookmark this moment (plugin-backed; absent otherwise) — a sibling of
+          the seek controls, so marking a passage is one tap away while listening. */}
+      <BookmarkButton />
     </div>
   );
 }

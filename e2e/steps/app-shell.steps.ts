@@ -59,6 +59,10 @@ const NAV_PATH: Record<string, RegExp> = {
   Audiobooks: /\/audiobooks$/,
 };
 
+/** Where a nav label's tab button reads differently from its sidebar link: the
+ * phone tab bar says "Books" for the Audiobooks destination. */
+const NAV_TAB_LABEL: Record<string, string> = { Audiobooks: 'Books' };
+
 export async function navigate(page: Page, label: string): Promise<void> {
   // Ionic's IonRouterOutlet intermittently DROPS a nav click — the click lands
   // on the link but the router transition is a no-op, leaving the app on the
@@ -73,7 +77,7 @@ export async function navigate(page: Page, label: string): Promise<void> {
     return sidebar
       .waitFor({ state: 'visible', timeout: 5_000 })
       .then(() => sidebar)
-      .catch(() => page.locator('ion-tab-button', { hasText: label }));
+      .catch(() => page.locator('ion-tab-button', { hasText: NAV_TAB_LABEL[label] ?? label }));
   };
   await expect(async () => {
     (await target()).click().catch(() => undefined);

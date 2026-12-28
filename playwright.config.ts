@@ -64,8 +64,22 @@ export default defineConfig({
       // Chromium has no AAC decoder, so m4b audiobooks (and any AAC track) never
       // play there and "resume where you left off" can't be exercised honestly.
       // Locally the default Chromium is fine; set PW_CHANNEL=chrome to match CI.
+      grepInvert: /@phone/,
       use: {
         ...devices['Desktop Chrome'],
+        channel: process.env.PW_CHANNEL || (process.env.CI ? 'chrome' : undefined),
+      },
+    },
+    {
+      // Scenarios tagged @phone run ONLY here: the same Chrome at a phone's
+      // viewport, so the shell mounts as a phone (tab bar, mini-player, sheets)
+      // from the first paint — and a VIDEO=1 recording is phone-shaped, not a
+      // strip letterboxed into a desktop frame. Same server, same user.
+      name: 'phone',
+      grep: /@phone/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
         channel: process.env.PW_CHANNEL || (process.env.CI ? 'chrome' : undefined),
       },
     },

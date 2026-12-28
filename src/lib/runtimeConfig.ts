@@ -89,3 +89,10 @@ export function storytellerEnabled(): boolean {
 export function bookRatingsEnabled(): boolean {
   return configFlag('bookRatings');
 }
+
+/** True when the CadenceConfig plugin stores per-user audiobook bookmarks. Gates
+ * the bookmark button in the player, the Bookmarks section on a book's page and
+ * the note editor. */
+export function bookBookmarksEnabled(): boolean {
+  return configFlag('bookBookmarks');
+}

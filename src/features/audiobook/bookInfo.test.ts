@@ -55,6 +55,9 @@ describe('bookHeaderMeta', () => {
   it('joins length, part count and progress into one line', () => {
     const book = makeBook({}, [{ RunTimeTicks: hour }, { RunTimeTicks: hour / 2 }]);
     expect(bookHeaderMeta(book, '40% · 54m left')).toBe('1h 30m · 2 parts · 40% · 54m left');
+    expect(bookHeaderMeta(book, '40% · 54m left', '3 bookmarks')).toBe(
+      '1h 30m · 2 parts · 40% · 54m left · 3 bookmarks',
+    );
   });
 
   it('drops the part count for a single file and the progress before listening', () => {

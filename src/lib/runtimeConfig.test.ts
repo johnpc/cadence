@@ -8,6 +8,7 @@ import {
   deezerImportEnabled,
   storytellerEnabled,
   bookRatingsEnabled,
+  bookBookmarksEnabled,
   marlinProxyEnabled,
   signupUrl,
 } from './runtimeConfig';
@@ -91,6 +92,14 @@ describe('bookRatingsEnabled', () => {
     expect(bookRatingsEnabled()).toBe(false);
     window.__CADENCE_CONFIG__ = { bookRatings: true };
     expect(bookRatingsEnabled()).toBe(true);
+  });
+});
+
+describe('bookBookmarksEnabled', () => {
+  it('is false with no config and true only for an explicit true', () => {
+    expect(bookBookmarksEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookBookmarks: true };
+    expect(bookBookmarksEnabled()).toBe(true);
   });
 });
 

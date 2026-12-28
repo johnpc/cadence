@@ -76,3 +76,36 @@ describe('BookHeader', () => {
     expect(playQueue).toHaveBeenCalledWith(started.parts, 1); // first unfinished part
   });
 });
+
+describe('BookHeader — bookmarks', () => {
+  it('counts the book’s bookmarks in the meta line and offers Bookmark here only while playing', async () => {
+    const { markConfigHydrated } = await import('../../lib/pluginConfigHydration');
+    const { QueryClient } = await import('@tanstack/react-query');
+    const { bookBookmarksKey } = await import('./useBookBookmarks');
+    window.__CADENCE_CONFIG__ = { bookBookmarks: true };
+    markConfigHydrated();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const bm = (id: string, at: number) => ({
+      Id: id,
+      ItemId: 'b',
+      PartId: 'p0',
+      PositionSeconds: at,
+      GlobalSeconds: at,
+      Chapter: null,
+      Note: null,
+      CreatedAt: '',
+    });
+    client.setQueryData(bookBookmarksKey('b'), [bm('x', 10), bm('y', 20), bm('z', 30)]);
+    renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer(), client });
+    expect(screen.getByTestId('book-progress-label')).toHaveTextContent('2 parts · 3 bookmarks');
+    expect(screen.queryByTestId('book-bookmark-here')).toBeNull();
+
+    renderWithProviders(<BookHeader book={unstarted} />, {
+      player: stubPlayer({ current: unstarted.parts[1], queue: unstarted.parts }),
+      progress: { position: 5, duration: 100 },
+      client,
+    });
+    expect(screen.getByTestId('book-bookmark-here')).toBeInTheDocument();
+    delete window.__CADENCE_CONFIG__;
+  });
+});

@@ -52,6 +52,12 @@ export interface RuntimeConfig {
    * gates every star-rating control — without the plugin a server has nowhere
    * to keep a rating, so the app shows none. */
   bookRatings?: boolean;
+  /** When true, the CadenceConfig Jellyfin plugin stores per-user audiobook
+   * bookmarks (`/Cadence/Books/{itemId}/Bookmarks`). Set by the plugin-config
+   * fetch (pluginConfigStore); gates the bookmark button, the Bookmarks section
+   * on a book's page and the note editor — a server without the plugin has
+   * nowhere to keep them, so the app shows none. */
+  bookBookmarks?: boolean;
 }
 
 /** The boolean-valued keys of RuntimeConfig — the set of plugin/deploy feature

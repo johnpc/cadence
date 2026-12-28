@@ -9,6 +9,7 @@ import {
 } from 'ionicons/icons';
 import { NowPlayingBar } from './features/player/NowPlayingBar';
 import { NowPlayingAnnouncer } from './features/player/NowPlayingAnnouncer';
+import { LazyBookmarkEditorHost } from './features/audiobook/LazyBookmarkEditorHost';
 import { DesktopSidebar } from './features/library/DesktopSidebar';
 import { OfflineBanner } from './features/shell/OfflineBanner';
 import { LazyKeyboardShortcutsHelp } from './features/shell/LazyKeyboardShortcutsHelp';
@@ -91,6 +92,9 @@ export function AppTabs() {
       <div className="apptabs__npbar">
         <NowPlayingBar />
       </div>
+      {/* The bookmark note editor, once for the whole app: "Add note" on the
+          bookmark toast (from the player or a book's page) opens it here. */}
+      <LazyBookmarkEditorHost />
     </>
   );
 }

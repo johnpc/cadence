@@ -109,6 +109,8 @@
   --cad-bar-height: 44px;
 
   /* ---- Radius ---- */
+  /* A short sheet (a note editor) on a wide screen: never wider than this. */
+  --cad-sheet-max-width: 480px;
   --cad-radius-card: 8px;
   --cad-radius-thumb: 4px;
   --cad-radius-pill: 9999px;
