@@ -7,9 +7,9 @@ Feature: Audiobook bookmarks
   user on the server, so they survive a reload. Without the plugin the app shows
   no bookmark control at all.
 
+  @phone
   Scenario: One tap marks the moment; a note follows; the list jumps back, copies and deletes
     Given the server stores bookmarks
-    And the app is loaded as a phone
     And I am signed in
     When I open the Audiobooks tab
     Then I see the audiobook library with books

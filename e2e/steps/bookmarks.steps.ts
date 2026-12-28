@@ -96,13 +96,6 @@ function fulfillPatch(route: Route, item: string, id: string, note: string | und
   return route.fulfill({ json: found });
 }
 
-Given('the app is loaded as a phone', async ({ page }) => {
-  // The whole scenario runs — and records — at a phone size, so the demo clip
-  // shows what a listener sees (tab bar, mini-player, sheets) and the Bookmarks
-  // section's layout is proven at 390 px throughout, not in one resized shot.
-  await page.setViewportSize({ width: 390, height: 844 });
-});
-
 /** Wait for every toast to leave, so a screenshot shows the page, not a toast. */
 const toastsGone = (page: Page) =>
   expect(page.locator('ion-toast[is-open]')).toHaveCount(0, { timeout: DATA_WAIT });
