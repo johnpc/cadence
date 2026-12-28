@@ -9,6 +9,7 @@ const actions = (over: Partial<BookMenuActions> = {}): BookMenuActions => ({
   wanted: false,
   toggleFinished: vi.fn(),
   finished: false,
+  clearProgress: null,
   toggleDownload: vi.fn(),
   downloadState: 'none',
   share: vi.fn(),
@@ -41,6 +42,16 @@ describe('bookMenuButtons', () => {
       'Cancel',
     ]);
     expect(labels(actions({ downloadState: 'downloading' }))[3]).toBe('Downloading…');
+  });
+
+  it('offers Clear progress only when there is progress to clear', () => {
+    const clearProgress = vi.fn();
+    const button = bookMenuButtons(actions({ clearProgress })).find(
+      (b) => b.text === 'Clear progress',
+    );
+    button?.handler?.();
+    expect(clearProgress).toHaveBeenCalledOnce();
+    expect(labels(actions())).not.toContain('Clear progress');
   });
 
   it('wires each button to its action and marks cancel', () => {

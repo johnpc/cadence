@@ -10,6 +10,11 @@ import {
 } from '../../../lib/jellyfinPlayback';
 import { addFavorite, removeFavorite } from '../../../lib/jellyfinFavorites';
 import { favoriteWrittenFor, forgetFavoriteWritten } from '../../../lib/favoriteGuard';
+import {
+  forgetProgressCleared,
+  isProgressCleared,
+  settleProgressCleared,
+} from '../../../lib/progressGuard';
 import type { PlayerEngine, PlayerState } from '../engine/types';
 
 export const REPORT_INTERVAL_MS = 10_000;
@@ -65,6 +70,9 @@ const audibleId = (s: PlayerState): string | null =>
  * each report, which would un-like the song the user just hearted while it
  * played (favoriteGuard). After Stopped the last write wins, so the guard entry
  * is dropped.
+ *
+ * A book whose progress the user just cleared is not saved again, and is cleared
+ * once more after the session's last write (progressGuard).
  */
 export function attachPlaybackReporting(
   engine: Pick<PlayerEngine, 'state' | 'position'>,
@@ -78,6 +86,10 @@ export function attachPlaybackReporting(
     if (session?.audiobook && pos > 0) api.beacon(session.id, pos);
   };
 
+  const save = async (id: string, pos: number) => {
+    if (!isProgressCleared(id)) await api.save(id, pos);
+  };
+
   const finish = () => {
     if (!session) return;
     const { id, audiobook, timer } = session;
@@ -86,11 +98,8 @@ export function attachPlaybackReporting(
     window.removeEventListener('pagehide', onHide);
     const pos = engine.position();
     const stopped = Promise.resolve(api.stopped(id, pos));
-    if (audiobook && pos > 0)
-      void stopped.then(
-        () => api.save(id, pos),
-        () => undefined,
-      );
+    const lastWrite = audiobook && pos > 0 ? stopped.then(() => save(id, pos)) : stopped;
+    void lastWrite.catch(() => undefined).then(() => settleProgressCleared(id));
     void stopped.then(
       () => api.reassertFavorite(id).finally(() => forgetFavoriteWritten(id)),
       () => forgetFavoriteWritten(id),
@@ -100,6 +109,7 @@ export function attachPlaybackReporting(
   const begin = (id: string) => {
     // Whatever was written before this Start is in Jellyfin's snapshot already.
     forgetFavoriteWritten(id);
+    forgetProgressCleared(id);
     const audiobook = isAudiobook(currentTrack(engine.state.get().queue));
     const timer = setInterval(() => {
       const pos = engine.position();
@@ -107,7 +117,7 @@ export function attachPlaybackReporting(
       const progress = Promise.resolve(api.progress(id, pos));
       if (audiobook)
         void progress.then(
-          () => api.save(id, pos),
+          () => save(id, pos),
           () => undefined,
         );
       void progress.then(

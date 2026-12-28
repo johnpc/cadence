@@ -111,6 +111,25 @@ Feature: Audiobooks library
     Then the book's page no longer says it is finished
     And the server has no part of "The Lighthouse Letters" marked played
 
+  Scenario: A book started by accident can be cleared from Continue listening
+    Given I am signed in
+    And the book "Kestrel Hour" has never been started
+    When I open the Audiobooks tab
+    Then I see the audiobook library with books
+    When I start "Kestrel Hour" from its cover
+    And the book plays past its saved-position threshold
+    And I reload the app
+    And I open the Audiobooks tab
+    Then "Kestrel Hour" is under Continue listening
+    When I resume playback of the loaded book
+    And I clear the progress of "Kestrel Hour"
+    Then "Kestrel Hour" is not under Continue listening
+    And nothing is loaded in the player
+    And the server keeps no progress for "Kestrel Hour"
+    When I reload the app
+    And I open the Audiobooks tab
+    Then "Kestrel Hour" is not under Continue listening
+
   Scenario: Want to read shortlists books, and its view shows only them
     Given I am signed in
     And the book "Kestrel Hour" is not on the Want to read list

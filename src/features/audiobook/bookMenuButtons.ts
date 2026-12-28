@@ -9,6 +9,8 @@ export interface BookMenuActions {
   wanted: boolean;
   toggleFinished: () => void;
   finished: boolean;
+  /** Forget the saved place; null when there is none to forget. */
+  clearProgress: (() => void) | null;
   toggleDownload: () => void;
   downloadState: CollectionState;
   share: () => void;
@@ -37,6 +39,7 @@ export function bookMenuButtons(a: BookMenuActions): SheetButton[] {
       handler: a.toggleWanted,
     },
     { text: a.finished ? 'Mark as unfinished' : 'Mark as finished', handler: a.toggleFinished },
+    ...(a.clearProgress ? [{ text: 'Clear progress', handler: a.clearProgress }] : []),
     { text: downloadLabel(a.downloadState), handler: a.toggleDownload },
     { text: 'Share', handler: a.share },
     { text: 'Cancel', role: 'cancel' as const },

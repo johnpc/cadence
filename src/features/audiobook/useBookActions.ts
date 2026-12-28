@@ -7,18 +7,24 @@ import { bookProgress } from './bookProgress';
 import type { Book } from './groupBooks';
 import { playBook } from './playBook';
 import { resumePartIndex } from './resumePartIndex';
+import { useClearProgress } from './useClearProgress';
 import { useFinishedToggle } from './useFinishedToggle';
 import type { BookMenuActions } from './bookMenuButtons';
 
 /** Everything a book row can do or show, in one place: the Want to read flag
  * (the book's favorite, offline-safe), finished, the whole-book download with
  * its live fraction, play/resume and share. The row renders state from it and
- * hands the actions to its "…" menu. */
-export function useBookActions(book: Book): BookMenuActions & { downloadFraction: number } {
+ * hands the actions to its "…" menu. `resumable` says the server lists the book
+ * as in progress, which the (separately cached) library may not know yet. */
+export function useBookActions(
+  book: Book,
+  resumable = false,
+): BookMenuActions & { downloadFraction: number } {
   const player = usePlayer();
   const toast = useToast();
   const like = useLikeToggle(book.book);
   const finished = useFinishedToggle(book);
+  const clearProgress = useClearProgress(book);
   const dl = useDownloadCollection(book.parts);
   const progress = bookProgress(book);
   const started = progress.started && !progress.completed;
@@ -29,6 +35,7 @@ export function useBookActions(book: Book): BookMenuActions & { downloadFraction
     wanted: like.liked,
     toggleFinished: finished.toggle,
     finished: finished.finished,
+    clearProgress: started || resumable ? () => void clearProgress() : null,
     toggleDownload: () => void (dl.state === 'downloaded' ? dl.removeAll() : dl.downloadAll()),
     downloadState: dl.state,
     downloadFraction: dl.progress.fraction,

@@ -12,8 +12,8 @@ import { bookProgress } from './bookProgress';
  * books are emitted in highlight order, deduped. Highlights that don't map to any
  * grouped book (e.g. a stale id after a library change) are dropped — and so is
  * a FINISHED book (every part played): "Continue listening" is for books with
- * listening left, and marking a book finished is how you clear it from here,
- * even when it's a favorite.
+ * listening left, and marking a book finished takes it off here, even when
+ * it's a favorite (clearing its progress does too: it is no longer resumable).
  */
 export function highlightBooks(highlights: JellyfinItem[], grouped: Book[]): Book[] {
   const bookByPartId = new Map<string, Book>();
