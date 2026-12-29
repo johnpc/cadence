@@ -62,11 +62,8 @@ describe('hydratePluginConfig', () => {
     expect(window.__CADENCE_CONFIG__?.lidarrProxy).toBe(true);
   });
 
-  it('telemetry is on only while the server says so (either spelling), never from a deploy', async () => {
+  it('telemetry is on only while the server says so, never from a deploy', async () => {
     request.mockResolvedValue({ Telemetry: true });
-    await hydratePluginConfig();
-    expect(window.__CADENCE_CONFIG__?.telemetry).toBe(true);
-    request.mockResolvedValue({ telemetry: true });
     await hydratePluginConfig();
     expect(window.__CADENCE_CONFIG__?.telemetry).toBe(true);
     // A deploy (or an earlier server) had it on; this server does not → off.

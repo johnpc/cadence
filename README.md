@@ -269,7 +269,7 @@ CI); the configured URL is shown in Settings so you can confirm it's present.
 
 Separate from diagnostics, and **off unless the server turns it on**: when the
 [CadenceConfig plugin](https://github.com/johnpc/jellyfin-plugin-cadence-config) runs with
-`CADENCE_METRICS_ENABLED=true`, its `GET /Cadence/Config` answers `telemetry: true` and the app
+`CADENCE_METRICS_ENABLED=true`, its `GET /Cadence/Config` answers `"Telemetry": true` and the app
 starts counting a fixed set of **event names** — `app_launched`, `play_started`, `play_error`,
 `search`, `download_started`, `download_completed`, `request_music`, `request_book`,
 `offline_entered`, `cast_started`, `read_along_opened` — and posts them as one batch
