@@ -5,11 +5,37 @@ import { BookMetaText } from './BookMetaText';
 const score = { rating: 4.3, count: 12345, source: 'hardcover' as const, url: 'u' };
 
 describe('BookMetaText', () => {
-  it('reads author · ★ score · parts · progress', () => {
+  it('reads author · ★ score · length · parts · progress', () => {
     const { container } = render(
-      <BookMetaText author="Mara Quill" score={score} parts={3} progressLabel="42% · 3h left" />,
+      <BookMetaText
+        author="Mara Quill"
+        score={score}
+        length="10h 30m"
+        parts={3}
+        progressLabel="42% · 3h left"
+      />,
     );
-    expect(container.textContent).toBe('Mara Quill · ★4.3 · 3 parts · 42% · 3h left');
+    expect(container.textContent).toBe('Mara Quill · ★4.3 · 10h 30m · 3 parts · 42% · 3h left');
+    expect(screen.getByTestId('book-row-length')).toHaveTextContent('10h 30m');
+  });
+
+  it('the length leads when there is neither author nor score, and is left out when unknown', () => {
+    const first = render(
+      <BookMetaText author="" score={null} length="45m" parts={2} progressLabel={null} />,
+    );
+    expect(first.container.textContent).toBe('45m · 2 parts');
+    first.unmount();
+    const second = render(
+      <BookMetaText
+        author="Mara Quill"
+        score={null}
+        length={null}
+        parts={1}
+        progressLabel={null}
+      />,
+    );
+    expect(second.container.textContent).toBe('Mara Quill');
+    expect(screen.queryByTestId('book-row-length')).not.toBeInTheDocument();
   });
 
   it('leaves out what it does not know', () => {

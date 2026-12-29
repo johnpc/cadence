@@ -28,7 +28,7 @@ describe('BookCard', () => {
     expect(card).toHaveAttribute('data-kind', 'book');
     expect(screen.getByTestId('discover-kicker')).toHaveTextContent('Trending on Hardcover');
     expect(screen.getByText('Mira Castellan')).toBeInTheDocument();
-    expect(screen.getByTestId('discover-meta')).toHaveTextContent('★ 4.4 · 16k readers');
+    expect(screen.getByTestId('discover-meta')).toHaveTextContent('10h 30m · ★ 4.4 · 16k readers');
     expect(screen.getByTestId('discover-status')).toHaveTextContent('Not on Cadence yet');
     fireEvent.click(screen.getByTestId('discover-action'));
     expect(a.add.open).toHaveBeenCalledWith(SALT_ROAD);

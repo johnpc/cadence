@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DATA_WAIT } from './timeouts';
 import { navigate } from './app-shell.steps';
 import { installDiscoverFakes } from './discover.steps';
-import { bookGroupId, login, logout } from './jellyfinApi';
+import { audiobookParts, bookGroupId, login, logout } from './jellyfinApi';
 
 const { Given, When, Then } = createBdd();
 
@@ -40,6 +40,7 @@ const saltRoad = {
   Author: 'Mira Castellan',
   Year: 2024,
   ReleaseDate: '2024-03-05',
+  AudioSeconds: 37_800, // 10h 30m
   Readers: 16_400,
   Rating: 4.42,
   RatingsCount: 1_200,
@@ -328,9 +329,9 @@ Then('I see the trending books with their Cadence status', async ({ page, $testI
   await expectCard('Night Ferry', 'Being added to Cadence', null);
   await expect(bookCard(page, 'Night Ferry').getByTestId('discover-badge')).toBeVisible();
   await expectCard('Paper Moons', 'No audiobook edition exists yet', null);
-  // The meta line: a one-decimal rating and compact readers.
+  // The meta line: the audiobook's length first, a one-decimal rating, compact readers.
   await expect(bookCard(page, 'The Salt Road').getByTestId('discover-meta')).toHaveText(
-    '★ 4.4 · 16k readers',
+    '10h 30m · ★ 4.4 · 16k readers',
   );
   // The other shelves are there too, as page sections, in order.
   const headings = page.getByTestId('discover-books').getByRole('heading', { level: 2 });
@@ -556,7 +557,9 @@ Then(
     await expect(page.getByTestId('discover-book-title')).toHaveText('The Salt Road');
     await expect(page.getByTestId('discover-book-kicker')).toHaveText(kicker);
     await expect(page.getByTestId('discover-book-author')).toHaveText(author);
-    await expect(page.getByTestId('discover-book-meta')).toHaveText('★ 4.4 · 16k readers');
+    await expect(page.getByTestId('discover-book-meta')).toHaveText(
+      '10h 30m · ★ 4.4 · 16k readers',
+    );
     await expect(page.getByTestId('discover-book-status')).toHaveText(status);
     await expect(page.getByTestId('discover-book-action')).toHaveText('Add to Cadence');
     await expect(page.getByTestId('discover-book-description')).toContainText(
@@ -655,3 +658,47 @@ Then('I land on Discover books', async ({ page }) => {
     timeout: DATA_WAIT,
   });
 });
+
+/** "10h 30m" / "45m" — the app's compact length (bookLength.audioLengthLabel). */
+function compactLength(seconds: number): string {
+  const totalMin = Math.round(seconds / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  return `${m}m`;
+}
+
+Then('the {string} row shows the book’s length', async ({ page, $testInfo }, title: string) => {
+  // The expected length comes from the REAL fixture parts' run times.
+  const s = await login(process.env.TEST_USERNAME ?? '', process.env.TEST_PASSWORD ?? '');
+  let expected: string;
+  try {
+    const parts = await audiobookParts(s, title);
+    expect(parts.length).toBeGreaterThan(0);
+    expected = compactLength(parts.reduce((sum, p) => sum + p.Duration, 0));
+  } finally {
+    await logout(s.token);
+  }
+  const row = page.getByTestId('audiobooks').getByTestId('book-row').filter({ hasText: title });
+  await expect(row.first()).toBeVisible({ timeout: DATA_WAIT });
+  const length = row.first().getByTestId('book-row-length');
+  await expect(length).toHaveText(`· ${expected}`);
+  // The row's meta line still ellipsizes as one line (nothing wraps or spills).
+  const meta = row.first().locator('.book-row__meta-text');
+  const style = await meta.evaluate((el) => ({
+    nowrap: getComputedStyle(el).whiteSpace,
+    overflow: getComputedStyle(el).textOverflow,
+  }));
+  expect(style.nowrap).toBe('nowrap');
+  expect(style.overflow).toBe('ellipsis');
+  await page.screenshot({ path: shot($testInfo, 'books-tab-length'), fullPage: false });
+});
+
+Then(
+  'the {string} card’s meta line reads {string}',
+  async ({ page }, title: string, meta: string) => {
+    await expect(bookCard(page, title).getByTestId('discover-meta')).toHaveText(meta, {
+      timeout: DATA_WAIT,
+    });
+  },
+);

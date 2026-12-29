@@ -9,6 +9,7 @@ export const SALT_ROAD: DiscoverBook = {
   Cover: 'https://img/salt.jpg',
   Year: 2024,
   ReleaseDate: '2026-12-12',
+  AudioSeconds: 37_800,
   Readers: 16_400,
   Rating: 4.42,
   RatingsCount: 1_200,
