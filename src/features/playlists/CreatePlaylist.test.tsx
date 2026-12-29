@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/jellyfinPlaylists', () => ({
@@ -44,10 +43,7 @@ function renderCreate(toast = vi.fn()) {
   render(
     <QueryClientProvider client={client}>
       <ToastContext.Provider value={toast}>
-        <MemoryRouter initialEntries={['/library']}>
-          <CreatePlaylist />
-          <Route path="/playlist/:id" render={({ match }) => <p>opened {match.params.id}</p>} />
-        </MemoryRouter>
+        <CreatePlaylist />
       </ToastContext.Provider>
     </QueryClientProvider>,
   );
@@ -66,19 +62,11 @@ describe('CreatePlaylist', () => {
   });
 
   it('toasts success ONLY after the playlist is created', async () => {
-    vi.mocked(createPlaylist).mockResolvedValue('new-id');
+    vi.mocked(createPlaylist).mockResolvedValue(undefined as never);
     const toast = renderCreate();
     await userEvent.click(screen.getByTestId('create-playlist'));
     await userEvent.click(screen.getByText('Create'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Created "My Mix"'));
-  });
-
-  it('opens the new playlist right away instead of leaving you in the list', async () => {
-    vi.mocked(createPlaylist).mockResolvedValue('new-id');
-    renderCreate();
-    await userEvent.click(screen.getByTestId('create-playlist'));
-    await userEvent.click(screen.getByText('Create'));
-    expect(await screen.findByText('opened new-id')).toBeInTheDocument();
   });
 
   it('toasts an error (no false success) when creation fails', async () => {
@@ -88,6 +76,5 @@ describe('CreatePlaylist', () => {
     await userEvent.click(screen.getByText('Create'));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Couldn't create the playlist"));
     expect(toast).not.toHaveBeenCalledWith('Created "My Mix"');
-    expect(screen.queryByText(/^opened/)).not.toBeInTheDocument();
   });
 });

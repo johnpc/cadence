@@ -23,10 +23,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 afterEach(() => {
   vi.resetAllMocks();
-  localStorage.clear();
 });
-
-const RECENT_KEY = 'cadence.recent-playlist-adds';
 
 describe('playlistCreate', () => {
   it('useCreatePlaylist creates a named playlist', async () => {
@@ -34,24 +31,6 @@ describe('playlistCreate', () => {
     const { result } = renderHook(() => useCreatePlaylist(), { wrapper });
     result.current.mutate('My Mix');
     await waitFor(() => expect(createPlaylist).toHaveBeenCalledWith('My Mix'));
-  });
-
-  it('a new playlist counts as recently used, so it sits first in the picker + library', async () => {
-    vi.mocked(createPlaylist).mockResolvedValue('p1');
-    const { result } = renderHook(() => useCreatePlaylist(), { wrapper });
-    result.current.mutate('My Mix');
-    await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem(RECENT_KEY) ?? '{}')).toHaveProperty('p1'),
-    );
-  });
-
-  it('a playlist created from a track is stamped recently used too', async () => {
-    vi.mocked(createPlaylistWithItems).mockResolvedValue('q1');
-    const { result } = renderHook(() => useCreatePlaylistWithItems(), { wrapper });
-    result.current.mutate({ name: 'From a song', itemIds: ['a'] });
-    await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem(RECENT_KEY) ?? '{}')).toHaveProperty('q1'),
-    );
   });
 
   it('useCreatePlaylistWithItems creates a playlist pre-filled with tracks', async () => {

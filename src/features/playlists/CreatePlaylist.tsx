@@ -1,18 +1,14 @@
 import { useState } from 'react';
 import { IonAlert, IonButton, IonIcon } from '@ionic/react';
 import { add } from 'ionicons/icons';
-import { useHistory } from 'react-router-dom';
 import { useCreatePlaylist } from './playlistCreate';
 import { useToast } from '../toast/useToast';
 
-/** A "+" that prompts for a name, creates a playlist and OPENS it — the next
- * thing after naming a playlist is filling it, so land inside it (where the song
- * finder is) instead of leaving the user to hunt for it in the list. */
+/** A "+" that prompts for a name and creates a playlist. */
 export function CreatePlaylist() {
   const [open, setOpen] = useState(false);
   const create = useCreatePlaylist();
   const toast = useToast();
-  const history = useHistory();
   return (
     <>
       <IonButton
@@ -35,10 +31,7 @@ export function CreatePlaylist() {
               const name = (data.name ?? '').trim();
               if (name)
                 create.mutate(name, {
-                  onSuccess: (id) => {
-                    toast(`Created "${name}"`);
-                    history.push(`/playlist/${id}`);
-                  },
+                  onSuccess: () => toast(`Created "${name}"`),
                   onError: () => toast("Couldn't create the playlist"),
                 });
             },
