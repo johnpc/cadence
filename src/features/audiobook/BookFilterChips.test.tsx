@@ -38,6 +38,12 @@ describe('BookFilterChips', () => {
     expect(p.onChange).toHaveBeenCalledWith('readalong');
   });
 
+  it('selects the Reading view', async () => {
+    const p = renderChips({ readAlongAvailable: false });
+    await userEvent.click(screen.getByTestId('book-filter-reading'));
+    expect(p.onChange).toHaveBeenCalledWith('reading');
+  });
+
   it('selects the Finished view', async () => {
     const p = renderChips({ readAlongAvailable: false });
     await userEvent.click(screen.getByTestId('book-filter-finished'));

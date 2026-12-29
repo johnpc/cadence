@@ -36,6 +36,22 @@ describe('bookCopy', () => {
     expect(sourceName('OpenLibrary')).toBe('Open Library');
   });
 
+  it('a book on Cadence says where it stands with your bookshelf', () => {
+    const on = facts({ Availability: 'OnCadence' });
+    expect(bookCopy('trending', on, 'enabled', 'shelved')).toMatchObject({
+      status: 'On your bookshelf',
+      action: { kind: 'open', label: 'Open' },
+    });
+    expect(bookCopy('trending', on, 'enabled', 'unshelved')).toMatchObject({
+      status: 'Already on Cadence',
+      action: { kind: 'shelve', label: 'Add to bookshelf' },
+    });
+    expect(bookCopy('trending', on, 'enabled', 'none').action).toEqual({
+      kind: 'open',
+      label: 'Open',
+    });
+  });
+
   it('the matrix: on Cadence → Open; being added → badge; not yet → Add (per BookGrab)', () => {
     expect(bookCopy('trending', facts({ Availability: 'OnCadence' }), 'enabled')).toEqual({
       kicker: 'Trending on Hardcover',

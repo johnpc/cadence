@@ -23,6 +23,11 @@ export type BookAddState = 'enabled' | 'disabled' | 'hidden';
 
 const OPEN: CardAction = { kind: 'open', label: 'Open' };
 const ADD: CardAction = { kind: 'add', label: 'Add to Cadence' };
+const SHELVE: CardAction = { kind: 'shelve', label: 'Add to bookshelf' };
+
+/** Where a book on Cadence stands with THIS reader: on their bookshelf, not yet
+ * (one tap adds it), or the server keeps no bookshelves ('none'). */
+export type ShelfStanding = 'shelved' | 'unshelved' | 'none';
 const CANT_ADD: CardAction = { kind: 'add', label: 'Can’t add right now' };
 
 /** Pure: how "Add to Cadence" behaves given the bookGrab flag and BookGrab's health. */
@@ -58,11 +63,20 @@ export function bookDetailKicker(year: number | null): string {
 
 /** A book card: trending, a new release from an author on Cadence, or a search
  * result. The status sentence never changes with BookGrab's health; only the
- * button does. */
-export function bookCopy(context: BookContext, book: BookFacts, add: BookAddState): CardCopy {
+ * button does. A book already on Cadence says whether it is on YOUR bookshelf
+ * — and offers to put it there in one tap — when the server keeps bookshelves. */
+export function bookCopy(
+  context: BookContext,
+  book: BookFacts,
+  add: BookAddState,
+  shelf: ShelfStanding = 'none',
+): CardCopy {
   const kicker = bookKicker(context, book);
-  if (book.Availability === 'OnCadence')
+  if (book.Availability === 'OnCadence') {
+    if (shelf === 'shelved') return { kicker, status: 'On your bookshelf', action: OPEN };
+    if (shelf === 'unshelved') return { kicker, status: 'Already on Cadence', action: SHELVE };
     return { kicker, status: 'Already on Cadence', action: OPEN };
+  }
   if (book.Availability === 'BeingAdded') {
     return { kicker, status: 'Being added to Cadence', action: null };
   }

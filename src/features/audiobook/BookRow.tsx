@@ -3,19 +3,13 @@ import { useHistory } from 'react-router-dom';
 import { playBook } from './playBook';
 import { usePlayer } from '../player/usePlayer';
 import { TrackArt } from '../player/TrackArt';
-import { bookProgress } from './bookProgress';
-import { bookProgressLabel } from './bookProgressLabel';
-import { finishedLabel } from './finishedDate';
 import type { Book } from './groupBooks';
 import { BookMenu } from './BookMenu';
-import { BookStateGlyphs } from './BookStateGlyphs';
+import { BookRowBody } from './BookRowBody';
 import { FinishedDateAlert } from './FinishedDateAlert';
 import { useBookActions } from './useBookActions';
 import { useBookRating } from './useBookRatings';
-import { useBookScore } from './useBookScores';
-import { BookMetaText } from './BookMetaText';
-import { audioLengthLabel, bookTotalSeconds } from './bookLength';
-import { BookRowTitle } from './BookRowTitle';
+import { ShelfToggleButton } from '../bookshelf/ShelfToggleButton';
 import './bookRow.css';
 
 /** One book in the audiobook library: a roomy row — 60 px cover, title, then an
@@ -30,19 +24,24 @@ import './bookRow.css';
  * queue) so multi-part books play straight through; resume applies to the
  * current part (useAudiobookResume). `resumable` marks a Continue listening row.
  * Under a series heading (the By series view) the row gets its `position` as a
- * leading "#2" badge and a `title` without the series text. */
+ * leading "#2" badge and a `title` without the series text. With a bookshelf,
+ * the menu's shortlist entry becomes Add to / Remove from your bookshelf. */
 export function BookRow({
   book,
   resumable,
   dated = false,
   position = null,
   title = book.title,
+  addable = false,
 }: {
   book: Book;
   resumable?: boolean;
   dated?: boolean;
   position?: number | null;
   title?: string;
+  /** A catalog row (everything on Cadence / Also on Cadence): shows the
+   * add-to-bookshelf control inline, before the menu. */
+  addable?: boolean;
 }) {
   const player = usePlayer();
   const history = useHistory();
@@ -50,12 +49,6 @@ export function BookRow({
   const actions = useBookActions(book, resumable, () => setDateOpen(true));
   const rating = useBookRating(book);
   const isCurrent = book.parts.some((p) => p.Id === player.current?.Id);
-  const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
-  const progress = bookProgress(book);
-  // In the log the date gets its own line (a long author name must not clip it).
-  const logDate = dated && progress.completed ? finishedLabel(book) : null;
-  const progressLabel = logDate ? null : bookProgressLabel(progress);
-  const score = useBookScore(book);
   const open = () => history.push(`/audiobook/${encodeURIComponent(book.id)}`);
 
   return (
@@ -72,38 +65,20 @@ export function BookRow({
       >
         <TrackArt item={book.book} size={60} />
       </button>
-      <button type="button" className="track-row__play" onClick={open} data-testid="book-row-open">
-        <span className="track-row__meta">
-          <BookRowTitle title={title} position={position} />
-          <span className="track-row__artist book-row__meta">
-            <BookMetaText
-              author={author}
-              score={score}
-              length={audioLengthLabel(bookTotalSeconds(book))}
-              parts={book.parts.length}
-              progressLabel={progressLabel}
-            />
-            <BookStateGlyphs
-              wanted={actions.wanted}
-              downloadState={actions.downloadState}
-              downloadFraction={actions.downloadFraction}
-              rating={rating}
-            />
-          </span>
-          {logDate && (
-            <span className="book-row__finished cad-meta" data-testid="book-row-finished">
-              {logDate}
-            </span>
-          )}
-          {progress.started && !progress.completed && (
-            <span
-              className="book-row__bar"
-              data-testid="book-row-progress"
-              style={{ ['--frac' as string]: progress.fraction }}
-            />
-          )}
-        </span>
-      </button>
+      <BookRowBody
+        book={book}
+        title={title}
+        position={position}
+        dated={dated}
+        onOpen={open}
+        glyphs={{
+          wanted: actions.shelf ? false : actions.wanted,
+          downloadState: actions.downloadState,
+          downloadFraction: actions.downloadFraction,
+          rating,
+        }}
+      />
+      {addable && <ShelfToggleButton book={book} named testId="book-row-shelf" />}
       <BookMenu title={book.title} actions={actions} />
       {dateOpen && <FinishedDateAlert book={book} onClose={() => setDateOpen(false)} />}
     </div>

@@ -42,6 +42,7 @@ const actions = (): BookMenuActions => ({
   started: false,
   toggleWanted: vi.fn(),
   wanted: false,
+  shelf: false,
   toggleFinished: vi.fn(),
   finished: true,
   clearProgress: null,

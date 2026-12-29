@@ -34,6 +34,10 @@ export const DownloadsPage = lazyPage(
   () => import('./features/downloads/DownloadsPage'),
   'DownloadsPage',
 );
+export const CadenceBooksPage = lazyPage(
+  () => import('./features/bookshelf/CadenceBooksPage'),
+  'CadenceBooksPage',
+);
 export const AudiobooksPage = lazyPage(
   () => import('./features/audiobook/AudiobooksPage'),
   'AudiobooksPage',
