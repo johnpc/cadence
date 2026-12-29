@@ -4,6 +4,8 @@ import type { BookRatings } from './bookRatingsApi';
 
 /** How the audiobook list is ordered:
  * - 'alpha' (default): A–Z by title.
+ * - 'series': A–Z by title too — the Books tab then GROUPS the result into
+ *   series sections in reading order (SeriesSections), standalone books last.
  * - 'added': most recently ADDED to the server first (book's DateCreated).
  * - 'played': most recently PLAYED first (book's UserData.LastPlayedDate);
  *   never-played books keep their server order below the played ones.
@@ -15,12 +17,13 @@ import type { BookRatings } from './bookRatingsApi';
  * - 'score': highest COMMUNITY rating first (the plugin's Hardcover / Open
  *   Library score); unscored books keep their order below the scored ones.
  *   Offered only when the server serves scores (bookSortOptions). */
-export type BookSort = 'alpha' | 'added' | 'played' | 'finished' | 'rating' | 'score';
+export type BookSort = 'alpha' | 'series' | 'added' | 'played' | 'finished' | 'rating' | 'score';
 
 /** The sort options shown in the Audiobooks sort dropdown, with human labels.
  * Mirrors the Your Library sort control (LIBRARY_SORTS). */
 export const BOOK_SORTS: { value: BookSort; label: string }[] = [
   { value: 'alpha', label: 'A–Z' },
+  { value: 'series', label: 'By series' },
   { value: 'added', label: 'Recently added' },
   { value: 'played', label: 'Recently played' },
   { value: 'finished', label: 'Recently finished' },
@@ -58,7 +61,7 @@ function bookDate(book: Book, sort: 'added' | 'played'): number {
 /** The numeric key one of the ranked sorts orders by (desc). */
 function sortKey(
   book: Book,
-  sort: Exclude<BookSort, 'alpha'>,
+  sort: Exclude<BookSort, 'alpha' | 'series'>,
   ratings: BookRatings,
   scoreOf?: ScoreLookup,
 ): number {
@@ -79,7 +82,7 @@ export function sortBooks(
   ratings: BookRatings = {},
   scoreOf?: ScoreLookup,
 ): Book[] {
-  if (sort === 'alpha') {
+  if (sort === 'alpha' || sort === 'series') {
     return [...books].sort((a, b) =>
       a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
     );

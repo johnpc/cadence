@@ -22,6 +22,8 @@ import { useBookBookmarks, useBookBookmarksEnabled } from './useBookBookmarks';
 import { pageTitleProps } from '../../components/barPage/usePageBar';
 import { useBookScore } from './useBookScores';
 import { ScoreLine } from './ScoreLine';
+import { SeriesLine } from './SeriesLine';
+import { useBookSeries } from './bookSeriesApi';
 
 /** The book detail header: cover, title, author, whole-book progress, and the
  * community score line when the server has one, and the
@@ -29,7 +31,8 @@ import { ScoreLine } from './ScoreLine';
  * Play from the beginning, plus Want to read (the book's favorite, as a
  * bookmark), mark-finished, bookmark-this-moment (while playing), download-all
  * and share controls; a finished book also shows when it was finished, with a
- * way to change that date. The meta line also counts the book's bookmarks. */
+ * way to change that date. The meta line also counts the book's bookmarks. A
+ * book in a series says so under its author ("Book 2 of …" → the series view). */
 export function BookHeader({ book }: { book: Book }) {
   const player = usePlayer();
   const author = book.book.AlbumArtist ?? book.book.Artists?.[0] ?? '';
@@ -40,15 +43,20 @@ export function BookHeader({ book }: { book: Book }) {
   const started = progress.started && !progress.completed;
   const bookmarks = useBookBookmarks(useBookBookmarksEnabled() ? book.id : null);
   const score = useBookScore(book);
+  // With a series resolved the heading drops the series text ("Low Water", not
+  // "Low Water (Tidewater, Book 2)") — the series line right below says it once.
+  const series = useBookSeries(book);
 
   return (
     <GradientHeader item={book.book}>
       <header className="book-detail__header" data-testid="book-header">
         <TrackArt item={book.book} size={160} />
         <h1 {...pageTitleProps} className="cad-headline" data-testid="book-title">
-          {book.title}
+          {series?.title ?? book.title}
         </h1>
         {author && <p className="book-detail__author cad-byline">{author}</p>}
+        {/* "Book 2 of <series>" → the Books tab grouped by series, at this one. */}
+        <SeriesLine book={book} />
         <div className="book-detail__meta-line">
           <p className="cad-meta" data-testid="book-progress-label">
             {bookHeaderMeta(book, label, bookmarkCount(bookmarks.length))}

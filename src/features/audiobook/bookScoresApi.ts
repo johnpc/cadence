@@ -20,6 +20,11 @@ export interface BookScoreEntry {
   Source: ScoreSource;
   /** The book's page on the source's site. */
   Url: string;
+  /** The series the book belongs to, when the source knows one (read by the
+   * Books tab's series view — bookSeriesApi). */
+  SeriesName?: string | null;
+  /** The book's place in that series (decimals allowed), when known. */
+  SeriesPosition?: number | null;
 }
 
 export interface BookScoresResponse {

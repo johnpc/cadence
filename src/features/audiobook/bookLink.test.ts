@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { bookPath, bookPathForItem, bookSlug, parseBookRef, resolveBookRef } from './bookLink';
+import { bookPath, bookPathForItem, bookSlug } from './bookPath';
+import { parseBookRef, resolveBookRef } from './bookLink';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 

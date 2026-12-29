@@ -96,6 +96,17 @@ describe('BookHeader', () => {
     );
   });
 
+  it('drops the series text from the heading when the title spells a series', () => {
+    const inSeries: Book = {
+      ...unstarted,
+      title: 'Cibola Burn (The Expanse, Book 4)',
+      book: part({ Name: 'Cibola Burn (The Expanse, Book 4)' }),
+    };
+    renderWithProviders(<BookHeader book={inSeries} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-title')).toHaveTextContent(/^Cibola Burn$/);
+    expect(screen.getByTestId('book-series-line')).toHaveTextContent('Book 4 of The Expanse');
+  });
+
   it('shows no score line for an unscored book', () => {
     renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
     expect(screen.queryByTestId('book-score-line')).not.toBeInTheDocument();

@@ -1,0 +1,63 @@
+/* By series view: each series is its own section. The headline and its count sit
+   on one baseline-aligned line, with a little more air above a section than
+   between rows so the groups read as groups. The scroll margin keeps a
+   jumped-to series (from a book page's "Book 2 of …" line) from landing under
+   the floating top bar — same as the A–Z letter dividers. */
+.series-section {
+  scroll-margin-top: calc(var(--cad-safe-top) + var(--cad-bar-height) + var(--cad-space-2));
+}
+
+.series-section + .series-section {
+  margin-top: var(--cad-space-5);
+}
+
+.series-section__heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cad-space-2);
+  min-width: 0;
+}
+
+.series-section__heading h2 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-section__heading .cad-meta {
+  flex-shrink: 0;
+}
+
+/* The detail page's series line: "Book 2 of The Expanse" as a quiet link into
+   the By series view. */
+.book-detail__series {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--cad-text-secondary);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+}
+
+.book-detail__series:hover {
+  color: var(--cad-text);
+  text-decoration: underline;
+}
+
+/* "Previous in series" under the Next card — a secondary, text-only pointer. */
+.series-prev {
+  margin: var(--cad-space-2) 0 0;
+}
+
+.series-prev__link {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--cad-accent-text);
+  font: inherit;
+  font-weight: 600;
+}
