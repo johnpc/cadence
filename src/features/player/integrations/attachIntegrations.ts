@@ -3,6 +3,7 @@ import { attachDocumentTitle } from './documentTitle';
 import { attachInterruptionResume } from './interruptionResume';
 import { attachAudioRouteLost } from './audioRouteLost';
 import { attachMediaSession } from './mediaSessionSync';
+import { attachTelemetry } from './telemetry';
 import { Capacitor } from '@capacitor/core';
 import { hasNowPlayingBridge } from '../../nowplaying/nowPlayingBridge';
 import { hasWatchBridge } from '../../watch/watchBridge';
@@ -43,6 +44,7 @@ export function attachIntegrations(
     attachInterruptionResume(engine),
     attachAudioRouteLost(engine),
     attachMediaSession(engine),
+    attachTelemetry(engine),
     // Desktop-only; its own chunk keeps the entry inside its size budget.
     attachLazily(
       () => import('./keyboardShortcuts'),

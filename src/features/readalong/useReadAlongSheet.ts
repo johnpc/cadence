@@ -7,6 +7,7 @@ import { useChapters } from '../audiobook/useChapters';
 import { useBookProgress } from '../audiobook/useBookProgress';
 import { tap } from '../../lib/haptics';
 import { storytellerEnabled } from '../../lib/runtimeConfig';
+import { telemetry } from '../../lib/rum';
 import { useChapterText, useReadAlongBook } from './useReadAlong';
 import { deriveReadAlongState, type FollowMode } from './readAlongState';
 import { chapterInView } from './chapterInView';
@@ -23,7 +24,9 @@ export type ChapterList = 'closed' | 'open';
 function useFollowMode(open: boolean) {
   const [follow, setFollow] = useState<FollowMode>('following');
   useEffect(() => {
-    if (open) setFollow('following');
+    if (!open) return;
+    setFollow('following');
+    telemetry.track('read_along_opened');
   }, [open]);
   return { follow, setFollow };
 }

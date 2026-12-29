@@ -265,6 +265,22 @@ CI); the configured URL is shown in Settings so you can confirm it's present.
 - **Storage layout:** one NDJSON object per batch, keyed
   `device/<deviceId>/<YYYY-MM-DD>/<receivedAt>-<sessionId>.json`.
 
+### Telemetry (opt-in usage counts)
+
+Separate from diagnostics, and **off unless the server turns it on**: when the
+[CadenceConfig plugin](https://github.com/johnpc/jellyfin-plugin-cadence-config) runs with
+`CADENCE_METRICS_ENABLED=true`, its `GET /Cadence/Config` answers `telemetry: true` and the app
+starts counting a fixed set of **event names** — `app_launched`, `play_started`, `play_error`,
+`search`, `download_started`, `download_completed`, `request_music`, `request_book`,
+`offline_entered`, `cast_started`, `read_along_opened` — and posts them as one batch
+(`POST /Cadence/Rum`, `{ "events": [{ "name": "search", "count": 3 }] }`) once a minute and when the
+app goes to the background. That is the whole payload: **names and counts, nothing else** — no
+item ids, no titles, no search terms, no device or user identifiers beyond the Jellyfin session the
+request is made with. The server turns the counts into `cadence_client_events_total` for its own
+Prometheus/Grafana. Without the plugin, or with metrics disabled, the app sends nothing and
+installs no timer (`src/lib/telemetry.ts`, `src/lib/rum.ts`). A batch that fails to send is never
+retried early; its counts wait for the next scheduled flush.
+
 ### Reading the logs (maintainers)
 
 ```bash

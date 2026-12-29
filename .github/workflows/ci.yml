@@ -304,6 +304,8 @@ jobs:
             paths: .features-gen/e2e/features/readalong
           - name: discover
             paths: .features-gen/e2e/features/discover
+          - name: telemetry
+            paths: .features-gen/e2e/features/telemetry
     steps:
       - uses: actions/checkout@v5
 

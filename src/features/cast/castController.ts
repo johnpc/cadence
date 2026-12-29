@@ -3,6 +3,7 @@ import { audioStreamUrl, imageUrl } from '../../lib/jellyfinStream';
 import { castReceiverAppId } from '../../lib/runtimeConfig';
 import { setCastState, getCastState, CAST_OFF } from './castStore';
 import { setCastProgress } from './castProgress';
+import { telemetry } from '../../lib/rum';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
 /** Shape of the MEDIA_UPDATE event payload we read for the receiver's position.
@@ -77,6 +78,7 @@ export async function castTrack(track: JellyfinItem): Promise<void> {
         deviceName: session.receiver?.friendlyName ?? 'TV',
         playing: true,
       });
+      telemetry.track('cast_started');
     } catch (err) {
       setCastState(CAST_OFF); // picker dismissed / no device / handshake failed
       throw err;

@@ -4,6 +4,7 @@ import { useReachability } from './useOnlineStatus';
 import { offlineReason, type OfflineReason } from './offlineReason';
 import { useReachabilityProbe } from './useReachabilityProbe';
 import { OFFLINE_SHELL_WARM_DELAY_MS, warmOfflineShell } from './warmOfflineShell';
+import { telemetry } from '../../lib/rum';
 
 /**
  * Which shell the signed-in app shows — ONE explicit state:
@@ -40,6 +41,9 @@ export function useOfflineShell(): ShellMode {
   useReachabilityProbe(reason === 'unreachable');
   useEffect(() => {
     document.documentElement.classList.toggle(OFFLINE_SHELL_CLASS, mode === 'offline');
+    // Each entry into the offline shell is counted (opt-in telemetry; it is
+    // sent once the server can be reached again).
+    if (mode === 'offline') telemetry.track('offline_entered');
     return () => document.documentElement.classList.remove(OFFLINE_SHELL_CLASS);
   }, [mode]);
   // While streaming, fetch the offline shell's chunks so losing the connection

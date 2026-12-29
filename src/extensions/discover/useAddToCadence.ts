@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useToast } from '../../features/toast/useToast';
+import { telemetry } from '../../lib/rum';
 import {
   addAlbumToCadence,
   addArtistToCadence,
@@ -21,6 +22,8 @@ export function useAddToCadence() {
     async (artist: string, action: () => Promise<string>, flip: boolean) => {
       const key = normalizeArtistName(artist);
       setBusy((b) => ({ ...b, [key]: true }));
+      // An add is a request for music (the count only; never who or what).
+      if (flip) telemetry.track('request_music');
       try {
         const message = await action();
         if (flip) markArtistAdding(artist);

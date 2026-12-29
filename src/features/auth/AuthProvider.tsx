@@ -7,6 +7,7 @@ import { hydrateServerUrl } from '../../lib/serverUrlStore';
 import { hydrateMarlin } from '../../lib/marlinStore';
 import { hydrateMusicGrabber } from '../../lib/musicGrabberStore';
 import { onSessionExpired } from '../../lib/sessionExpiry';
+import { startTelemetry } from '../../lib/rum';
 import { attachSessionRetry } from './sessionRetry';
 import { queryClient } from '../../lib/queryClient';
 import { clearPersistedQueue } from '../player/queuePersistence';
@@ -43,6 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (resolved.status === 'authenticated') {
       const { hydratePluginConfig } = await import('../../lib/pluginConfigStore');
       await hydratePluginConfig();
+      // The config now says whether this server wants usage counts: arm the
+      // (opt-in) telemetry and count the launch — once per page load.
+      startTelemetry();
     }
   }, []);
 
