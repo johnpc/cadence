@@ -1,8 +1,10 @@
 /**
- * Artist reads — the albums belonging to an artist, for the artist detail page.
+ * Artist reads — the albums belonging to an artist, for the artist detail page,
+ * and the "is this artist on Cadence?" lookup Discover uses for search results.
  */
 import { request } from './jellyfinFetch';
 import { getSession } from './sessionStore';
+import { artistNameKey } from './artistName';
 import { dedupeByName } from './dedupeByName';
 import { dedupeByTitle } from './dedupeByTitle';
 import type { ItemsResponse, JellyfinItem } from './jellyfinTypes';
@@ -90,4 +92,18 @@ export async function getArtistTracks(artistId: string, limit = 500): Promise<Je
   });
   const res = await request<ItemsResponse>(`/Items?${params.toString()}`);
   return res.Items;
+}
+
+/** The artist on Cadence with exactly this name (case/accents aside), or null.
+ * A name search returns fuzzy matches ("Love" finds "Lovelight Parade"), so the
+ * result is filtered to an exact name — Discover must never call a different
+ * artist "already on Cadence". */
+export async function findArtistByName(name: string): Promise<JellyfinItem | null> {
+  const query = name.trim();
+  if (!query) return null;
+  const userId = getSession()?.userId ?? '';
+  const params = new URLSearchParams({ searchTerm: query, Recursive: 'true', Limit: '10', userId });
+  const res = await request<ItemsResponse>(`/Artists?${params.toString()}`);
+  const key = artistNameKey(query);
+  return res.Items.find((a) => artistNameKey(a.Name) === key) ?? null;
 }

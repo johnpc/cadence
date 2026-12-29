@@ -68,7 +68,11 @@ export const ArtistTracksPage = lazyPage(
 );
 export const GenreDetail = lazyPage(() => import('./features/genre/GenreDetail'), 'GenreDetail');
 export const History = lazyPage(() => import('./features/home/History'), 'History');
-export const Requests = lazyPage(() => import('./extensions/requests/Requests'), 'Requests');
+export const Discover = lazyPage(() => import('./extensions/discover/Discover'), 'Discover');
+export const DiscoverPlaylistPage = lazyPage(
+  () => import('./extensions/discover/DiscoverPlaylistPage'),
+  'DiscoverPlaylistPage',
+);
 export const DeezerImport = lazyPage(
   () => import('./extensions/deezer/DeezerImport'),
   'DeezerImport',

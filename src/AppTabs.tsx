@@ -1,12 +1,5 @@
 import { IonRouterOutlet, IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/react';
-import {
-  home,
-  search,
-  library,
-  addCircleOutline,
-  book,
-  cloudDownloadOutline,
-} from 'ionicons/icons';
+import { home, search, library, compassOutline, book, cloudDownloadOutline } from 'ionicons/icons';
 import { NowPlayingBar } from './features/player/NowPlayingBar';
 import { NowPlayingAnnouncer } from './features/player/NowPlayingAnnouncer';
 import { LazyBookmarkEditorHost } from './features/audiobook/LazyBookmarkEditorHost';
@@ -16,7 +9,8 @@ import { LazyKeyboardShortcutsHelp } from './features/shell/LazyKeyboardShortcut
 import { useShellChrome } from './features/shell/useShellChrome';
 import { useOfflineShell } from './features/shell/useOfflineShell';
 import { useScrollToTopOnRetap } from './features/shell/useScrollToTopOnRetap';
-import { useRequestsTab } from './features/shell/requestsTab';
+import { useDiscoverTab } from './features/shell/discoverTab';
+import { LegacyRedirectGate } from './features/shell/RequestsRedirect';
 import { useWidgetSync } from './features/widget/useWidgetSync';
 import { appRouteList } from './appRouteList';
 import './appTabs.css';
@@ -32,7 +26,7 @@ import './appTabs.css';
  * The shell has two modes (ShellMode, useOfflineShell): `streaming`, and
  * `offline` where the same four tabs become the on-device player — an offline
  * Home, downloads-only Search, "Downloads" in place of Your Library, downloaded
- * Books; Requests (server-only) hides. IonTabs is KEYED by the mode so a change
+ * Books; Discover (server-only) hides. IonTabs is KEYED by the mode so a change
  * remounts the whole tab shell: Ionic's router outlet caches each tab's page
  * element per view item and swapping the component inside a mounted route
  * leaves stale/invisible pages (a dead Back button in Settings, the Search tab
@@ -45,16 +39,19 @@ export function AppTabs() {
   const { helpOpen, setHelpOpen } = useShellChrome();
   // Re-tapping the active tab scrolls that view to the top (iOS/Spotify).
   const retap = useScrollToTopOnRetap();
-  // The Requests tab only appears where the Lidarr proxy is deployed. It is
-  // decided once per session (useRequestsTab) so the bar never flips 4↔5 tabs.
-  const canRequest = useRequestsTab();
+  // The Discover tab only appears where the server can add music (Lidarr proxy
+  // or Deezer import). Decided once per session (useDiscoverTab) so the bar
+  // never flips 4↔5 tabs.
+  const canDiscover = useDiscoverTab();
   // Keep the iOS "Continue listening" widget fed (no-op off native iOS). Deep
   // links are routed at the root (AppRoutes) so they work while signed out too.
   useWidgetSync();
   const mode = useOfflineShell();
   const offline = mode === 'offline';
+  // The old /requests address (bookmarks, an old deep link) becomes /discover
+  // before the shell mounts, so the router outlet never holds a stale page.
   return (
-    <>
+    <LegacyRedirectGate>
       <OfflineBanner />
       <NowPlayingAnnouncer />
       <LazyKeyboardShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
@@ -78,10 +75,10 @@ export function AppTabs() {
             <IonIcon aria-hidden="true" icon={book} />
             <IonLabel>Books</IonLabel>
           </IonTabButton>
-          {canRequest && !offline && (
-            <IonTabButton tab="requests" href="/requests" onClick={retap('/requests')}>
-              <IonIcon aria-hidden="true" icon={addCircleOutline} />
-              <IonLabel>Requests</IonLabel>
+          {canDiscover && !offline && (
+            <IonTabButton tab="discover" href="/discover" onClick={retap('/discover')}>
+              <IonIcon aria-hidden="true" icon={compassOutline} />
+              <IonLabel>Discover</IonLabel>
             </IonTabButton>
           )}
         </IonTabBar>
@@ -95,6 +92,6 @@ export function AppTabs() {
       {/* The bookmark note editor, once for the whole app: "Add note" on the
           bookmark toast (from the player or a book's page) opens it here. */}
       <LazyBookmarkEditorHost />
-    </>
+    </LegacyRedirectGate>
   );
 }

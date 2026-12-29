@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDownloadQueue } from './lidarrQueue';
 import type { DownloadStatus } from './lidarrTypes';
-import './requests.css';
+import './downloadQueue.css';
 
 /** Short label for a non-downloading queue row (a plain download shows its %). */
 function statusLabel(status: DownloadStatus): string {
@@ -12,8 +12,8 @@ function statusLabel(status: DownloadStatus): string {
   return 'Downloading';
 }
 
-/** The "Downloading" section on the Requests screen: Lidarr's active download
- * queue, polled every 5s so a just-requested artist is visible until it lands.
+/** "Now being added to Cadence" on the Discover tab: Lidarr's active download
+ * queue, polled every 5s so a just-added artist is visible until it lands.
  * Each row is labelled with the requested ARTIST (the raw release name is a
  * subtitle) and a human status, so a paused / import-failed grab reads clearly
  * instead of a frozen progress bar. Empty queue → renders nothing. */
@@ -28,7 +28,7 @@ export function DownloadQueue() {
   if (items.length === 0) return null;
   return (
     <section className="download-queue" data-testid="download-queue">
-      <h2 className="cad-kicker download-queue__title">Downloading</h2>
+      <h2 className="cad-headline download-queue__title">Now being added to Cadence</h2>
       {items.map((d) => (
         <div className="download-queue__row" data-testid="download-queue-row" key={d.id}>
           <div className="download-queue__meta">

@@ -7,7 +7,7 @@ import { OFFLINE_SHELL_WARM_DELAY_MS, warmOfflineShell } from './warmOfflineShel
 
 /**
  * Which shell the signed-in app shows — ONE explicit state:
- * - `streaming`: the normal tabs (Home / Search / Your Library / Books, +Requests).
+ * - `streaming`: the normal tabs (Home / Search / Your Library / Books, +Discover).
  * - `offline`: the on-device player (offline Home / downloads-only Search /
  *   Downloads / downloaded Books), amber accent, server never touched.
  * It is `offline` for either reason (see OfflineReason): the user turned Offline

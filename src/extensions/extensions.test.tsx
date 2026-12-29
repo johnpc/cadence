@@ -5,8 +5,8 @@ vi.mock('../lib/runtimeConfig', () => ({
   deezerImportEnabled: vi.fn(() => false),
 }));
 vi.mock('../lib/musicGrabberStore', () => ({ musicGrabberConfigured: vi.fn(() => false) }));
-vi.mock('./requests/RequestPrompt', () => ({
-  RequestPrompt: ({ query }: { query: string }) => <p>request {query}</p>,
+vi.mock('./discover/DiscoverPrompt', () => ({
+  DiscoverPrompt: ({ query }: { query: string }) => <p>request {query}</p>,
 }));
 vi.mock('./grab/GrabPrompt', () => ({
   GrabPrompt: ({ query }: { query: string }) => <p>grab {query}</p>,
@@ -34,6 +34,8 @@ describe('extensions', () => {
     expect(isExtensionEnabled('requests')).toBe(true);
     expect(isExtensionEnabled('deezerImport')).toBe(false);
     expect(isExtensionEnabled('grab')).toBe(false);
+    // Discover is on when either acquisition extension is.
+    expect(isExtensionEnabled('discover')).toBe(true);
   });
 
   it('slots render their extensions', async () => {

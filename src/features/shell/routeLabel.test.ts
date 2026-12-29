@@ -9,6 +9,8 @@ describe('routeLabel', () => {
     expect(routeLabel('/liked')).toBe('Liked Songs');
     expect(routeLabel('/settings')).toBe('Settings');
     expect(routeLabel('/history')).toBe('Recently played');
+    expect(routeLabel('/discover')).toBe('Discover');
+    expect(routeLabel('/discover/playlist/123')).toBe('Discover');
   });
 
   it('names detail routes by kind (the id is not a name)', () => {

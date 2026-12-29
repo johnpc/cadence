@@ -5,7 +5,7 @@ import {
   search,
   library,
   book,
-  addCircleOutline,
+  compassOutline,
   cloudDownloadOutline,
   chevronBack,
   chevronForward,
@@ -27,13 +27,14 @@ const NAV = [
   { to: '/audiobooks', icon: book, label: 'Books', testid: 'nav-audiobooks' },
 ];
 
-// "Requests" is only reachable when the deploy enables the Lidarr proxy — mirror
-// the mobile tab bar (AppTabs) so desktop users have the same entry point.
-const REQUESTS_NAV = {
-  to: '/requests',
-  icon: addCircleOutline,
-  label: 'Requests',
-  testid: 'nav-requests',
+// "Discover" is only reachable when the server can add music (Lidarr proxy or
+// Deezer import) — mirror the mobile tab bar (AppTabs) so desktop users have the
+// same entry point.
+const DISCOVER_NAV = {
+  to: '/discover',
+  icon: compassOutline,
+  label: 'Discover',
+  testid: 'nav-discover',
 };
 
 // Only shown in Offline mode, so it stays out of the entry bundle (size budget).
@@ -41,7 +42,7 @@ const OfflineSidebarNav = lazy(() =>
   import('../offline/OfflineSidebarNav').then((m) => ({ default: m.OfflineSidebarNav })),
 );
 
-// Offline shell: the library entry is the Downloads tab, and Requests (a server
+// Offline shell: the library entry is the Downloads tab, and Discover (a server
 // feature) is gone — mirroring the mobile tab bar.
 const OFFLINE_LIBRARY_NAV = {
   to: '/library',
@@ -52,7 +53,7 @@ const OFFLINE_LIBRARY_NAV = {
 
 function navItems(offline: boolean) {
   if (offline) return NAV.map((n) => (n.testid === 'nav-library' ? OFFLINE_LIBRARY_NAV : n));
-  return isExtensionEnabled('requests') ? [...NAV, REQUESTS_NAV] : NAV;
+  return isExtensionEnabled('discover') ? [...NAV, DISCOVER_NAV] : NAV;
 }
 
 /** Spotify-style persistent left sidebar, shown only at desktop widths (CSS).

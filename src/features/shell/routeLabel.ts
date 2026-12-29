@@ -12,6 +12,7 @@ export function routeLabel(pathname: string): string {
     liked: 'Liked Songs',
     settings: 'Settings',
     history: 'Recently played',
+    discover: 'Discover',
     album: 'Album',
     artist: 'Artist',
     playlist: 'Playlist',

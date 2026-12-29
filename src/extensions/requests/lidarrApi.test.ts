@@ -4,6 +4,8 @@ import {
   getAddDefaults,
   requestArtist,
   getLibraryArtistIds,
+  getLibraryArtists,
+  searchArtistNow,
   AlreadyAddedError,
 } from './lidarrApi';
 import type { LidarrArtist } from './lidarrTypes';
@@ -114,5 +116,21 @@ describe('lidarrApi', () => {
     await expect(
       requestArtist(artist, { rootFolderPath: '/m', qualityProfileId: 1, metadataProfileId: 1 }),
     ).rejects.toBeInstanceOf(AlreadyAddedError);
+  });
+
+  it('getLibraryArtists returns the tracked artists with their Lidarr ids', async () => {
+    stub(() => ({ json: [{ ...artist, id: 7 }] }));
+    await expect(getLibraryArtists()).resolves.toEqual([{ ...artist, id: 7 }]);
+  });
+
+  it('searchArtistNow posts an ArtistSearch command and fails on a non-OK answer', async () => {
+    const f = stub((url) => (url.endsWith('/command') ? { status: 201 } : {}));
+    await searchArtistNow(7);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/Cadence\/Lidarr\/command$/);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ name: 'ArtistSearch', artistId: 7 });
+    stub(() => ({ ok: false, status: 403 }));
+    await expect(searchArtistNow(7)).rejects.toThrow('403');
   });
 });
