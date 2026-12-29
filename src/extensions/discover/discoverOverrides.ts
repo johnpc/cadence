@@ -2,7 +2,8 @@
  * catches up: an artist added (by name — an album add adds its artist, so all
  * that artist's cards flip to "Being added") and playlists followed (with the
  * mirrored Jellyfin playlist id, so the card's Open works immediately). One
- * module store (`createStore`), read with `useStore`; it lives for the session. */
+ * module store (`createStore`), read with `useStore`; it lives for the session.
+ * Books added via BookGrab share the store (books/bookOverrides). */
 import { createStore, useStore } from '../../lib/store';
 import { normalizeArtistName } from './artistNames';
 import type {
@@ -17,9 +18,13 @@ interface Overrides {
   adding: Record<string, true>;
   /** Deezer playlist id → the Jellyfin playlist created by Follow. */
   following: Record<string, string>;
+  /** Normalised "title|author" (books/bookKey) → a BookGrab download queued. */
+  addingBooks: Record<string, true>;
 }
 
-export const discoverOverrides = createStore<Overrides>({ adding: {}, following: {} });
+const EMPTY: Overrides = { adding: {}, following: {}, addingBooks: {} };
+
+export const discoverOverrides = createStore<Overrides>(EMPTY);
 
 /** Remember that an artist (and thus its albums) is being added. */
 export function markArtistAdding(name: string): void {
@@ -37,7 +42,7 @@ export function markPlaylistFollowing(deezerId: string, playlistId: string): voi
 
 /** Tests only. */
 export function resetDiscoverOverrides(): void {
-  discoverOverrides.set({ adding: {}, following: {} });
+  discoverOverrides.set(EMPTY);
 }
 
 /** Pure: the availability to show, given the server's and the session's adds. */

@@ -1,9 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useLocation } from 'react-router-dom';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { Discover } from './Discover';
 
-vi.mock('../flags', () => ({ isExtensionEnabled: () => true }));
+const flags = vi.hoisted(() => ({ on: new Set(['discover', 'requests', 'deezerImport']) }));
+vi.mock('../flags', () => ({ isExtensionEnabled: (id: string) => flags.on.has(id) }));
+vi.mock('./books/BooksEntryCard', () => ({ BooksEntryCard: () => <p>books entry</p> }));
 vi.mock('../../features/shell/useEffectiveOffline', () => ({ useEffectiveOffline: () => false }));
 vi.mock('../../features/toast/useToast', () => ({ useToast: () => vi.fn() }));
 vi.mock('../requests/DownloadQueue', () => ({ DownloadQueue: () => <p>queue</p> }));
@@ -24,8 +27,13 @@ function type(value: string) {
   });
 }
 
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
 afterEach(() => {
   vi.useRealTimers();
+  flags.on = new Set(['discover', 'requests', 'deezerImport']);
 });
 
 describe('Discover', () => {
@@ -57,5 +65,26 @@ describe('Discover', () => {
     renderWithProviders(<Discover />, { route: '/discover?q=ada%20vance' });
     expect(screen.getByTestId('discover-search')).toHaveAttribute('value', 'ada vance');
     await waitFor(() => expect(screen.getByText('results for ada vance')).toBeInTheDocument());
+  });
+
+  it('leads with the Books entry card when the server offers book discovery', () => {
+    flags.on.add('bookDiscover');
+    renderWithProviders(<Discover />);
+    expect(screen.getByTestId('discover').textContent).toBe(
+      'books entryqueuenew releasesplayliststrending',
+    );
+  });
+
+  it('a books-only server lands straight on Discover books', () => {
+    flags.on = new Set(['bookDiscover']);
+    renderWithProviders(
+      <>
+        <Discover />
+        <Where />
+      </>,
+      { route: '/discover' },
+    );
+    expect(screen.getByTestId('where')).toHaveTextContent('/discover/books');
+    expect(screen.queryByTestId('discover-search')).toBeNull();
   });
 });

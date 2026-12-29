@@ -74,6 +74,8 @@ const ROUTES: AppRoute[] = [
     path: '/discover/playlist/:deezerId',
     element: <L.DiscoverPlaylistPage />,
   },
+  { key: 'discover-books', path: '/discover/books', element: <L.DiscoverBooksPage /> },
+  { key: 'discover-book', path: '/discover/books/:key', element: <L.DiscoverBookPage /> },
   { key: 'deezer-import', path: '/import/deezer', element: <L.DeezerImport /> },
   { key: 'root', path: '/', element: <Redirect to="/home" /> },
   { key: 'notfound', element: <L.NotFound /> },

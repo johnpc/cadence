@@ -73,6 +73,14 @@ export const DiscoverPlaylistPage = lazyPage(
   () => import('./extensions/discover/DiscoverPlaylistPage'),
   'DiscoverPlaylistPage',
 );
+export const DiscoverBooksPage = lazyPage(
+  () => import('./extensions/discover/books/DiscoverBooksPage'),
+  'DiscoverBooksPage',
+);
+export const DiscoverBookPage = lazyPage(
+  () => import('./extensions/discover/books/DiscoverBookPage'),
+  'DiscoverBookPage',
+);
 export const DeezerImport = lazyPage(
   () => import('./extensions/deezer/DeezerImport'),
   'DeezerImport',

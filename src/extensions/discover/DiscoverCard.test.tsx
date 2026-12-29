@@ -93,4 +93,28 @@ describe('DiscoverCard', () => {
       'NotOnCadence',
     );
   });
+
+  it('a book card shows its meta line and can hold a disabled action', () => {
+    const onAction = vi.fn();
+    render(
+      <DiscoverCard
+        kind="book"
+        title="The Salt Road"
+        subtitle="Mira Castellan"
+        meta="★ 4.4 · 16k readers"
+        art={null}
+        copy={{ ...copy, action: { kind: 'add', label: 'Can’t add right now' } }}
+        availability="NotOnCadence"
+        disabled
+        onAction={onAction}
+      />,
+    );
+    expect(screen.getByTestId('discover-card')).toHaveAttribute('data-kind', 'book');
+    expect(screen.getByTestId('discover-meta')).toHaveTextContent('★ 4.4 · 16k readers');
+    const action = screen.getByTestId('discover-action');
+    expect(action).toBeDisabled();
+    expect(action).toHaveTextContent('Can’t add right now'); // not "Working…": it is not busy
+    fireEvent.click(action);
+    expect(onAction).not.toHaveBeenCalled();
+  });
 });

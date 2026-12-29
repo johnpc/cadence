@@ -146,10 +146,15 @@ button.dcard__title {
   cursor: pointer;
 }
 
-.dcard__subtitle {
+.dcard__subtitle,
+.dcard__meta {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.dcard__meta {
+  color: var(--cad-text-tertiary);
 }
 
 /* The status sentence wraps — it is the point of the card, never ellipsised. */

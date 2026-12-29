@@ -6,6 +6,7 @@ import type { Book } from './groupBooks';
 import type { BookFilter } from './bookFilterStore';
 import type { BookSort } from './sortBooks';
 import { sectionTitle } from './audiobookCopy';
+import { BooksSearchEmptyExtras } from '../../extensions/slots/BooksExtras';
 
 /** The Books tab's main list, in whichever shape the view calls for: the
  * reading log by year (Finished view, newest first), series sections (By
@@ -53,6 +54,7 @@ export function BookListBody({
           No audiobooks match “{query.trim()}”.
         </p>
       )}
+      <BooksSearchEmptyExtras query={query} show={searching && books.length === 0} />
     </section>
   );
 }

@@ -171,7 +171,7 @@ const lidarrSearch = [
 /** Every artist the fake Lidarr was asked to add (POST /artist bodies). */
 let lidarrAdds: { artistName?: string }[] = [];
 
-async function installDiscoverFakes(page: Page) {
+export async function installDiscoverFakes(page: Page) {
   lidarrAdds = [];
   await page.route(
     (url) => url.pathname.endsWith('/Cadence/Config'),
@@ -267,8 +267,11 @@ function shot(testInfo: TestInfo, name: string): string {
 
 /** The live Discover search box. A deep link that REDIRECTS into Discover
  * (`/requests?q=` → `/discover?q=`) leaves Ionic's router outlet holding a
- * hidden duplicate of the page behind the live one, so target the visible input. */
-const searchInput = (page: Page) => page.locator('[data-testid="discover-search"] input:visible');
+ * duplicate of the page behind the live one. The stale page is taken out of the
+ * accessibility tree (aria-hidden) before it is hidden from view, so target the
+ * ACCESSIBLE input — `getByRole` skips aria-hidden subtrees — not merely the
+ * CSS-visible one, which matched both pages on a slower machine. */
+const searchInput = (page: Page) => page.getByTestId('discover-search').getByRole('searchbox');
 
 /** The Discover card for a name (an artist's or album's, or a playlist's title). */
 const card = (page: Page, name: string) =>

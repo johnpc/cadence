@@ -102,3 +102,16 @@ export function bookBookmarksEnabled(): boolean {
 export function bookScoresEnabled(): boolean {
   return configFlag('bookScores');
 }
+
+/** True when the CadenceConfig plugin serves book discovery (Open Library
+ * trending / new releases decorated with their Cadence status). Gates the books
+ * half of Discover. */
+export function bookDiscoverEnabled(): boolean {
+  return configFlag('bookDiscover');
+}
+
+/** True when the plugin also has a BookGrab URL, so a book not on Cadence can
+ * be added (an edition picked and downloaded into the Books library). */
+export function bookGrabEnabled(): boolean {
+  return configFlag('bookGrab');
+}

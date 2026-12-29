@@ -52,6 +52,7 @@ describe('discoverTab', () => {
     expect(result.current).toBe(false); // settled answer wins…
     expect(localStorage.getItem('cadence.shell.discoverTab')).toBe('hidden'); // …and is remembered
     expect(enabled.asked).toContain('discover'); // the Discover flag, not Lidarr's alone
+    expect(enabled.asked).toContain('bookDiscover'); // …or the books half on its own
 
     enabled.value = true; // a later flip within the session is ignored
     act(() => rerender());

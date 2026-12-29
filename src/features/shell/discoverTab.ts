@@ -41,7 +41,10 @@ export function resetDiscoverTabSession(): void {
 export function useDiscoverTab(): boolean {
   const hydrated = usePluginConfigHydrated();
   const remembered = useStore(lastKnown);
-  const latched = latchDiscoverTab(hydrated, () => isExtensionEnabled('discover'));
+  const latched = latchDiscoverTab(
+    hydrated,
+    () => isExtensionEnabled('discover') || isExtensionEnabled('bookDiscover'),
+  );
   useEffect(() => {
     if (latched && latched !== lastKnown.get()) lastKnown.set(latched);
   }, [latched]);

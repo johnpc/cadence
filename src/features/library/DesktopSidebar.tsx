@@ -53,7 +53,9 @@ const OFFLINE_LIBRARY_NAV = {
 
 function navItems(offline: boolean) {
   if (offline) return NAV.map((n) => (n.testid === 'nav-library' ? OFFLINE_LIBRARY_NAV : n));
-  return isExtensionEnabled('discover') ? [...NAV, DISCOVER_NAV] : NAV;
+  // Discover: music acquisition OR book discovery — the same rule as the tab bar.
+  const discover = isExtensionEnabled('discover') || isExtensionEnabled('bookDiscover');
+  return discover ? [...NAV, DISCOVER_NAV] : NAV;
 }
 
 /** Spotify-style persistent left sidebar, shown only at desktop widths (CSS).
