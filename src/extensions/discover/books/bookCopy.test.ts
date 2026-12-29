@@ -85,8 +85,11 @@ describe('bookCopy', () => {
     expect(bookAddState(true, undefined)).toBe('enabled'); // health unknown yet → optimistic
   });
 
-  it('the meta line: one-decimal rating and compact readers, only what is known', () => {
-    expect(bookMeta(SALT_ROAD)).toBe('★ 4.4 · 16k readers');
+  it('the meta line: length first, one-decimal rating, compact readers — only what is known', () => {
+    expect(bookMeta(SALT_ROAD)).toBe('10h 30m · ★ 4.4 · 16k readers');
+    expect(bookMeta({ ...SALT_ROAD, AudioSeconds: null })).toBe('★ 4.4 · 16k readers');
+    expect(bookMeta({ ...SALT_ROAD, AudioSeconds: undefined })).toBe('★ 4.4 · 16k readers');
+    expect(bookMeta({ AudioSeconds: 2_700, Rating: null, Readers: null })).toBe('45m');
     expect(bookMeta({ Rating: 3, Readers: null })).toBe('★ 3.0');
     expect(bookMeta({ Rating: null, Readers: 1 })).toBe('1 reader');
     expect(bookMeta({ Rating: null, Readers: 0 })).toBeNull();

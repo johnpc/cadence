@@ -108,6 +108,21 @@ Feature: Discover books
     And I open "Harbor Winds" from its trending card
     Then I am on the library page of "Harbor Winds"
 
+  Scenario: Every book shows how long it runs, in the library and on Discover
+    Given the server offers Discover books
+    And I am signed in
+    When I open the Audiobooks tab
+    Then the "Harbor Winds" row shows the book’s length
+    When I open Discover books
+    Then the "The Salt Road" card’s meta line reads "10h 30m · ★ 4.4 · 16k readers"
+
+  @phone
+  Scenario: On a phone the length fits the row without breaking it
+    Given the server offers Discover books
+    And I am signed in
+    When I open the Audiobooks tab
+    Then the "Harbor Winds" row shows the book’s length
+
   Scenario: Discover books is one tap away from Discover and from the Books tab
     Given the server offers Discover books
     And I am signed in
