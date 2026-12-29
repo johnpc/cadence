@@ -510,7 +510,8 @@ When('I visit the old requests address for {string}', async ({ page }, q: string
 });
 
 Then('I land on Discover searching for {string}', async ({ page }, q: string) => {
-  await expect(page).toHaveURL(new RegExp(`/discover\\?q=${encodeURIComponent(q)}$`), {
+  // /requests is an alias route of Discover (not a redirect), so the address may stay as typed.
+  await expect(page).toHaveURL(new RegExp(`/(requests|discover)\\?q=${encodeURIComponent(q)}$`), {
     timeout: DATA_WAIT,
   });
   await expect(searchInput(page)).toHaveValue(q, { timeout: DATA_WAIT });

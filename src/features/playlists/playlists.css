@@ -180,3 +180,43 @@
   opacity: 0.6;
   cursor: default;
 }
+
+.playlist-rec__add--done {
+  color: var(--cad-accent-text);
+  cursor: default;
+}
+
+.playlist-finder {
+  margin-top: var(--cad-space-6);
+}
+
+.playlist-finder__title {
+  margin: 0 0 var(--cad-space-3);
+}
+
+.playlist-finder__search {
+  margin-bottom: var(--cad-space-2);
+}
+
+.playlist-finder__state {
+  display: flex;
+  justify-content: center;
+  padding: var(--cad-space-3) 0;
+  margin: 0;
+}
+
+.playlist__finder-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-1);
+  margin-top: var(--cad-space-4);
+  padding: var(--cad-space-2) var(--cad-space-4);
+  border: 1px solid var(--cad-hairline);
+  border-radius: var(--cad-radius-pill);
+  background: none;
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-weight: 600;
+  font-size: var(--cad-text-base);
+  cursor: pointer;
+}
