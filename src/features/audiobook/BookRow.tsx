@@ -14,6 +14,7 @@ import { useBookActions } from './useBookActions';
 import { useBookRating } from './useBookRatings';
 import { useBookScore } from './useBookScores';
 import { BookMetaText } from './BookMetaText';
+import { BookRowTitle } from './BookRowTitle';
 import './bookRow.css';
 
 /** One book in the audiobook library: a roomy row — 60 px cover, title, then an
@@ -26,15 +27,21 @@ import './bookRow.css';
  * finish date ("Finished Nov 20, 2026"). Read-along state lives on the book's
  * page. The cover starts the whole book as a queue (a single file is a one-item
  * queue) so multi-part books play straight through; resume applies to the
- * current part (useAudiobookResume). `resumable` marks a Continue listening row. */
+ * current part (useAudiobookResume). `resumable` marks a Continue listening row.
+ * Under a series heading (the By series view) the row gets its `position` as a
+ * leading "#2" badge and a `title` without the series text. */
 export function BookRow({
   book,
   resumable,
   dated = false,
+  position = null,
+  title = book.title,
 }: {
   book: Book;
   resumable?: boolean;
   dated?: boolean;
+  position?: number | null;
+  title?: string;
 }) {
   const player = usePlayer();
   const history = useHistory();
@@ -66,7 +73,7 @@ export function BookRow({
       </button>
       <button type="button" className="track-row__play" onClick={open} data-testid="book-row-open">
         <span className="track-row__meta">
-          <span className="track-row__title">{book.title}</span>
+          <BookRowTitle title={title} position={position} />
           <span className="track-row__artist book-row__meta">
             <BookMetaText
               author={author}

@@ -1,5 +1,5 @@
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
-import { bookPathForItem } from '../audiobook/bookLink';
+import { bookPathForItem } from '../audiobook/bookPath';
 
 /** The in-app route for an item, or null when there's nowhere to link. */
 export function itemPath(item: JellyfinItem): string | null {

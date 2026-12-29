@@ -1,5 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./useAudiobookLibrary', () => ({ useAudiobookLibrary: vi.fn() }));
@@ -8,6 +10,13 @@ vi.mock('@ionic/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ionic/react')>();
   return {
     ...actual,
+    // Ionic fires it once per page entry (deps only refresh the callback), so
+    // the stand-in fires once on mount with the latest callback.
+    useIonViewDidEnter: (cb: () => void) => {
+      const latest = useRef(cb);
+      latest.current = cb;
+      useEffect(() => latest.current(), []);
+    },
     IonSearchbar: ({
       value,
       onIonInput,
@@ -30,6 +39,7 @@ import { useAudiobookLibrary } from './useAudiobookLibrary';
 import { Audiobooks } from './Audiobooks';
 import { renderWithProviders, stubPlayer } from '../../test/renderWithProviders';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
+import { seriesPath } from './seriesRoute';
 
 const book = (id: string): JellyfinItem =>
   ({ Id: id, Name: id, Type: 'AudioBook', Album: id }) as JellyfinItem;
@@ -55,6 +65,11 @@ const wanted = (id: string): JellyfinItem =>
   ({ ...book(id), UserData: { IsFavorite: true } }) as JellyfinItem;
 
 const render = () => renderWithProviders(<Audiobooks />, { player: stubPlayer() });
+
+function LocationSink() {
+  const l = useLocation();
+  return <span data-testid="loc">{l.pathname + l.search}</span>;
+}
 
 describe('Audiobooks', () => {
   it('shows an empty state when there are no books', () => {
@@ -200,5 +215,42 @@ describe('Audiobooks', () => {
     render();
     await userEvent.type(screen.getByTestId('audiobook-search'), 'zzz');
     expect(screen.getByTestId('audiobook-no-matches')).toBeInTheDocument();
+  });
+
+  it('opens the By series view at a series when the URL names one, then drops the URL focus', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    stub({
+      books: [
+        book('Cibola Burn (The Expanse, Book 4)'),
+        book('Leviathan Wakes (The Expanse, Book 1)'),
+        book('Dune'),
+      ],
+    });
+    renderWithProviders(
+      <>
+        <Audiobooks />
+        <LocationSink />
+      </>,
+      { player: stubPlayer(), route: seriesPath('The Expanse') },
+    );
+    expect(screen.getByTestId('series-sections')).toBeInTheDocument();
+    expect(screen.getByTestId('series-section-name')).toHaveTextContent('The Expanse');
+    expect(screen.getAllByTestId('book-position').map((b) => b.textContent)).toEqual(['#1', '#4']);
+    expect(screen.getByTestId('series-standalone')).toHaveTextContent('Dune');
+    expect(screen.queryByTestId('letter-rail')).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-series-section="The Expanse"]')?.scrollIntoView,
+    ).toHaveBeenCalled();
+    // Consumed once the page settled: the tab URL is plain again, the view stays By series.
+    expect(screen.getByTestId('loc')).toHaveTextContent(/^\/audiobooks$/);
+  });
+
+  it('falls back to the plain list while searching in the By series view', async () => {
+    stub({ books: [book('Cibola Burn (The Expanse, Book 4)'), book('Dune')] });
+    renderWithProviders(<Audiobooks />, { player: stubPlayer(), route: seriesPath('The Expanse') });
+    await userEvent.type(screen.getByTestId('audiobook-search'), 'dune');
+    expect(screen.queryByTestId('series-sections')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('book-row')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 2, name: 'Results' })).toBeInTheDocument();
   });
 });

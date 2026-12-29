@@ -118,5 +118,13 @@ single "Velvet Hours" "Wren Halloway" 264653
 single "Winter Atlas" "Pia Lindqvist" 457b9d
 single "Yellow Lantern" "Pia Lindqvist" 1d3557
 single "Zero Hour" "Pia Lindqvist" a8dadc
+# A three-book SERIES spelled out in the titles the way audiobook files usually
+# are ("Title (Series, Book N)"): the Books tab's By series view groups these
+# from the title alone (no plugin needed) and a book's page points at the next
+# one. Titles start with L (after "Harbor Winds", before "Tide Clock") so no
+# existing scenario's first/letter expectations move.
+single "Lantern Reach (Tidewater, Book 1)" "Oriel Marsh" 2b2d42
+single "Low Water (Tidewater, Book 2)" "Oriel Marsh" 8d99ae
+single "Last Ferry (Tidewater, Book 3)" "Oriel Marsh" edf2f4
 
 echo "e2e-fixtures: $(find "$M" -name '*.mp3' | wc -l) songs, $(find "$B" -name '*.mp3' | wc -l) audiobook parts under $ROOT"
