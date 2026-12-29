@@ -51,7 +51,7 @@ describe('attachPlaybackReporting', () => {
     expect(onReported).toHaveBeenCalledOnce();
     audio.tick(12);
     vi.advanceTimersByTime(REPORT_INTERVAL_MS);
-    expect(reports.progress).toHaveBeenCalledWith('a', 12);
+    expect(reports.progress).toHaveBeenCalledWith('a', 12, false);
     engine.pause();
     engine.play(); // same track again: no second Start
     expect(reports.start).toHaveBeenCalledTimes(1);
@@ -79,6 +79,42 @@ describe('attachPlaybackReporting', () => {
     await flush();
     expect(reports.reassertFavorite).toHaveBeenCalledTimes(4); // after Stopped(a) and Start(b)
     expect(favoriteWrittenFor('a')).toBeUndefined(); // Stopped: the last write now sticks
+  });
+
+  it('a paused track keeps its session but every report says it is paused', async () => {
+    const { engine, audio } = startedEngine();
+    const reports = api();
+    attachPlaybackReporting(engine, vi.fn(), reports);
+    engine.playQueue([track('a')], 0);
+    audio.tick(12);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    expect(reports.progress).toHaveBeenLastCalledWith('a', 12, false);
+    engine.pause();
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS * 2);
+    // Paused for a while: no Stopped, no new Start, but the server is told.
+    expect(reports.stopped).not.toHaveBeenCalled();
+    expect(reports.start).toHaveBeenCalledTimes(1);
+    expect(reports.progress).toHaveBeenCalledTimes(3);
+    expect(reports.progress).toHaveBeenLastCalledWith('a', 12, true);
+    engine.play();
+    audio.tick(20);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    expect(reports.progress).toHaveBeenLastCalledWith('a', 20, false);
+  });
+
+  it('a position that has not moved since the last report is reported paused (a stalled stream)', () => {
+    const { engine, audio } = startedEngine();
+    const reports = api();
+    attachPlaybackReporting(engine, vi.fn(), reports);
+    engine.playQueue([track('a')], 0);
+    audio.tick(30);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    expect(reports.progress).toHaveBeenLastCalledWith('a', 30, false);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS); // still "playing", still at 30 s
+    expect(reports.progress).toHaveBeenLastCalledWith('a', 30, true);
+    audio.tick(41);
+    vi.advanceTimersByTime(REPORT_INTERVAL_MS);
+    expect(reports.progress).toHaveBeenLastCalledWith('a', 41, false);
   });
 
   it('a failed Stopped still drops the guard entry', async () => {

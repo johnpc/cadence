@@ -186,3 +186,12 @@ Feature: Playback
     Then the full player shows the track's album and release year
     When I tap the album in the full player
     Then I see the album page
+
+  Scenario: Pausing tells Jellyfin the session is paused
+    Given I am signed in
+    When I tap a track from search
+    And the track is actually playing
+    Then Jellyfin shows this device's session as playing
+    When I press the spacebar
+    Then playback is paused
+    And Jellyfin shows this device's session as paused

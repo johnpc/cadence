@@ -134,14 +134,17 @@ final class JellyfinReporter {
         }
     }
 
-    /// Periodic position while playing (caller supplies the 10 s cadence).
+    /// Periodic position while a track is loaded (caller supplies the 10 s
+    /// cadence). `paused` tells the server whether sound is advancing: without
+    /// it a track left paused stayed "playing" on the server for as long as the
+    /// session lived, and Jellystat booked that whole time as listening.
     /// An audiobook's position is saved AFTER the report has landed: Jellyfin
     /// writes position 0 for audio items on every Progress/Stopped report, so a
     /// save racing the report loses whenever the report's reply comes last.
-    func progress(position: Double) {
+    func progress(position: Double, paused: Bool = false) {
         guard let id = sessionId, position > 0 else { return }
         let book = audiobook
-        report("/Sessions/Playing/Progress", id: id, position: position, kind: "progress") { [weak self] ok in
+        report("/Sessions/Playing/Progress", id: id, position: position, paused: paused, kind: "progress") { [weak self] ok in
             guard book else { return }
             if ok { self?.save(id: id, position: position) { saved in if !saved { self?.unreported.notePosition(id: id, position: position) } } }
             else { self?.unreported.notePosition(id: id, position: position) }
@@ -173,17 +176,20 @@ final class JellyfinReporter {
         Int((max(0, seconds) * ticksPerSecond).rounded())
     }
 
-    static func body(id: String, position: Double) -> Data {
-        (try? JSONSerialization.data(withJSONObject: ["ItemId": id, "PositionTicks": ticks(position)])) ?? Data()
+    /// The report body; `paused` is only part of a Progress report.
+    static func body(id: String, position: Double, paused: Bool? = nil) -> Data {
+        var json: [String: Any] = ["ItemId": id, "PositionTicks": ticks(position)]
+        if let paused = paused { json["IsPaused"] = paused }
+        return (try? JSONSerialization.data(withJSONObject: json)) ?? Data()
     }
 
-    private func report(_ path: String, id: String, position: Double, kind: String?, then: ((Bool) -> Void)? = nil) {
+    private func report(_ path: String, id: String, position: Double, paused: Bool? = nil, kind: String?, then: ((Bool) -> Void)? = nil) {
         guard let c = config, let url = URL(string: c.apiBase + path) else {
             reportLog.error("no reporting config — dropped \(path, privacy: .public) for \(id, privacy: .public)")
             return
         }
-        reportLog.notice("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public)")
-        post(url, c.headers, JellyfinReporter.body(id: id, position: position)) { [weak self] ok in
+        reportLog.notice("POST \(path, privacy: .public) id=\(id, privacy: .public) pos=\(Int(position), privacy: .public) paused=\(paused ?? false, privacy: .public)")
+        post(url, c.headers, JellyfinReporter.body(id: id, position: position, paused: paused)) { [weak self] ok in
             if ok, let kind = kind { self?.onReported?(kind, id) }
             then?(ok)
         }
