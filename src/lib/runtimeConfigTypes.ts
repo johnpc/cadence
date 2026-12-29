@@ -64,6 +64,15 @@ export interface RuntimeConfig {
    * fetch (pluginConfigStore); gates the score on book rows and pages and the
    * "Top rated" sort. */
   bookScores?: boolean;
+  /** When true, the CadenceConfig Jellyfin plugin serves book discovery
+   * (`/Cadence/Books/Discover/*`: trending and new audiobooks on Open Library,
+   * each marked on/off Cadence). Set by the plugin-config fetch; gates the books
+   * half of the Discover tab (and the tab itself on a books-only server). */
+  bookDiscover?: boolean;
+  /** When true, the plugin can also ADD a book — it has a BookGrab URL
+   * (MyAnonamouse search + Transmission download, LAN-only, no key). Set by the
+   * plugin-config fetch; gates "Add to Cadence" on book cards. */
+  bookGrab?: boolean;
 }
 
 /** The boolean-valued keys of RuntimeConfig — the set of plugin/deploy feature

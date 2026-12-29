@@ -62,6 +62,12 @@ describe('DesktopSidebar', () => {
     expect(screen.getByTestId('nav-discover')).toBeInTheDocument();
   });
 
+  it('shows the Discover link on a books-only server (book discovery, no music acquisition)', () => {
+    window.__CADENCE_CONFIG__ = { bookDiscover: true };
+    renderWithProviders(<DesktopSidebar />);
+    expect(screen.getByTestId('nav-discover')).toBeInTheDocument();
+  });
+
   it('embeds the library list', async () => {
     renderWithProviders(<DesktopSidebar />);
     await waitFor(() => expect(screen.getByText('Road Trip')).toBeInTheDocument());

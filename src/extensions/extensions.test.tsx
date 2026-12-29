@@ -3,10 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../lib/runtimeConfig', () => ({
   lidarrProxyEnabled: vi.fn(() => true),
   deezerImportEnabled: vi.fn(() => false),
+  bookDiscoverEnabled: vi.fn(() => false),
+  bookGrabEnabled: vi.fn(() => true),
 }));
 vi.mock('../lib/musicGrabberStore', () => ({ musicGrabberConfigured: vi.fn(() => false) }));
 vi.mock('./discover/DiscoverPrompt', () => ({
-  DiscoverPrompt: ({ query }: { query: string }) => <p>request {query}</p>,
+  DiscoverPrompt: ({ query, target = 'music' }: { query: string; target?: string }) => (
+    <p>
+      request {target} {query}
+    </p>
+  ),
 }));
 vi.mock('./grab/GrabPrompt', () => ({
   GrabPrompt: ({ query }: { query: string }) => <p>grab {query}</p>,
@@ -24,7 +30,9 @@ const session = vi.hoisted(() => ({
 }));
 vi.mock('../lib/sessionStore', () => ({ getSession: () => session.value }));
 import { isExtensionEnabled } from './flags';
+import { bookDiscoverEnabled } from '../lib/runtimeConfig';
 import { musicGrabberConfigured } from '../lib/musicGrabberStore';
+import { BooksSearchEmptyExtras, DiscoverBooksButton } from './slots/BooksExtras';
 import { SearchEmptyExtras } from './slots/SearchEmptyExtras';
 import { PlaylistExtras } from './slots/PlaylistExtras';
 import { SettingsExtras } from './slots/SettingsExtras';
@@ -36,6 +44,39 @@ describe('extensions', () => {
     expect(isExtensionEnabled('grab')).toBe(false);
     // Discover is on when either acquisition extension is.
     expect(isExtensionEnabled('discover')).toBe(true);
+    // Books: discovery needs the plugin's flag; adding needs discovery AND BookGrab.
+    expect(isExtensionEnabled('bookDiscover')).toBe(false);
+    expect(isExtensionEnabled('bookGrab')).toBe(false);
+    vi.mocked(bookDiscoverEnabled).mockReturnValue(true);
+    expect(isExtensionEnabled('bookDiscover')).toBe(true);
+    expect(isExtensionEnabled('bookGrab')).toBe(true);
+    vi.mocked(bookDiscoverEnabled).mockReturnValue(false);
+  });
+
+  it('the Books tab slots render only where the server offers book discovery', async () => {
+    const off = render(
+      <>
+        <DiscoverBooksButton />
+        <BooksSearchEmptyExtras query="dune" show />
+      </>,
+    );
+    expect(screen.queryByTestId('audiobooks-discover')).toBeNull();
+    expect(screen.queryByText(/request books/)).toBeNull();
+    off.unmount();
+    vi.mocked(bookDiscoverEnabled).mockReturnValue(true);
+    render(
+      <>
+        <DiscoverBooksButton />
+        <BooksSearchEmptyExtras query="dune" show={false} />
+      </>,
+    );
+    expect(screen.getByTestId('audiobooks-discover')).toBeInTheDocument();
+    expect(screen.queryByText(/request books/)).toBeNull(); // not until a search comes up empty
+    const { rerender } = render(<BooksSearchEmptyExtras query="dune" show />);
+    expect(await screen.findByText('request books dune')).toBeInTheDocument();
+    rerender(<BooksSearchEmptyExtras query="dune" show={false} />); // latched: stays mounted
+    expect(screen.getByText('request books dune')).toBeInTheDocument();
+    vi.mocked(bookDiscoverEnabled).mockReturnValue(false);
   });
 
   it('slots render their extensions', async () => {
@@ -48,7 +89,7 @@ describe('extensions', () => {
     );
     // The search prompts load on first use (lazy), so they arrive a tick later —
     // and only for extensions this deployment offers (Grab is off here).
-    expect(await screen.findByText('request rare b-side')).toBeInTheDocument();
+    expect(await screen.findByText('request music rare b-side')).toBeInTheDocument();
     expect(screen.queryByText('grab rare b-side')).toBeNull();
     expect(screen.getByText('missing pl1')).toBeInTheDocument();
     expect(screen.getByText('grab settings')).toBeInTheDocument();
@@ -63,7 +104,7 @@ describe('extensions', () => {
 
   it('loads nothing under a search that has not come up empty', () => {
     render(<SearchEmptyExtras query="rare b-side" show={false} />);
-    expect(screen.queryByText('request rare b-side')).toBeNull();
+    expect(screen.queryByText('request music rare b-side')).toBeNull();
     expect(screen.queryByText('grab rare b-side')).toBeNull();
   });
 

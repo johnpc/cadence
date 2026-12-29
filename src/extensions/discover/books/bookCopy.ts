@@ -1,0 +1,128 @@
+/** The book half of the Discover copy matrix — a book card's kicker, status and
+ * ONE action, plus the editions sheet's and BookGrab banner's words — as pure
+ * functions tested once. Vocabulary from the contract: "on Cadence" = in the
+ * Books library, "Add to Cadence" = pick an edition via BookGrab, sources are
+ * named ("Trending on Hardcover" / "Trending on Open Library", editions "via
+ * BookGrab"). */
+import { releaseDateLabel, type CardAction, type CardCopy } from '../discoverCopy';
+import type { BookEdition, BookGrabStatus, DiscoverBook } from './bookDiscoverTypes';
+
+/** Which shelf a card sits on: trending, new from an author on Cadence, a
+ * popular new release, or a search result. */
+export type BookContext = 'trending' | 'new' | 'popular' | 'search';
+
+/** What a card's copy needs to know about the book. */
+export type BookFacts = Pick<DiscoverBook, 'Source' | 'Year' | 'Availability' | 'HasAudiobook'> &
+  Partial<Pick<DiscoverBook, 'ReleaseDate'>>;
+
+/** Whether a book can be added right now: BookGrab is ready, or it has a
+ * problem (button stays, disabled, so the user sees it is not them), or the
+ * server offers no book requests at all (no button). */
+export type BookAddState = 'enabled' | 'disabled' | 'hidden';
+
+const OPEN: CardAction = { kind: 'open', label: 'Open' };
+const ADD: CardAction = { kind: 'add', label: 'Add to Cadence' };
+const CANT_ADD: CardAction = { kind: 'add', label: 'Can’t add right now' };
+
+/** Pure: how "Add to Cadence" behaves given the bookGrab flag and BookGrab's health. */
+export function bookAddState(
+  grabOffered: boolean,
+  status: Pick<BookGrabStatus, 'State'> | undefined,
+): BookAddState {
+  if (!grabOffered || status?.State === 'NotConfigured') return 'hidden';
+  if (status && status.State !== 'Ready') return 'disabled';
+  return 'enabled';
+}
+
+/** The catalogue a book came from, in words. */
+export function sourceName(source: DiscoverBook['Source']): string {
+  return source === 'Hardcover' ? 'Hardcover' : 'Open Library';
+}
+
+/** A book card's kicker: where it came from. A popular new release names its
+ * day ("New release · Dec 12") when the source knows it, else its year. */
+export function bookKicker(context: BookContext, book: BookFacts): string {
+  if (context === 'trending') return `Trending on ${sourceName(book.Source)}`;
+  if (context === 'search') return 'Book';
+  const when =
+    (context === 'popular' ? releaseDateLabel(book.ReleaseDate ?? null) : null) ??
+    (book.Year ? String(book.Year) : null);
+  return when ? `New release · ${when}` : 'New release';
+}
+
+/** The book page's kicker. */
+export function bookDetailKicker(year: number | null): string {
+  return year ? `Book · ${year}` : 'Book';
+}
+
+/** A book card: trending, a new release from an author on Cadence, or a search
+ * result. The status sentence never changes with BookGrab's health; only the
+ * button does. */
+export function bookCopy(context: BookContext, book: BookFacts, add: BookAddState): CardCopy {
+  const kicker = bookKicker(context, book);
+  if (book.Availability === 'OnCadence')
+    return { kicker, status: 'Already on Cadence', action: OPEN };
+  if (book.Availability === 'BeingAdded') {
+    return { kicker, status: 'Being added to Cadence', action: null };
+  }
+  if (book.HasAudiobook === false) {
+    return { kicker, status: 'No audiobook edition exists yet', action: null };
+  }
+  const action = add === 'hidden' ? null : add === 'disabled' ? CANT_ADD : ADD;
+  return { kicker, status: 'Not on Cadence yet', action };
+}
+
+/** "1.2k" / "16k" / "1.1M" — a reader count at a glance. */
+export function compactCount(n: number): string {
+  if (n < 1000) return String(n);
+  const [value, unit] = n < 1_000_000 ? [n / 1000, 'k'] : [n / 1_000_000, 'M'];
+  const rounded = value < 10 ? value.toFixed(1).replace(/\.0$/, '') : String(Math.round(value));
+  return `${rounded}${unit}`;
+}
+
+/** "★ 4.4 · 16k readers" under the author — only the parts known; null when
+ * neither is. Never part of the status sentence (that is Cadence availability). */
+export function bookMeta(book: Pick<DiscoverBook, 'Rating' | 'Readers'>): string | null {
+  const parts: string[] = [];
+  if (book.Rating !== null) parts.push(`★ ${book.Rating.toFixed(1)}`);
+  if (book.Readers !== null && book.Readers > 0) {
+    parts.push(`${compactCount(book.Readers)} ${book.Readers === 1 ? 'reader' : 'readers'}`);
+  }
+  return parts.length ? parts.join(' · ') : null;
+}
+
+/** "m4b · Ines Varga · 11h 20m · 320 MB · 42 seeders" — only the parts known. */
+export function editionLabel(e: BookEdition): string {
+  const seeders = e.Seeders === 1 ? '1 seeder' : `${e.Seeders} seeders`;
+  return [e.Format, e.Narrator ?? 'narrator unknown', e.Length, e.Size, seeders]
+    .filter((part): part is string => Boolean(part))
+    .join(' · ');
+}
+
+/** The toast after a grab: what is coming, by whom, in what format. */
+export function grabToast(title: string, edition: BookEdition, duplicate: boolean): string {
+  if (duplicate) return 'Already being added';
+  return `Adding ${title} to Cadence — ${edition.Narrator ?? 'narrator unknown'}, ${edition.Format}`;
+}
+
+/** The toast after a grab BookGrab refused. */
+export function grabFailedToast(title: string, error: string): string {
+  return `Couldn’t add ${title} — ${error}`;
+}
+
+/** The banner when BookGrab is not ready, or null when it is. */
+export function bookGrabBanner(status: BookGrabStatus | undefined): string | null {
+  if (!status || status.State === 'Ready') return null;
+  const hint = status.Hint ? ` ${status.Hint}` : '';
+  return `Book downloads aren’t working right now — ${status.Message}.${hint}`;
+}
+
+/** The editions sheet's words. */
+export const EDITIONS_COPY = {
+  title: (book: string) => `Add ${book} to Cadence`,
+  subtitle: 'Editions via BookGrab — pick one and it downloads into the Books library.',
+  bestMatch: 'Best match',
+  empty: 'No audiobook editions found on MyAnonamouse for this title',
+  tryAgain: 'Try again',
+  failed: 'Failed',
+} as const;

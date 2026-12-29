@@ -33,26 +33,33 @@ const PRIMARY = new Set(['add', 'look', 'follow']);
 /** Every Discover card: art + title (tap opens, when it has a page), a KICKER
  * (where it comes from), a STATUS sentence (where it stands with Cadence — wraps,
  * never truncated) and ONE action: a button, or — while something is being added —
- * a quiet pulsing badge. Plain React + CSS (Ionic is for the shell only). */
+ * a quiet pulsing badge. Plain React + CSS (Ionic is for the shell only).
+ * Music art is square; a book's cover is 2:3 (`dcard--book`). */
 export function DiscoverCard({
   kind,
   title,
   subtitle,
+  meta,
   art,
   copy,
   availability,
   busy = false,
+  disabled = false,
   onOpen,
   onAction,
   cardRef,
 }: {
-  kind: 'artist' | 'album' | 'playlist';
+  kind: 'artist' | 'album' | 'playlist' | 'book';
   title: string;
   subtitle?: string;
+  /** A quiet facts line under the subtitle ("★ 4.4 · 16k readers"). */
+  meta?: string;
   art: string | null;
   copy: CardCopy;
   availability?: Availability;
   busy?: boolean;
+  /** The action can't run right now (e.g. BookGrab is down) — shown, not offered. */
+  disabled?: boolean;
   onOpen?: () => void;
   onAction?: () => void;
   cardRef?: (el: HTMLElement | null) => void;
@@ -88,6 +95,11 @@ export function DiscoverCard({
             </span>
           )}
           {subtitle && <span className="dcard__subtitle cad-meta">{subtitle}</span>}
+          {meta && (
+            <span className="dcard__meta cad-meta" data-testid="discover-meta">
+              {meta}
+            </span>
+          )}
         </div>
       </div>
       <p className="dcard__status cad-meta" data-testid="discover-status">
@@ -101,7 +113,7 @@ export function DiscoverCard({
           }
           data-testid="discover-action"
           data-action={action.kind}
-          disabled={busy}
+          disabled={busy || disabled}
           onClick={onAction}
         >
           {busy ? 'Working…' : action.label}

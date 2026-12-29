@@ -10,6 +10,8 @@ import {
   bookRatingsEnabled,
   bookBookmarksEnabled,
   bookScoresEnabled,
+  bookDiscoverEnabled,
+  bookGrabEnabled,
   marlinProxyEnabled,
   signupUrl,
 } from './runtimeConfig';
@@ -184,5 +186,21 @@ describe('bookScoresEnabled', () => {
     expect(bookScoresEnabled()).toBe(false);
     window.__CADENCE_CONFIG__ = { bookScores: true };
     expect(bookScoresEnabled()).toBe(true);
+  });
+});
+
+describe('bookDiscoverEnabled / bookGrabEnabled', () => {
+  it('are false with no config and true only for an explicit true', () => {
+    expect(bookDiscoverEnabled()).toBe(false);
+    expect(bookGrabEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = {
+      bookDiscover: 1 as unknown as boolean,
+      bookGrab: 'y' as unknown as boolean,
+    };
+    expect(bookDiscoverEnabled()).toBe(false);
+    expect(bookGrabEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookDiscover: true, bookGrab: true };
+    expect(bookDiscoverEnabled()).toBe(true);
+    expect(bookGrabEnabled()).toBe(true);
   });
 });

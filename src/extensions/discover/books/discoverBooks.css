@@ -1,0 +1,351 @@
+/* Discover books — the same card grammar as the music half, with book covers
+   at 2:3 (a cover is a portrait, never a square), the BookGrab banner and the
+   editions sheet. Phone first; desktop from 900px. */
+
+/* The page's own large title sits under the floating bar (a detail-style bar
+   so the Back button has a home). */
+.dbooks__title {
+  margin: 0 0 var(--cad-space-3);
+  padding-top: calc(var(--cad-safe-top) + var(--cad-bar-height));
+}
+
+/* The search field is not sticky here: the bar above it is a detail bar.
+   (Compound selector: wins over .discover__search whatever the sheet order.) */
+.discover__search.dbooks__search {
+  position: static;
+}
+
+/* ---- Book cards: a 2:3 cover ---- */
+
+.dcard--book .dcard__art {
+  width: 64px;
+  height: 96px;
+  border-radius: var(--cad-radius-sm);
+}
+
+/* ---- The books entry card on the main Discover page ---- */
+
+.dentry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-3);
+  padding: var(--cad-space-3) var(--cad-space-4);
+  background: var(--cad-surface);
+  border: 1px solid var(--cad-hairline);
+  border-radius: var(--cad-radius-card);
+}
+
+.dentry__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-1);
+  min-width: 0;
+}
+
+.dentry__status {
+  margin: 0;
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-md);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.dentry__action {
+  align-self: flex-start;
+}
+
+/* ---- BookGrab not ready ---- */
+
+.dbanner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cad-space-2);
+  margin: 0 0 var(--cad-space-4);
+  padding: var(--cad-space-3) var(--cad-space-4);
+  border-radius: var(--cad-radius-card);
+  border: 1px solid var(--cad-warning);
+  background: var(--cad-surface);
+  color: var(--cad-text);
+}
+
+.dbanner ion-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  font-size: var(--cad-icon-sm);
+  color: var(--cad-warning);
+}
+
+.dbanner__text {
+  margin: 0;
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  line-height: 1.4;
+}
+
+/* ---- Book page ---- */
+
+.dbook__meta {
+  margin: 0;
+  color: var(--cad-text-tertiary);
+}
+
+.dbook__genres {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--cad-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dbook__genre {
+  padding: var(--cad-space-1) var(--cad-space-2);
+  border-radius: var(--cad-radius-pill);
+  background: var(--cad-surface-2);
+}
+
+.dbook__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--cad-space-3);
+  color: var(--cad-accent-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dbook__cover {
+  flex: 0 0 auto;
+  width: 160px;
+  height: 240px;
+  border-radius: var(--cad-radius-sm);
+  object-fit: cover;
+  background: var(--cad-surface-2);
+  color: var(--cad-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-display);
+  font-weight: 700;
+  overflow: hidden;
+  box-shadow: 0 8px 24px var(--cad-shadow);
+}
+
+.dbook__about h2 {
+  margin: 0 0 var(--cad-space-2);
+}
+
+.dbook__desc {
+  margin: 0;
+  color: var(--cad-text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.dbook__desc--clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dbook__more {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: var(--cad-space-2) 0;
+  min-height: 44px;
+  color: var(--cad-accent-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 600;
+}
+
+/* ---- Editions sheet ---- */
+
+ion-modal.editions-modal {
+  --height: auto;
+  --max-height: 88vh;
+  --border-radius: var(--cad-radius-card) var(--cad-radius-card) 0 0;
+}
+
+.editions {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  padding: var(--cad-space-4);
+  padding-bottom: max(var(--cad-safe-bottom), var(--cad-space-4));
+  background: var(--cad-bg);
+}
+
+.editions__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cad-space-3);
+  margin-bottom: var(--cad-space-3);
+}
+
+.editions__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.editions__titles h2,
+.editions__titles p {
+  margin: 0;
+}
+
+.editions__titles h2 {
+  margin-bottom: var(--cad-space-1);
+}
+
+.editions__close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--cad-space-2)) calc(-1 * var(--cad-space-2)) 0 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--cad-text);
+  font-size: var(--cad-icon-md);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.editions__list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.editions__item {
+  border-bottom: 1px solid var(--cad-hairline);
+}
+
+/* A row is one big tap target. */
+.editions__row {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-3);
+  padding: var(--cad-space-2) 0;
+  border: none;
+  background: none;
+  color: var(--cad-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.editions__row:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.editions__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-1);
+}
+
+.editions__line {
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.editions__release {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editions__badge {
+  flex: 0 0 auto;
+  padding: var(--cad-space-1) var(--cad-space-2);
+  border-radius: var(--cad-radius-pill);
+  background: var(--cad-accent);
+  color: var(--cad-on-accent);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.editions__badge--quiet {
+  background: var(--cad-surface-2);
+  color: var(--cad-text-secondary);
+}
+
+.editions__badge--failed {
+  background: var(--cad-danger);
+  color: var(--cad-on-status);
+}
+
+/* BookGrab's problem, in its own words — red, never hidden behind a code. */
+.editions__problem {
+  margin: 0;
+  color: var(--cad-danger);
+  line-height: 1.4;
+}
+
+.editions__problem-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cad-space-3);
+  padding: var(--cad-space-2) 0 var(--cad-space-3);
+}
+
+/* ---- Desktop: a centred dialog, a wider cover ---- */
+
+@media (min-width: 900px) {
+  .dbooks__title,
+  .dbanner {
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .dentry {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dentry__action {
+    align-self: center;
+  }
+
+  .dbook__cover {
+    width: 200px;
+    height: 300px;
+  }
+
+  .dbook__genres {
+    justify-content: flex-start;
+  }
+
+  ion-modal.editions-modal {
+    --width: min(600px, 92vw);
+    --max-height: 80vh;
+    --border-radius: var(--cad-radius-card);
+  }
+
+  .editions {
+    max-height: 80vh;
+  }
+}

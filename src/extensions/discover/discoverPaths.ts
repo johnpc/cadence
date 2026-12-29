@@ -12,6 +12,17 @@ export function discoverSearchPath(query: string): string {
   return `/discover?q=${encodeURIComponent(query.trim())}`;
 }
 
+/** The books half of Discover, optionally searching for `query`. */
+export function discoverBooksPath(query = ''): string {
+  const q = query.trim();
+  return q ? `/discover/books?q=${encodeURIComponent(q)}` : '/discover/books';
+}
+
+/** A book's own Discover page (by Open Library work key). */
+export function discoverBookPath(key: string): string {
+  return `/discover/books/${encodeURIComponent(key)}`;
+}
+
 /** A Deezer playlist's own Discover page. */
 export function discoverPlaylistPath(deezerId: string): string {
   return `/discover/playlist/${encodeURIComponent(deezerId)}`;

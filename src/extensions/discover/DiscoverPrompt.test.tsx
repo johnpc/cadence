@@ -3,10 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiscoverPrompt } from './DiscoverPrompt';
 
-function renderPrompt(query: string, show: boolean) {
+function renderPrompt(query: string, show: boolean, target?: 'music' | 'books') {
   return render(
     <MemoryRouter>
-      <DiscoverPrompt query={query} show={show} />
+      <DiscoverPrompt query={query} show={show} target={target} />
     </MemoryRouter>,
   );
 }
@@ -35,5 +35,17 @@ describe('DiscoverPrompt', () => {
     delete window.__CADENCE_CONFIG__;
     renderPrompt('boygenius', true);
     expect(screen.queryByTestId('search-discover-prompt')).toBeNull();
+  });
+
+  it('the books target needs book discovery and deep-links into Discover books', () => {
+    window.__CADENCE_CONFIG__ = { deezerImport: true }; // music on, books off
+    renderPrompt('dune', true, 'books');
+    expect(screen.queryByTestId('search-discover-prompt')).toBeNull();
+    window.__CADENCE_CONFIG__ = { bookDiscover: true };
+    renderPrompt('dune messiah', true, 'books');
+    expect(screen.getByTestId('search-discover-cta')).toHaveAttribute(
+      'href',
+      '/discover/books?q=dune%20messiah',
+    );
   });
 });
