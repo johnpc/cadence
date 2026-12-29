@@ -12,6 +12,7 @@ import { useScrollToTopOnRetap } from './features/shell/useScrollToTopOnRetap';
 import { useDiscoverTab } from './features/shell/discoverTab';
 import { useWidgetSync } from './features/widget/useWidgetSync';
 import { appRouteList } from './appRouteList';
+import { useBooksTabLabel } from './features/bookshelf/useBooksTabLabel';
 import './appTabs.css';
 
 /**
@@ -42,6 +43,7 @@ export function AppTabs() {
   // or Deezer import). Decided once per session (useDiscoverTab) so the bar
   // never flips 4↔5 tabs.
   const canDiscover = useDiscoverTab();
+  const booksLabel = useBooksTabLabel();
   // Keep the iOS "Continue listening" widget fed (no-op off native iOS). Deep
   // links are routed at the root (AppRoutes) so they work while signed out too.
   useWidgetSync();
@@ -70,7 +72,7 @@ export function AppTabs() {
           </IonTabButton>
           <IonTabButton tab="audiobooks" href="/audiobooks" onClick={retap('/audiobooks')}>
             <IonIcon aria-hidden="true" icon={book} />
-            <IonLabel>Books</IonLabel>
+            <IonLabel>{booksLabel}</IonLabel>
           </IonTabButton>
           {canDiscover && !offline && (
             <IonTabButton tab="discover" href="/discover" onClick={retap('/discover')}>

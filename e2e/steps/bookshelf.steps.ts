@@ -180,3 +180,8 @@ Then("the book's page says it is on my bookshelf", async ({ page }) => {
 When('I remove the book from my bookshelf on its page', async ({ page }) => {
   await page.getByTestId('book-shelf-toggle').last().click();
 });
+
+Then('the books tab is titled {string}', async ({ page }, title: string) => {
+  await expect(page.getByTestId('page-title').last()).toHaveText(title, { timeout: DATA_WAIT });
+  await expect(page.getByTestId('nav-audiobooks')).toContainText(title);
+});
