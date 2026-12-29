@@ -15,10 +15,13 @@ const PASSWORD = process.env.TEST_PASSWORD;
  * app RENDERED after a real round trip through its own fetchers and cache.
  */
 let fakeShelf = new Map<string, string>();
+/** Requests the fake plugin remembers: title → author (the books on their way). */
+let fakePending = new Map<string, string | null>();
 const ADDED_AT = '2026-12-29T12:00:00Z';
 
 const shelfJson = () => ({
   Books: [...fakeShelf].map(([ItemId, AddedAt]) => ({ ItemId, AddedAt })),
+  Pending: [...fakePending].map(([Title, Author]) => ({ Title, Author, RequestedAt: ADDED_AT })),
 });
 const rows = (page: Page) => page.getByTestId('audiobooks').getByTestId('book-row');
 const catalogRows = (page: Page) => page.getByTestId('cadence-catalog').getByTestId('book-row');
@@ -28,6 +31,18 @@ const session = () => login(USERNAME as string, PASSWORD as string);
 
 Given('the server stores a bookshelf', async ({ page }) => {
   fakeShelf = new Map();
+  fakePending = new Map();
+  await page.route(
+    (url) => url.pathname.endsWith('/Cadence/Books/Shelf/Pending'),
+    async (route) => {
+      const req = route.request();
+      if (req.method() !== 'DELETE') return route.fulfill({ status: 405 });
+      const title = new URL(req.url()).searchParams.get('title') ?? '';
+      if (!title) return route.fulfill({ status: 400, body: 'title required' });
+      fakePending.delete(title);
+      return route.fulfill({ status: 204 });
+    },
+  );
   await page.route('**/Cadence/Config', (route) =>
     route.fulfill({
       json: { BookShelf: true, BookDiscover: true, LidarrProxy: false, DeezerImport: false },
@@ -184,4 +199,37 @@ When('I remove the book from my bookshelf on its page', async ({ page }) => {
 Then('the books tab is titled {string}', async ({ page }, title: string) => {
   await expect(page.getByTestId('page-title').last()).toHaveText(title, { timeout: DATA_WAIT });
   await expect(page.getByTestId('nav-audiobooks')).toContainText(title);
+});
+
+Given(
+  'I asked Cadence to add {string} by {string}',
+  async ({ page: _page }, title: string, author: string) => {
+    fakePending.set(title, author);
+  },
+);
+
+Then('{string} is listed as coming to my bookshelf', async ({ page, $testInfo }, title: string) => {
+  const section = page.getByTestId('shelf-pending');
+  await expect(section.getByRole('heading', { name: 'Coming to your bookshelf' })).toBeVisible({
+    timeout: DATA_WAIT,
+  });
+  const row = section.getByTestId('shelf-pending-row').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('being added to Cadence');
+  await page.screenshot({ path: $testInfo.outputPath('bookshelf-pending.png') });
+});
+
+When('I withdraw my request for {string}', async ({ page }, title: string) => {
+  await page
+    .getByTestId('shelf-pending')
+    .getByRole('button', { name: `Not coming after all: remove ${title} from your requests` })
+    .click();
+});
+
+Then('the server holds no request for {string}', async ({ page: _page }, title: string) => {
+  await expect(() => expect(fakePending.has(title)).toBe(false)).toPass({ timeout: DATA_WAIT });
+});
+
+Then('nothing is listed as coming to my bookshelf', async ({ page }) => {
+  await expect(page.getByTestId('shelf-pending')).toHaveCount(0, { timeout: DATA_WAIT });
 });

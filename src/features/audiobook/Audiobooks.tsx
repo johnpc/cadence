@@ -28,6 +28,7 @@ import { splitByShelf } from '../bookshelf/shelfState';
 import { BookshelfEmpty } from '../bookshelf/BookshelfEmpty';
 import { BrowseCadenceRow } from '../bookshelf/BrowseCadenceRow';
 import { AlsoOnCadence } from '../bookshelf/AlsoOnCadence';
+import { PendingRequests } from '../bookshelf/PendingRequests';
 
 /** The audiobook library: a search + sort tools row, filter chips, a "Continue
  * listening" top section (in-progress books, resuming where you left off — mark
@@ -114,7 +115,12 @@ export function Audiobooks() {
       emptyIcon={bookOutline}
     >
       <div data-testid="audiobooks">
-        {shelfEmpty && <BookshelfEmpty catalogCount={all.length} />}
+        {shelfEmpty && (
+          <>
+            <BookshelfEmpty catalogCount={all.length} />
+            <PendingRequests />
+          </>
+        )}
         {!shelfEmpty && (
           <AudiobookShelfBody
             all={all}
@@ -226,6 +232,7 @@ function AudiobookShelfBody({
         />
       </LoadState>
       <AlsoOnCadence books={alsoOnCadence} />
+      {shelfOn && !searching && <PendingRequests />}
       {shelfOn && !searching && <BrowseCadenceRow count={all.length} />}
     </>
   );

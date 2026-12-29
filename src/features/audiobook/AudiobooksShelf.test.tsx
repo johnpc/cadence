@@ -12,8 +12,9 @@ let shelf: Record<string, string> = {};
 let ready = true;
 vi.mock('../bookshelf/useBookShelf', () => ({
   useBookShelfEnabled: () => true,
-  useBookShelf: () => ({ shelf, ready }),
+  useBookShelf: () => ({ shelf, pending: [], ready }),
   useShelfSeed: vi.fn(),
+  useRemovePending: () => ({ remove: vi.fn(), busy: false }),
   useShelfToggle: (b: { id: string }) => ({ shelved: b.id in shelf, toggle: vi.fn(), busy: false }),
 }));
 vi.mock('@ionic/react', async (importOriginal) => {

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 
 vi.mock('./bookDiscoverApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./bookDiscoverApi')>();
@@ -12,6 +14,10 @@ import { discoverOverrides, resetDiscoverOverrides } from '../discoverOverrides'
 import { grabFailureMessage, useAddBook } from './useAddBook';
 import { M4B, SALT_ROAD } from './testBooks';
 
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
+
 afterEach(() => {
   vi.resetAllMocks();
   resetDiscoverOverrides();
@@ -20,7 +26,7 @@ afterEach(() => {
 describe('useAddBook', () => {
   it('opens the sheet for a book, picks an edition, toasts, flips the book and closes', async () => {
     vi.mocked(grabBook).mockResolvedValue({ Duplicate: false, Message: 'Queued' });
-    const { result } = renderHook(() => useAddBook());
+    const { result } = renderHook(() => useAddBook(), { wrapper });
     expect(result.current.sheet).toBeNull();
     act(() => result.current.open(SALT_ROAD));
     expect(result.current.sheet?.Title).toBe('The Salt Road');
@@ -38,7 +44,7 @@ describe('useAddBook', () => {
 
   it('a duplicate grab says so; an unknown author falls back to the edition’s', async () => {
     vi.mocked(grabBook).mockResolvedValue({ Duplicate: true, Message: 'dup' });
-    const { result } = renderHook(() => useAddBook());
+    const { result } = renderHook(() => useAddBook(), { wrapper });
     act(() => result.current.open({ ...SALT_ROAD, Author: null }));
     await act(() => result.current.pick(M4B));
     expect(vi.mocked(grabBook).mock.calls[0][0].Author).toBe('Mira Castellan');
@@ -52,7 +58,7 @@ describe('useAddBook', () => {
         finish = r;
       }),
     );
-    const { result } = renderHook(() => useAddBook());
+    const { result } = renderHook(() => useAddBook(), { wrapper });
     act(() => result.current.open(SALT_ROAD));
     let pending: Promise<void> = Promise.resolve();
     act(() => {
@@ -74,7 +80,7 @@ describe('useAddBook', () => {
         Hint: null,
       }),
     );
-    const { result } = renderHook(() => useAddBook());
+    const { result } = renderHook(() => useAddBook(), { wrapper });
     act(() => result.current.open(SALT_ROAD));
     await act(() => result.current.pick(M4B));
     expect(result.current.sheet?.Title).toBe('The Salt Road');
@@ -95,7 +101,7 @@ describe('useAddBook', () => {
   });
 
   it('picking with no sheet open is a no-op; failure messages come from any throwable', async () => {
-    const { result } = renderHook(() => useAddBook());
+    const { result } = renderHook(() => useAddBook(), { wrapper });
     await act(() => result.current.pick(M4B));
     expect(grabBook).not.toHaveBeenCalled();
     expect(grabFailureMessage(new Error('boom'))).toBe('boom');

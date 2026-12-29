@@ -93,3 +93,27 @@
 .cadence-catalog__intro {
   margin: 0 0 var(--cad-space-3);
 }
+
+/* Pending requests: book-row chrome with a placeholder cover (no item yet). */
+.shelf-pending__hint {
+  margin: 0 0 var(--cad-space-2);
+}
+
+.shelf-pending__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  margin: var(--cad-space-2);
+  border-radius: var(--cad-radius-thumb);
+  background: var(--cad-surface-2);
+  color: var(--cad-text-tertiary);
+  font-size: var(--cad-icon-md);
+}
+
+.shelf-pending__row .track-row__meta {
+  flex: 1;
+  min-width: 0;
+}

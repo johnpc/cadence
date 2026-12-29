@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./bookShelfApi', () => ({ addToShelf: vi.fn() }));
+vi.mock('./bookShelfApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./bookShelfApi')>()),
+  addToShelf: vi.fn(),
+}));
 
 import { addToShelf } from './bookShelfApi';
 import { queryClient } from '../../lib/queryClient';
@@ -22,17 +25,16 @@ describe('ensureShelved', () => {
   });
 
   it('leaves an already shelved book alone', () => {
-    queryClient.setQueryData(BOOK_SHELF_KEY, { a: 't' });
+    queryClient.setQueryData(BOOK_SHELF_KEY, { shelf: { a: 't' }, pending: [] });
     ensureShelved('a');
     expect(addToShelf).not.toHaveBeenCalled();
   });
 
-  it('shelves a new book in the cache at once and tells the server', async () => {
-    queryClient.setQueryData(BOOK_SHELF_KEY, { a: 't' });
+  it('shelves a new book in the cache at once and tells the server', () => {
+    queryClient.setQueryData(BOOK_SHELF_KEY, { shelf: { a: 't' }, pending: [] });
     ensureShelved('b');
     expect(queryClient.getQueryData(BOOK_SHELF_KEY)).toMatchObject({
-      a: 't',
-      b: expect.any(String),
+      shelf: { a: 't', b: expect.any(String) },
     });
     expect(addToShelf).toHaveBeenCalledWith('b');
   });
@@ -41,6 +43,8 @@ describe('ensureShelved', () => {
     vi.mocked(addToShelf).mockRejectedValue(new Error('no'));
     ensureShelved('c');
     await Promise.resolve();
-    expect(queryClient.getQueryData(BOOK_SHELF_KEY)).toMatchObject({ c: expect.any(String) });
+    expect(queryClient.getQueryData(BOOK_SHELF_KEY)).toMatchObject({
+      shelf: { c: expect.any(String) },
+    });
   });
 });

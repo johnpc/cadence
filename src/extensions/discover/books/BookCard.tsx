@@ -27,7 +27,8 @@ function useShelfStanding(itemId: string | null): { standing: ShelfStanding; she
   const enabled = useBookShelfEnabled();
   const bookId = useShelfBookId(itemId);
   const toggle = useShelfToggle({ id: bookId ?? '' });
-  if (!enabled || !bookId) return { standing: 'none', shelve: () => undefined };
+  if (!enabled) return { standing: 'none', shelve: () => undefined };
+  if (!bookId) return { standing: 'kept', shelve: () => undefined };
   return { standing: toggle.shelved ? 'shelved' : 'unshelved', shelve: toggle.toggle };
 }
 
@@ -47,6 +48,7 @@ export function BookCard({
   const history = useHistory();
   const availability = useBookAvailability(book);
   const shelf = useShelfStanding(availability === 'OnCadence' ? book.JellyfinItemId : null);
+  // Not on Cadence yet + a shelf kept = 'kept': a request will land on the shelf.
   const copy = bookCopy(
     context,
     { ...book, Availability: availability },

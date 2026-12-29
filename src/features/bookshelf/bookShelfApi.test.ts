@@ -3,7 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../lib/jellyfinFetch', () => ({ request: vi.fn() }));
 
 import { request } from '../../lib/jellyfinFetch';
-import { addManyToShelf, addToShelf, getShelf, indexShelf, removeFromShelf } from './bookShelfApi';
+import {
+  addManyToShelf,
+  addToShelf,
+  getShelf,
+  indexShelf,
+  removeFromShelf,
+  removePendingRequest,
+} from './bookShelfApi';
 
 const req = vi.mocked(request);
 
@@ -21,12 +28,25 @@ describe('bookShelfApi', () => {
     ).toEqual({ a: '2026-12-29T12:00:00Z', b: '2026-12-28T12:00:00Z' });
   });
 
-  it('reads the shelf, tolerating an empty body', async () => {
-    req.mockResolvedValueOnce({ Books: [{ ItemId: 'a', AddedAt: 't' }] });
-    expect(await getShelf()).toEqual({ a: 't' });
+  it('reads the shelf and the pending requests, tolerating an empty body', async () => {
+    const pending = [{ Title: 'Salt Road', Author: 'M', RequestedAt: 't' }];
+    req.mockResolvedValueOnce({ Books: [{ ItemId: 'a', AddedAt: 't' }], Pending: pending });
+    expect(await getShelf()).toEqual({ shelf: { a: 't' }, pending });
     expect(req).toHaveBeenCalledWith('/Cadence/Books/Shelf');
     req.mockResolvedValueOnce({});
-    expect(await getShelf()).toEqual({});
+    expect(await getShelf()).toEqual({ shelf: {}, pending: [] });
+  });
+
+  it('withdraws a request by title and author', async () => {
+    req.mockResolvedValue(undefined);
+    await removePendingRequest('Salt Road', 'Mira C');
+    expect(req).toHaveBeenCalledWith('/Cadence/Books/Shelf/Pending?title=Salt+Road&author=Mira+C', {
+      method: 'DELETE',
+    });
+    await removePendingRequest('Solo', null);
+    expect(req).toHaveBeenCalledWith('/Cadence/Books/Shelf/Pending?title=Solo', {
+      method: 'DELETE',
+    });
   });
 
   it('adds and removes one book by its encoded id', async () => {

@@ -9,12 +9,19 @@ vi.mock('./bookShelfApi', async (importOriginal) => ({
   addToShelf: vi.fn(),
   removeFromShelf: vi.fn(),
   addManyToShelf: vi.fn(),
+  removePendingRequest: vi.fn(),
 }));
 vi.mock('../../lib/haptics', () => ({ tap: vi.fn() }));
 const toast = vi.fn();
 vi.mock('../toast/useToast', () => ({ useToast: () => toast }));
 
-import { addManyToShelf, addToShelf, getShelf, removeFromShelf } from './bookShelfApi';
+import {
+  addManyToShelf,
+  addToShelf,
+  getShelf,
+  removeFromShelf,
+  removePendingRequest,
+} from './bookShelfApi';
 import { markConfigHydrated } from '../../lib/pluginConfigHydration';
 import { setSession } from '../../lib/sessionStore';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -23,13 +30,17 @@ import { isShelfSeeded, markShelfSeeded } from './shelfSeed';
 import {
   BOOK_SHELF_KEY,
   useBookShelf,
+  useRemovePending,
   useShelfSeed,
   useShelfToggle,
+  withoutPending,
   withShelved,
 } from './useBookShelf';
+import type { PendingBook } from './bookShelfApi';
 
 let client: QueryClient;
 let server: Record<string, string>;
+let pending: PendingBook[] = [];
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
@@ -52,7 +63,8 @@ beforeEach(() => {
   markConfigHydrated();
   setSession({ token: 't', userId: 'u1' } as never);
   server = { a: '2026-12-01T00:00:00Z' };
-  vi.mocked(getShelf).mockImplementation(async () => ({ ...server }));
+  pending = [];
+  vi.mocked(getShelf).mockImplementation(async () => ({ shelf: { ...server }, pending }));
   vi.mocked(addToShelf).mockImplementation(async (id) => {
     server[id] = 'now';
   });
@@ -74,7 +86,7 @@ describe('useBookShelf', () => {
   it('is an empty, ready shelf without the plugin and never fetches', () => {
     window.__CADENCE_CONFIG__ = {};
     const { result } = renderHook(() => useBookShelf(), { wrapper });
-    expect(result.current).toEqual({ shelf: {}, ready: true });
+    expect(result.current).toEqual({ shelf: {}, pending: [], ready: true });
     expect(getShelf).not.toHaveBeenCalled();
   });
 
@@ -83,6 +95,7 @@ describe('useBookShelf', () => {
     expect(result.current.ready).toBe(false);
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.shelf).toEqual({ a: '2026-12-01T00:00:00Z' });
+    expect(result.current.pending).toEqual([]);
   });
 
   it('is ready (and empty) when the fetch fails, so the page is not stuck', async () => {
@@ -118,9 +131,46 @@ describe('useShelfToggle', () => {
     await waitFor(() => expect(result.current.shelved).toBe(false));
   });
 
-  it('withShelved adds with a stamp and removes', () => {
-    expect(withShelved({}, 'x', true, 'now')).toEqual({ x: 'now' });
-    expect(withShelved({ x: 'now', y: 'then' }, 'x', false, 'now')).toEqual({ y: 'then' });
+  it('withShelved adds with a stamp and removes; withoutPending drops one request', () => {
+    const empty = { shelf: {}, pending: [] };
+    expect(withShelved(empty, 'x', true, 'now')).toEqual({ shelf: { x: 'now' }, pending: [] });
+    expect(withShelved({ shelf: { x: 'now', y: 'then' }, pending: [] }, 'x', false, 'now')).toEqual(
+      {
+        shelf: { y: 'then' },
+        pending: [],
+      },
+    );
+    const p = [
+      { Title: 'A', Author: null, RequestedAt: 't' },
+      { Title: 'A', Author: 'Z', RequestedAt: 't' },
+    ];
+    expect(withoutPending({ shelf: {}, pending: p }, 'A', 'Z').pending).toEqual([p[0]]);
+  });
+
+  it('useRemovePending drops the row at once and tells the server', async () => {
+    pending = [{ Title: 'Salt Road', Author: 'M', RequestedAt: 't' }];
+    vi.mocked(removePendingRequest).mockResolvedValue(undefined);
+    const { result } = renderHook(() => ({ p: useRemovePending(), s: useBookShelf() }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.s.pending).toHaveLength(1));
+    pending = [];
+    act(() => result.current.p.remove({ Title: 'Salt Road', Author: 'M', RequestedAt: 't' }));
+    await waitFor(() => expect(result.current.s.pending).toHaveLength(0));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Removed from your requests'));
+    expect(removePendingRequest).toHaveBeenCalledWith('Salt Road', 'M');
+  });
+
+  it('useRemovePending brings the row back when the server refuses', async () => {
+    pending = [{ Title: 'Salt Road', Author: 'M', RequestedAt: 't' }];
+    vi.mocked(removePendingRequest).mockRejectedValue(new Error('500'));
+    const { result } = renderHook(() => ({ p: useRemovePending(), s: useBookShelf() }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.s.pending).toHaveLength(1));
+    act(() => result.current.p.remove(pending[0]));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Couldn't remove the request"));
+    await waitFor(() => expect(result.current.s.pending).toHaveLength(1));
   });
 });
 
@@ -130,7 +180,9 @@ describe('useShelfSeed', () => {
   it('seeds once per user from past listening and remembers it', async () => {
     renderHook(() => useShelfSeed([book('a'), started, book('n')], {}, true), { wrapper });
     await waitFor(() => expect(addManyToShelf).toHaveBeenCalledWith(['s']));
-    await waitFor(() => expect(client.getQueryData(BOOK_SHELF_KEY)).toMatchObject({ s: 'seeded' }));
+    await waitFor(() =>
+      expect(client.getQueryData(BOOK_SHELF_KEY)).toMatchObject({ shelf: { s: 'seeded' } }),
+    );
     expect(isShelfSeeded('u1')).toBe(true);
   });
 
