@@ -63,7 +63,7 @@ const NAV_PATH: Record<string, RegExp> = {
 
 /** Where a nav label's tab button reads differently from its sidebar link: the
  * phone tab bar says "Books" for the Audiobooks destination. */
-const NAV_TAB_LABEL: Record<string, string> = { Audiobooks: 'Books' };
+const NAV_TAB_LABEL: Record<string, string | RegExp> = { Audiobooks: /^(Books|Your Bookshelf)$/ };
 
 export async function navigate(page: Page, label: string): Promise<void> {
   // Ionic's IonRouterOutlet intermittently DROPS a nav click — the click lands

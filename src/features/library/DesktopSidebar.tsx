@@ -13,6 +13,7 @@ import {
 import { NavLink } from 'react-router-dom';
 import { LibraryList } from './LibraryList';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
+import { useBooksTabLabel } from '../bookshelf/useBooksTabLabel';
 import { isExtensionEnabled } from '../../extensions/flags';
 import { useShellMode } from '../shell/useOfflineShell';
 import { lazy, Suspense } from 'react';
@@ -65,7 +66,11 @@ function navItems(offline: boolean) {
 export function DesktopSidebar() {
   const { collapsed, toggle } = useSidebarCollapsed();
   const offline = useShellMode() === 'offline';
-  const nav = navItems(offline);
+  const booksLabel = useBooksTabLabel();
+  // "Books" becomes "Your Bookshelf" once the server is known to keep one.
+  const nav = navItems(offline).map((n) =>
+    n.testid === 'nav-audiobooks' ? { ...n, label: booksLabel } : n,
+  );
   return (
     <aside
       className={collapsed ? 'sidebar sidebar--collapsed' : 'sidebar'}
