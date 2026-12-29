@@ -12,7 +12,8 @@ Feature: Your Bookshelf
   Scenario: A new reader is sent to Discover instead of being shown the whole catalog
     Given I have not started, finished or shortlisted any book
     When I open the Audiobooks tab
-    Then my bookshelf is empty and invites me to the Discover tab
+    Then the books tab is titled "Your Bookshelf"
+    And my bookshelf is empty and invites me to the Discover tab
     And no book rows are listed
 
   Scenario: Adding a book from Cadence puts it on my bookshelf
