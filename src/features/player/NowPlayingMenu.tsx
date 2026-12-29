@@ -48,7 +48,10 @@ export function NowPlayingMenu({
   });
   const pickButtons = addToPlaylistButtons(playlists, {
     newPlaylist: () => overlay.show('new'),
-    addTo: (pl) => addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist'),
+    addTo: (pl) =>
+      addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist', () =>
+        go(`/playlist/${pl.Id}`),
+      ),
   });
   return (
     <>
@@ -78,6 +81,7 @@ export function NowPlayingMenu({
         open={overlay.open === 'new'}
         onClose={() => overlay.closed('new')}
         itemId={track.Id}
+        onNavigate={onNavigate}
       />
     </>
   );

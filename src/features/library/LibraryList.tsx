@@ -11,6 +11,8 @@ import { usePlaylists } from '../playlists/playlistsApi';
 import { useLikedSongs, useSavedAlbums, useFollowedArtists } from './libraryApi';
 import { useDownloads } from '../downloads/useDownloads';
 import { getRecentPlays } from './recentPlays';
+import { libraryRecency } from './libraryRecency';
+import { getRecentPlaylistAdds } from '../playlists/recentPlaylistAdds';
 import { filterFromSearch, type LibraryFilter } from './libraryRows';
 import { composeLibraryRows, type LibrarySort } from './librarySort';
 import './libraryList.css';
@@ -50,7 +52,7 @@ export function LibraryList() {
     },
     query,
     sort,
-    getRecentPlays(),
+    libraryRecency(getRecentPlays(), getRecentPlaylistAdds()),
   );
 
   return (

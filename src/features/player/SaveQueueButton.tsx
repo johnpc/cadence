@@ -3,6 +3,7 @@ import { IonAlert } from '@ionic/react';
 import { useCreatePlaylistWithItems } from '../playlists/playlistCreate';
 import { useToast } from '../toast/useToast';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
+import { PLAYLIST_NAME_INPUTS } from '../playlists/playlistNameInputs';
 
 /** "Save as playlist" — turns the current queue into a new playlist in one tap
  * (prompts for a name). Renders nothing when the queue is empty. */
@@ -25,7 +26,7 @@ export function SaveQueueButton({ queue }: { queue: JellyfinItem[] }) {
       <IonAlert
         isOpen={open}
         header="Save queue as playlist"
-        inputs={[{ name: 'name', type: 'text', placeholder: 'Playlist name' }]}
+        inputs={PLAYLIST_NAME_INPUTS}
         buttons={[
           { text: 'Cancel', role: 'cancel' },
           {
