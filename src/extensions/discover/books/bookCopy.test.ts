@@ -11,8 +11,10 @@ import {
   grabFailedToast,
   grabToast,
   sourceName,
+  bookMeta,
 } from './bookCopy';
 import { M4B, MP3, SALT_ROAD } from './testBooks';
+import type { DiscoverBook } from './bookDiscoverTypes';
 
 const facts = (over: Partial<typeof SALT_ROAD>) => ({ ...SALT_ROAD, ...over });
 
@@ -128,5 +130,18 @@ describe('bookCopy', () => {
     expect(
       bookGrabBanner({ State: 'Unreachable', Message: 'BookGrab isn’t reachable', Hint: null }),
     ).toBe('Book downloads aren’t working right now — BookGrab isn’t reachable.');
+  });
+});
+
+describe('bookMeta with fields the server omitted', () => {
+  it('treats an undefined rating and reader count as unknown (the plugin drops null keys)', () => {
+    const omitted = {} as Pick<DiscoverBook, 'Rating' | 'Readers'>;
+    expect(bookMeta(omitted)).toBeNull();
+    expect(
+      bookMeta({ Rating: undefined, Readers: 16000 } as unknown as Pick<
+        DiscoverBook,
+        'Rating' | 'Readers'
+      >),
+    ).toBe('16k readers');
   });
 });

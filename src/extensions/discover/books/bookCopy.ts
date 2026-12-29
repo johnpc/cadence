@@ -84,8 +84,10 @@ export function compactCount(n: number): string {
  * neither is. Never part of the status sentence (that is Cadence availability). */
 export function bookMeta(book: Pick<DiscoverBook, 'Rating' | 'Readers'>): string | null {
   const parts: string[] = [];
-  if (book.Rating !== null) parts.push(`★ ${book.Rating.toFixed(1)}`);
-  if (book.Readers !== null && book.Readers > 0) {
+  // The plugin OMITS a null field rather than sending null, so a missing rating or
+  // reader count arrives as undefined — both mean "unknown".
+  if (book.Rating != null) parts.push(`★ ${book.Rating.toFixed(1)}`);
+  if (book.Readers != null && book.Readers > 0) {
     parts.push(`${compactCount(book.Readers)} ${book.Readers === 1 ? 'reader' : 'readers'}`);
   }
   return parts.length ? parts.join(' · ') : null;
