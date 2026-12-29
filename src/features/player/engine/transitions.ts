@@ -5,7 +5,8 @@
  */
 import { hasNext, type QueueState } from '../queue';
 import type { PlayerState, TransportStatus } from './types';
-import type { RepeatMode } from '../types';
+import type { RepeatMode, SleepTimer } from '../types';
+import { SLEEP_FADE_SECONDS } from './sleepTimer';
 
 /** What the UI shows as "playing": local audio running (even while buffering),
  * or the TV playing during a cast. */
@@ -57,12 +58,33 @@ export function nextPlayableIndex(
   return null;
 }
 
+/** The native engine waits this long for the web before advancing itself
+ * (NativeAudioEngine.advanceGrace); the end-of-file sleep window includes it. */
+export const ADVANCE_GRACE_MS = 1500;
+
+/** A file ending now, with this timer armed, is the moment to sleep: an
+ * end-of-chapter timer always; a minute timer whose deadline is within the fade
+ * plus the advance grace. */
+export function sleepEndsHere(timer: SleepTimer, now: number): boolean {
+  if (timer.kind === 'off') return false;
+  if (timer.kind === 'chapter') return true;
+  return timer.endsAt - now <= SLEEP_FADE_SECONDS * 1000 + ADVANCE_GRACE_MS;
+}
+
 /** What a natural end of track does. */
 export type EndedAction = 'sleep' | 'replay' | 'end' | 'advance';
 
-export function endedAction(s: Pick<PlayerState, 'sleep' | 'repeat' | 'queue'>): EndedAction {
-  // "Stop after this track": a natural end pauses and disarms instead of advancing.
-  if (s.sleep === 'track') return 'sleep';
+export function endedAction(
+  s: Pick<PlayerState, 'sleep' | 'repeat' | 'queue'>,
+  now: number = Date.now(),
+): EndedAction {
+  // "Sleep at the end of this chapter/part": its natural end pauses and disarms
+  // instead of advancing (the timer's fade normally lands first; this is the
+  // backstop when the file ends before the deadline). A minute timer about to
+  // fade does the same — a few seconds of the next track before silence is
+  // worse than silence at the boundary. The native engine makes the same call
+  // (SleepFadePolicy.endedAction) so the two agree while the web is suspended.
+  if (sleepEndsHere(s.sleep, now)) return 'sleep';
   if (s.repeat === 'one') return 'replay';
   // Nothing follows (repeat off, no next — Autoplay radio would have appended by
   // now): say so rather than leave playback looking frozen.

@@ -6,7 +6,7 @@
 import type { Store } from '../../../lib/store';
 import type { JellyfinItem } from '../../../lib/jellyfinTypes';
 import type { QueueState } from '../queue';
-import type { RepeatMode, SleepMode } from '../types';
+import type { RepeatMode, SleepTimer } from '../types';
 import type { Rates } from '../playbackPrefs';
 import type { MediaKind } from '../mediaKind';
 
@@ -58,7 +58,7 @@ export interface PlayerState {
   started: boolean;
   /** See {@link PlaybackHealth}. Only real audio clears it. */
   health: PlaybackHealth;
-  sleep: SleepMode;
+  sleep: SleepTimer;
   volume: number;
   /** The speed the element is playing at right now: the current track's kind's
    * entry in `rates`. What the UI, MediaSession and native now-playing read. */
@@ -110,7 +110,10 @@ export interface PlayerCommands {
   seekBy(delta: number): void;
   toggleShuffle(): void;
   cycleRepeat(): void;
-  armSleep(mode: SleepMode): void;
+  /** Arm the sleep timer (`{ kind: 'off' }` cancels). */
+  armSleep(timer: SleepTimer): void;
+  /** Push a running sleep timer's deadline back by N minutes. */
+  extendSleep(minutes: number): void;
   setVolume(volume: number): void;
   nudgeVolume(delta: number): void;
   toggleMute(): void;
@@ -149,6 +152,15 @@ export interface AudioLike {
   removeAttribute(name: string): void;
   addEventListener(type: string, listener: () => void): void;
   removeEventListener(type: string, listener: () => void): void;
+  /**
+   * The element can keep a sleep deadline itself: fade its own volume out over
+   * `fadeSeconds` and pause at `endsAt` (epoch ms) even while this JavaScript
+   * is frozen — the iOS native engine does, because the web process is
+   * suspended at 2 a.m. and a JS timer would never fire. `null` clears it.
+   * When present, the engine hands the deadline over instead of running the
+   * fade here; it then fires `sleeptimer` when it has paused for the timer.
+   */
+  sleepDeadline?(endsAt: number | null, fadeSeconds: number): void;
 }
 
 export type LogFn = (category: string, message: string, fields?: Record<string, string>) => void;
@@ -165,12 +177,15 @@ export interface EngineDeps {
     repeat: RepeatMode;
     volume: number;
     rates: Rates;
+    /** The timer saved by the last run — honoured when still in the future. */
+    sleep: SleepTimer;
   };
   persist: {
     queue(queue: QueueState): void;
     modes(modes: { shuffle: boolean; repeat: RepeatMode }): void;
     volume(volume: number): void;
     rates(rates: Rates): void;
+    sleep(timer: SleepTimer): void;
   };
   /** The src for a track: a local download's blob URL, else the stream URL.
    * Synchronous for the common (streaming) case so play() stays inside the

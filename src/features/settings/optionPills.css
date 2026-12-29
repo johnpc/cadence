@@ -1,30 +1,30 @@
-.sleep {
+.opt-pills {
   display: flex;
   flex-direction: column;
   gap: var(--cad-space-2);
 }
 
-.sleep__title {
+.opt-pills__title {
   margin: 0;
 }
 
-.sleep__row {
+.opt-pills__row {
   display: flex;
   flex-direction: column;
   gap: var(--cad-space-1);
 }
 
-.sleep__row-label {
+.opt-pills__row-label {
   margin: 0;
 }
 
-.sleep__options {
+.opt-pills__options {
   display: flex;
   flex-wrap: wrap;
   gap: var(--cad-space-2);
 }
 
-.sleep__option {
+.opt-pills__option {
   border: 1px solid var(--cad-text-tertiary);
   background: var(--cad-surface);
   color: var(--cad-text-secondary);
@@ -36,7 +36,7 @@
   cursor: pointer;
 }
 
-.sleep__option--active {
+.opt-pills__option--active {
   background: var(--cad-accent);
   color: var(--cad-on-accent);
   border-color: var(--cad-accent);

@@ -16,12 +16,14 @@ import { nativeAudioImpl } from '../player/engine/nativeAudioRegistry';
  */
 export function useWidgetDeepLink(): void {
   const history = useHistory();
-  const { playQueue } = usePlayer();
+  const { playQueue, armSleep } = usePlayer();
   // The player context hands out a new `playQueue` identity on re-render (e.g.
   // when the session resolves). The effect must not re-run on that: a deep link
   // waiting for the session would be dropped by the cleanup's `alive = false`.
   const playQueueRef = useRef(playQueue);
   playQueueRef.current = playQueue;
+  const armSleepRef = useRef(armSleep);
+  armSleepRef.current = armSleep;
   useEffect(() => {
     let alive = true;
     const playQueue: typeof playQueueRef.current = (tracks, index) =>
@@ -46,6 +48,17 @@ export function useWidgetDeepLink(): void {
           if (env.autoplay) {
             simulatorAutoplay = true;
             route('cadence://play');
+          }
+          // The sleep-timer validation (scripts/ios-sleep-timer-sim.sh) asks for a
+          // timer the way a listener would set one — through the engine, which
+          // hands the deadline to native — so the whole chain is what is proven.
+          if (env.sleepSeconds && env.sleepSeconds > 0) {
+            armSleepRef.current({ kind: 'minutes', endsAt: Date.now() + env.sleepSeconds * 1000 });
+          }
+          // An end-of-chapter timer: the placeholder deadline is corrected to the
+          // playing file's end by the chapter sync the moment its duration is known.
+          if (env.sleepChapter) {
+            armSleepRef.current({ kind: 'chapter', endsAt: Date.now() + 3_600_000 });
           }
         })
         .catch(() => undefined);

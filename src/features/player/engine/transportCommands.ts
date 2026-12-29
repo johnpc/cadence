@@ -3,7 +3,9 @@ import { prevAction } from '../prevAction';
 import { mediaKind } from '../mediaKind';
 import { clampRate, clampVolume } from '../playbackPrefs';
 import { isCasting, isPlayingState } from './transitions';
-import type { SleepMode } from '../types';
+import type { SleepTimer } from '../types';
+import { createSleepScheduler } from './sleepScheduler';
+import { extendTimer, restoreTimer, SLEEP_OFF, sleepDue } from './sleepTimer';
 import type { EngineCore } from './core';
 import type { OfflineRecovery } from './offlineRecovery';
 import type { PlayerCommands } from './types';
@@ -29,17 +31,39 @@ type TransportCommands = Omit<
 export function transportCommands(
   core: EngineCore,
   offline?: OfflineRecovery,
-): TransportCommands & { dispose(): void } {
+): TransportCommands & { dispose(): void; sleepFired(): void } {
   const { deps, get, patch, setQueue } = core;
   const { audio, cast, log } = deps;
   const ignore = () => undefined;
-  let sleepTimer: ReturnType<typeof setTimeout> | null = null;
   let premute = 1;
+
+  /** The sleep timer ran out: silence, then clear it and put the level back so
+   * the next play is at the listener's volume. A deliberate pause, so an OS
+   * interruption-resume nudge will not wake it. */
+  const sleepFired = () => {
+    const was = get().sleep;
+    const wasPlaying = !audio.paused;
+    if (was.kind === 'off' && !wasPlaying) return;
+    log('sleep', 'sleep timer paused playback', { kind: was.kind, wasPlaying: String(wasPlaying) });
+    // Clear the state first: the pause below raises a 'pause' event, and a pause
+    // at a due deadline is itself read as the timer going off. Pause BEFORE the
+    // scheduler clears (clearing restores the level — silence first, then level).
+    patch({ sleep: SLEEP_OFF });
+    deps.persist.sleep(SLEEP_OFF);
+    c.pause();
+    sleep.clear();
+    sleep.restoreVolume();
+    // Only something that was playing is worth announcing: a timer restored on
+    // a paused relaunch just goes away.
+    if (was.kind !== 'off' && wasPlaying) deps.notify('Sleep timer paused playback');
+  };
+  const sleep = createSleepScheduler(audio, () => get().volume, sleepFired);
 
   const c: TransportCommands = {
     stop: () => {
       if (cast.connected()) void cast.stop().catch(ignore);
       patch({ intent: false });
+      c.armSleep(SLEEP_OFF);
       setQueue(q.EMPTY_QUEUE);
     },
     toggle: () => {
@@ -85,6 +109,9 @@ export function transportCommands(
     resume: () => {
       const s = get();
       if (!s.queue.tracks.length || isCasting(s.status)) return;
+      // The sleep timer went off while the web was frozen (the native engine
+      // paused for it): this nudge must not undo that — finish the timer instead.
+      if (sleepDue(s.sleep, Date.now())) return sleepFired();
       if (core.playRequested()) return;
       void audio.play().catch(ignore);
     },
@@ -103,18 +130,13 @@ export function transportCommands(
       const max = Number.isFinite(audio.duration) ? audio.duration : audio.currentTime + delta;
       audio.currentTime = Math.max(0, Math.min(audio.currentTime + delta, max));
     },
-    armSleep: (mode: SleepMode) => {
-      if (sleepTimer) clearTimeout(sleepTimer);
-      sleepTimer = null;
-      const next: SleepMode = mode === 'track' ? 'track' : mode && mode > 0 ? mode : null;
+    armSleep: (timer: SleepTimer) => {
+      const next = restoreTimer(timer, Date.now());
       patch({ sleep: next });
-      if (typeof next !== 'number') return;
-      sleepTimer = setTimeout(() => {
-        sleepTimer = null;
-        c.pause();
-        patch({ sleep: null });
-      }, next * 60_000);
+      deps.persist.sleep(next);
+      sleep.arm(next);
     },
+    extendSleep: (minutes) => c.armSleep(extendTimer(get().sleep, minutes, Date.now())),
     setVolume: (volume) => {
       const v = clampVolume(volume);
       patch({ volume: v });
@@ -140,5 +162,7 @@ export function transportCommands(
       deps.persist.rates(rates);
     },
   };
-  return { ...c, dispose: () => c.armSleep(null) };
+  // A timer saved by the last run (still ahead) starts counting at once.
+  if (get().sleep.kind !== 'off') sleep.arm(get().sleep);
+  return { ...c, sleepFired, dispose: () => sleep.clear() };
 }

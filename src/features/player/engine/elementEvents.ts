@@ -13,6 +13,8 @@ export interface ElementHandlers {
   duration(seconds: number): void;
   ended(): void;
   error(): void;
+  /** The element paused itself for the sleep deadline it was handed. */
+  sleepFired(): void;
 }
 
 /**
@@ -67,6 +69,7 @@ export function bindElementEvents(audio: AudioLike, h: ElementHandlers, log: Log
     ['seeking', () => h.seek(audio.currentTime)],
     ['loadedmetadata', () => h.duration(Number.isFinite(audio.duration) ? audio.duration : 0)],
     ['ended', () => h.ended()],
+    ['sleeptimer', () => h.sleepFired()],
     [
       'error',
       () => {

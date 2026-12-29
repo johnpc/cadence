@@ -59,6 +59,7 @@ const EVENTS = [
   'error',
   'loadstart',
   'emptied',
+  'sleeptimer',
 ] as const;
 
 export function createNativeAudioElement(
@@ -255,6 +256,11 @@ export function createNativeAudioElement(
     },
     onTrackChange(cb) {
       trackChange = cb;
+    },
+    // Native keeps the deadline: at 2 a.m. this web view is suspended and no JS
+    // timer fires, but AVPlayer's volume can still be faded and paused there.
+    sleepDeadline(endsAt, fadeSeconds) {
+      void plugin.setSleepTimer({ endsAt, fadeSeconds }).catch(ignore);
     },
     async resync() {
       const before = state;

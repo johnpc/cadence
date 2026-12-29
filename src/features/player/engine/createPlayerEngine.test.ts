@@ -250,13 +250,13 @@ describe('end of track', () => {
     expect(deps.persist.modes).toHaveBeenLastCalledWith({ shuffle: false, repeat: 'one' });
   });
 
-  it('"stop after this track" pauses and disarms instead of advancing', () => {
+  it('"sleep at the end of this chapter" pauses and disarms when the file ends first', () => {
     const { engine, audio } = startedEngine();
     engine.playQueue(ab(), 0);
-    engine.armSleep('track');
+    engine.armSleep({ kind: 'chapter', endsAt: Date.now() + 60_000 });
     audio.finish();
     expect(engine.state.get().queue.index).toBe(0);
-    expect(engine.state.get()).toMatchObject({ sleep: null, intent: false });
+    expect(engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, intent: false });
   });
 });
 
@@ -622,30 +622,152 @@ describe('casting', () => {
 describe('sleep timer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-28T22:00:00Z'));
+  });
+  const minutes = (n: number) => ({ kind: 'minutes' as const, endsAt: Date.now() + n * 60_000 });
+
+  it('fades the last 10 s, pauses at the deadline, clears, restores the level and says so', () => {
+    const { engine, audio, deps } = startedEngine({ volume: 0.8 });
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(5));
+    expect(engine.state.get().sleep).toEqual(minutes(5));
+    expect(deps.persist.sleep).toHaveBeenLastCalledWith(minutes(5));
+    vi.advanceTimersByTime(4 * 60_000 + 49_000);
+    expect(audio.volume).toBe(0.8); // not yet fading
+    vi.advanceTimersByTime(6_000); // 5 s into the fade: half the level
+    expect(audio.volume).toBeGreaterThan(0.3);
+    expect(audio.volume).toBeLessThan(0.5);
+    vi.advanceTimersByTime(5_500);
+    expect(engine.state.get()).toMatchObject({
+      sleep: { kind: 'off' },
+      status: 'paused',
+      intent: false,
+    });
+    expect(audio.paused).toBe(true);
+    expect(audio.volume).toBe(0.8); // the next play is at the listener's level
+    expect(engine.state.get().volume).toBe(0.8);
+    expect(deps.persist.sleep).toHaveBeenLastCalledWith({ kind: 'off' });
+    expect(deps.notify).toHaveBeenCalledWith('Sleep timer paused playback');
   });
 
-  it('pauses after the armed minutes and clears', () => {
-    const { engine } = startedEngine();
+  it('re-arming replaces the deadline; off cancels; a past deadline is off', () => {
+    const { engine, audio } = startedEngine();
     engine.playQueue(ab(), 0);
-    engine.armSleep(5);
-    expect(engine.state.get().sleep).toBe(5);
-    vi.advanceTimersByTime(5 * 60_000);
-    expect(engine.state.get()).toMatchObject({ sleep: null, status: 'paused' });
-  });
-
-  it('re-arming resets the countdown; null or junk cancels', () => {
-    const { engine } = startedEngine();
-    engine.playQueue(ab(), 0);
-    engine.armSleep(5);
+    engine.armSleep(minutes(5));
     vi.advanceTimersByTime(4 * 60_000);
-    engine.armSleep(5);
+    engine.armSleep(minutes(5));
     vi.advanceTimersByTime(4 * 60_000);
     expect(engine.state.get().status).toBe('playing');
-    engine.armSleep(null);
+    engine.armSleep({ kind: 'off' });
     vi.advanceTimersByTime(10 * 60_000);
     expect(engine.state.get().status).toBe('playing');
-    engine.armSleep(-3);
-    expect(engine.state.get().sleep).toBeNull();
+    expect(audio.volume).toBe(1);
+    engine.armSleep({ kind: 'minutes', endsAt: Date.now() - 1 });
+    expect(engine.state.get().sleep).toEqual({ kind: 'off' });
+  });
+
+  it('cancelling mid-fade puts the level back at once', () => {
+    const { engine, audio } = startedEngine({ volume: 0.6 });
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(1));
+    vi.advanceTimersByTime(55_000);
+    expect(audio.volume).toBeLessThan(0.6);
+    engine.armSleep({ kind: 'off' });
+    expect(audio.volume).toBe(0.6);
+    vi.advanceTimersByTime(10_000);
+    expect(engine.state.get().status).toBe('playing');
+  });
+
+  it('+15 min pushes the deadline back; a chapter timer becomes a minute timer', () => {
+    const { engine } = startedEngine();
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(5));
+    engine.extendSleep(15);
+    expect(engine.state.get().sleep).toEqual(minutes(20));
+    engine.armSleep({ kind: 'chapter', endsAt: Date.now() + 30_000 });
+    engine.extendSleep(15);
+    expect(engine.state.get().sleep).toEqual({ kind: 'minutes', endsAt: Date.now() + 930_000 });
+    engine.armSleep({ kind: 'off' });
+    engine.extendSleep(15);
+    expect(engine.state.get().sleep).toEqual({ kind: 'off' });
+  });
+
+  it('a timer saved by the last run still counts down; one already past is dropped', () => {
+    const live = startedEngine({ queue: startQueue(ab()), sleep: minutes(2) });
+    live.engine.play();
+    expect(live.engine.state.get().sleep).toEqual(minutes(2));
+    vi.advanceTimersByTime(2 * 60_000 + 500);
+    expect(live.engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, status: 'paused' });
+
+    const stale = startedEngine({
+      queue: startQueue(ab()),
+      sleep: { kind: 'minutes', endsAt: Date.now() - 5_000 },
+    });
+    expect(stale.engine.state.get().sleep).toEqual({ kind: 'off' });
+  });
+
+  it('a restored timer that fires on a paused relaunch clears quietly — no toast', () => {
+    const { engine, deps } = startedEngine({ queue: startQueue(ab()), sleep: minutes(1) });
+    // Restored queues load PAUSED; nothing is playing when the deadline arrives.
+    expect(engine.state.get().status).toBe('paused');
+    vi.advanceTimersByTime(60_500);
+    expect(engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, intent: false });
+    expect(deps.persist.sleep).toHaveBeenLastCalledWith({ kind: 'off' });
+    expect(deps.notify).not.toHaveBeenCalled();
+  });
+
+  it('a minute timer never stops the queue advancing; stop() clears the timer', () => {
+    const { engine, audio, deps } = startedEngine();
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(30));
+    audio.finish();
+    expect(engine.state.get().queue.index).toBe(1);
+    engine.stop();
+    expect(engine.state.get().sleep).toEqual({ kind: 'off' });
+    expect(deps.persist.sleep).toHaveBeenLastCalledWith({ kind: 'off' });
+  });
+
+  it('an interruption-resume nudge at a due deadline finishes the timer instead of playing', () => {
+    // The native engine paused for the timer while the web was frozen; on
+    // return the foreground nudge must not undo it.
+    const { engine, audio } = startedEngine();
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(5));
+    // Freeze the JS clock's timers (nothing fired), jump the wall clock past the deadline.
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    audio.paused = true;
+    engine.resume();
+    expect(audio.paused).toBe(true);
+    expect(engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, intent: false });
+  });
+
+  it("an element's own pause at a due deadline is read as the timer going off", () => {
+    const { engine, audio } = startedEngine();
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(5));
+    vi.setSystemTime(Date.now() + 6 * 60_000);
+    audio.pause(); // native paused; the mirror re-fires 'pause' on resync
+    expect(engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, intent: false });
+  });
+
+  it('hands the deadline to an element that keeps it itself, and does not fade there', () => {
+    const platform = fakePlatform({ volume: 0.9 });
+    const deadlines: Array<[number | null, number]> = [];
+    platform.audio.sleepDeadline = (endsAt, fade) => deadlines.push([endsAt, fade]);
+    const engine = createPlayerEngine(platform.deps);
+    engine.start();
+    engine.playQueue(ab(), 0);
+    engine.armSleep(minutes(1));
+    expect(deadlines).toEqual([[Date.now() + 60_000, 10]]);
+    vi.advanceTimersByTime(58_000);
+    expect(platform.audio.volume).toBe(0.9); // native fades, not us
+    // Native pauses and announces it; the engine finishes the timer.
+    platform.audio.paused = true;
+    platform.audio.fire('sleeptimer');
+    expect(engine.state.get()).toMatchObject({ sleep: { kind: 'off' }, intent: false });
+    expect(deadlines.at(-1)).toEqual([null, 10]);
+    engine.armSleep({ kind: 'off' });
+    expect(deadlines.at(-1)).toEqual([null, 10]);
   });
 });
 

@@ -211,3 +211,13 @@
   gap: var(--cad-space-1);
   color: var(--cad-accent-text);
 }
+
+/* The running sleep timer's mark on the mini-player, before the artist line. */
+.npbar__sleep {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--cad-space-1);
+  color: var(--cad-accent-text);
+  font-size: var(--cad-text-sm);
+  vertical-align: -0.1em;
+}

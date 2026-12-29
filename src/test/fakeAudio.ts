@@ -34,6 +34,9 @@ export class FakeAudio implements AudioLike {
    */
   playability: 'live' | 'dead' | 'always-dead' = 'live';
   loads = 0;
+  /** Set by a test to stand in for an element that keeps the sleep deadline
+   * itself (the iOS native engine); absent, the engine runs the fade. */
+  sleepDeadline?: (endsAt: number | null, fadeSeconds: number) => void;
   private handlers = new Map<string, Set<() => void>>();
 
   play(): Promise<void> {

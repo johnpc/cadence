@@ -16,6 +16,8 @@ export interface NativeAudioState {
   currentId?: string;
   error?: number;
   queueIndex?: number;
+  /** The sleep deadline native holds (epoch ms), when one is armed. */
+  sleepEndsAt?: number;
   event?: string;
 }
 
@@ -45,15 +47,25 @@ export interface NativeAudioPlugin {
   setVolume(o: { volume: number }): Promise<NativeAudioState>;
   unload(): Promise<NativeAudioState>;
   getState(): Promise<NativeAudioState>;
+  /** Hand native the sleep deadline (epoch ms; null clears): it fades its own
+   * volume over `fadeSeconds` and pauses at the deadline even while the web is
+   * suspended, then emits a `sleeptimer` state event. */
+  setSleepTimer(o: { endsAt: number | null; fadeSeconds: number }): Promise<NativeAudioState>;
   setQueue(o: { items: NativeQueueItem[]; index: number }): Promise<void>;
   setReporting(o: {
     apiBase?: string;
     headers?: Record<string, string>;
     userId?: string;
   }): Promise<void>;
-  /** Simulator validation support: whether this is the simulator, and whether the
-   * launch asked for the liked songs to start playing at boot. */
-  getEnvironment(): Promise<{ simulator: boolean; autoplay: boolean }>;
+  /** Simulator validation support: whether this is the simulator, whether the
+   * launch asked for the liked songs to start playing at boot, and (sleep-timer
+   * check) a sleep timer to arm, in seconds from now. */
+  getEnvironment(): Promise<{
+    simulator: boolean;
+    autoplay: boolean;
+    sleepSeconds?: number;
+    sleepChapter?: boolean;
+  }>;
   /** Take (and forget) the plays the native reporter could not deliver — a
    * Start the server never took, or an audiobook position — so the web's play
    * outbox records them once the server answers again. */

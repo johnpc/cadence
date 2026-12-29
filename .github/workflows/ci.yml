@@ -182,6 +182,9 @@ jobs:
             ios-smoke-output/xcodebuild.log
             ios-smoke-output/native-playing.png
             ios-smoke-output/native-after-background.png
+            ios-smoke-output/sleep-playing.png
+            ios-smoke-output/sleep-after-background.png
+            ios-smoke-output/sleep-chapter-after-background.png
             ios-smoke-output/uitest.log
             ios-smoke-output/uitest-shots/
           if-no-files-found: warn

@@ -14,7 +14,8 @@ describe('playerContextValue', () => {
       canNext: false,
     });
     engine.playQueue([track('a'), track('b')], 1);
-    engine.armSleep('track');
+    const sleep = { kind: 'chapter' as const, endsAt: Date.now() + 60_000 };
+    engine.armSleep(sleep);
     const v = playerContextValue(engine.state.get(), engine);
     expect(v).toMatchObject({
       isPlaying: true,
@@ -22,11 +23,12 @@ describe('playerContextValue', () => {
       canPrev: true,
       canNext: false,
       queueIndex: 1,
-      sleepMode: 'track',
+      sleep,
       volume: 1,
       rate: 1,
     });
     expect(v.current?.Id).toBe('b');
     expect(v.stop).toBe(engine.stop);
+    expect(v.extendSleep).toBe(engine.extendSleep);
   });
 });

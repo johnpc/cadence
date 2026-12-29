@@ -11,7 +11,7 @@ import { isAudiobook } from '../audiobook/isAudiobook';
 import { SpeedControl } from '../audiobook/SpeedControl';
 import { FullPlayerFooter } from './FullPlayerFooter';
 import { CastingBanner } from '../cast/CastingBanner';
-import { SleepIndicator } from './SleepIndicator';
+import { SleepButton } from './SleepButton';
 import { PlaybackFailedHint } from './PlaybackFailedHint';
 import { NextUpHint } from './NextUpHint';
 import { PlayerControls } from './PlayerControls';
@@ -45,18 +45,18 @@ export function FullPlayer({ open, onClose }: { open: boolean; onClose: () => vo
       <div className="fullplayer" data-testid="full-player">
         <AmbientBackground item={p.current} />
         {/* One header row tucked right under the status bar / Dynamic Island: close
-            chevron, the "Playing from" caption, and a balancing spacer. The grabber
-            floats over its top edge; the whole row is the swipe-down zone. */}
+            chevron, the "Playing from" caption, and the sleep timer (a moon, or the
+            countdown while one runs). The grabber floats over its top edge; the
+            whole row is the swipe-down zone. */}
         <div className="fullplayer__grab" data-testid="full-player-grab" {...dismiss}>
           <span className="fullplayer__grab-handle" aria-hidden="true" />
           <button className="fullplayer__close" onClick={onClose} aria-label="Close player">
             <IonIcon icon={chevronDown} />
           </button>
           <PlayingFrom trackId={p.current?.Id} onNavigate={onClose} />
-          <span className="fullplayer__grab-spacer" aria-hidden="true" />
+          <SleepButton />
         </div>
         <CastingBanner />
-        <SleepIndicator />
         <div className="fullplayer__art" data-testid="full-player-art" {...swipe}>
           <TrackArt item={p.current} size={280} />
         </div>
