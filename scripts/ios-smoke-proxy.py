@@ -7,7 +7,8 @@ WKWebView content is invisible to the accessibility tree, and Jellyfin does not 
 individual requests. Every request becomes one JSON line in the log:
 
   {"t": <epoch>, "method": "GET", "path": "/Users/<id>/Items/Latest", "status": 200,
-   "device": "<DeviceId from the Authorization header>", "ids": ["<item ids in a JSON reply>"]}
+   "device": "<DeviceId from the Authorization header>", "ids": ["<item ids in a JSON reply>"],
+   "item": "<ItemId of a playback report>", "paused": <IsPaused of a Progress report, else null>}
 
 Query strings are dropped from the log (they carry the ApiKey). Stdlib only.
 
@@ -49,6 +50,16 @@ def request_item(body):
     return data.get("ItemId", "") if isinstance(data, dict) and isinstance(data.get("ItemId"), str) else ""
 
 
+def request_paused(body):
+    """A Progress report's IsPaused (sound advancing or not), or None when absent.
+    A paused track keeps reporting, flagged — "no Progress" no longer means paused."""
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    return data.get("IsPaused") if isinstance(data, dict) and isinstance(data.get("IsPaused"), bool) else None
+
+
 def make_handler(upstream, log):
     up = urllib.parse.urlsplit(upstream)
 
@@ -62,6 +73,7 @@ def make_handler(upstream, log):
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else None
             self.request_item = request_item(body) if body else ""
+            self.request_paused = request_paused(body) if body else None
             # No Accept-Encoding upstream: an uncompressed reply is what lets record()
             # read the item ids out of it (WKWebView asks for gzip).
             drop = HOP_BY_HOP | {"host", "accept-encoding"}
@@ -104,6 +116,7 @@ def make_handler(upstream, log):
                 "device": m.group(1) if m else "",
                 "ids": item_ids(json_body) if json_body else [],
                 "item": getattr(self, "request_item", ""),
+                "paused": getattr(self, "request_paused", None),
             }
             with open(log, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")
