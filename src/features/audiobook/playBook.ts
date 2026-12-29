@@ -1,6 +1,7 @@
 import { setPlayContext } from '../player/playContext';
 import type { Book } from './groupBooks';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
+import { ensureShelved } from '../bookshelf/shelfAutoAdd';
 
 /** The slice of the player we need to start a book — kept minimal so both the
  * row and the detail page (and their tests) can pass a stub. */
@@ -19,4 +20,6 @@ export function playBook(player: BookPlayer, book: Book, index = 0): void {
     tracks: book.parts,
   });
   player.playQueue(book.parts, index);
+  // A book you start is yours: it joins your bookshelf (no-op without the plugin).
+  ensureShelved(book.id);
 }

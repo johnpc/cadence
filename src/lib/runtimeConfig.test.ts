@@ -11,6 +11,7 @@ import {
   bookBookmarksEnabled,
   bookScoresEnabled,
   bookDiscoverEnabled,
+  bookShelfEnabled,
   bookGrabEnabled,
   marlinProxyEnabled,
   signupUrl,
@@ -186,6 +187,16 @@ describe('bookScoresEnabled', () => {
     expect(bookScoresEnabled()).toBe(false);
     window.__CADENCE_CONFIG__ = { bookScores: true };
     expect(bookScoresEnabled()).toBe(true);
+  });
+});
+
+describe('bookShelfEnabled', () => {
+  it('is false with no config and true only for an explicit true', () => {
+    expect(bookShelfEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookShelf: 'yes' as unknown as boolean };
+    expect(bookShelfEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookShelf: true };
+    expect(bookShelfEnabled()).toBe(true);
   });
 });
 

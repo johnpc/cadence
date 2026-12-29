@@ -21,6 +21,8 @@ export function BookListBody({
   query,
   focus,
   onFocused,
+  shelf = false,
+  otherMatches = 0,
 }: {
   books: Book[];
   sort: BookSort;
@@ -31,6 +33,12 @@ export function BookListBody({
   focus: string | null;
   /** Called once that series has been landed on, so the focus is dropped. */
   onFocused: () => void;
+  /** The list is the user's bookshelf (headings say so; a fruitless search
+   * reads "Nothing on your bookshelf matches"). */
+  shelf?: boolean;
+  /** How many books a search found elsewhere on Cadence — the "Not on Cadence?
+   * Add it" prompt waits until BOTH tiers are empty. */
+  otherMatches?: number;
 }) {
   const seriesOf = useSeriesResolver();
   const searching = query.trim().length > 0;
@@ -39,9 +47,10 @@ export function BookListBody({
   if (!searching && sort === 'series') {
     return <SeriesSections books={books} seriesOf={seriesOf} focus={focus} onFocused={onFocused} />;
   }
+  const nothing = searching && books.length === 0;
   return (
-    <section>
-      <h2 className="cad-headline">{sectionTitle(searching, filter, hideFinished)}</h2>
+    <section data-testid={shelf ? 'bookshelf-results' : undefined}>
+      <h2 className="cad-headline">{sectionTitle(searching, filter, hideFinished, shelf)}</h2>
       {/* The reading log keeps its dates under any sort or search; the
           A–Z rail is for browsing the whole library, not the log. */}
       <AudiobookSections
@@ -49,12 +58,12 @@ export function BookListBody({
         indexed={!searching && sort === 'alpha' && !log}
         dated={log}
       />
-      {searching && books.length === 0 && (
+      {nothing && (
         <p className="cad-meta" data-testid="audiobook-no-matches">
-          No audiobooks match “{query.trim()}”.
+          {shelf ? 'Nothing on your bookshelf matches' : 'No audiobooks match'} “{query.trim()}”.
         </p>
       )}
-      <BooksSearchEmptyExtras query={query} show={searching && books.length === 0} />
+      <BooksSearchEmptyExtras query={query} show={nothing && otherMatches === 0} />
     </section>
   );
 }

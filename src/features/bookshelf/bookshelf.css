@@ -1,0 +1,95 @@
+/* The empty bookshelf: an invitation, centred, with the Discover call to action
+   as the one bold thing and the catalog link under it in meta type. */
+.bookshelf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cad-space-3);
+  padding: var(--cad-space-8) var(--cad-space-4);
+  text-align: center;
+}
+
+.bookshelf-empty__icon {
+  font-size: var(--cad-icon-2xl);
+  color: var(--cad-text-tertiary);
+}
+
+.bookshelf-empty__text {
+  margin: 0;
+  max-width: 34em;
+  color: var(--cad-text-secondary);
+  font-size: var(--cad-text-lg);
+  line-height: 1.45;
+}
+
+/* The Discover link wraps the sentence and adds its own pill underneath. */
+.bookshelf-empty__cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cad-space-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.bookshelf-empty__cta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-2);
+  min-height: 44px;
+  padding: 0 var(--cad-space-5);
+  border-radius: var(--cad-radius-pill);
+  background: var(--cad-accent);
+  color: var(--cad-on-accent);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 700;
+}
+
+.bookshelf-empty__browse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-2);
+  min-height: 44px;
+  color: var(--cad-text-secondary);
+  text-decoration: none;
+}
+
+.bookshelf-empty__browse:hover {
+  color: var(--cad-text);
+}
+
+/* "Browse everything on Cadence · 219 books": a full-width quiet row with a
+   chevron, like a settings row — present, never loud. */
+.browse-cadence {
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-3);
+  min-height: 52px;
+  margin: var(--cad-space-4) 0;
+  padding: var(--cad-space-2) var(--cad-space-3);
+  border-radius: var(--cad-radius-card);
+  background: var(--cad-surface);
+  color: var(--cad-text-secondary);
+  font-size: var(--cad-text-base);
+  text-decoration: none;
+}
+
+.browse-cadence:hover {
+  color: var(--cad-text);
+  background: var(--cad-surface-2);
+}
+
+.browse-cadence ion-icon {
+  font-size: var(--cad-icon-sm);
+  flex-shrink: 0;
+}
+
+.browse-cadence__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.cadence-catalog__intro {
+  margin: 0 0 var(--cad-space-3);
+}

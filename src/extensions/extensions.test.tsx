@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../lib/runtimeConfig', () => ({
@@ -32,7 +33,11 @@ vi.mock('../lib/sessionStore', () => ({ getSession: () => session.value }));
 import { isExtensionEnabled } from './flags';
 import { bookDiscoverEnabled } from '../lib/runtimeConfig';
 import { musicGrabberConfigured } from '../lib/musicGrabberStore';
-import { BooksSearchEmptyExtras, DiscoverBooksButton } from './slots/BooksExtras';
+import {
+  BooksSearchEmptyExtras,
+  DiscoverBooksButton,
+  DiscoverBooksLink,
+} from './slots/BooksExtras';
 import { SearchEmptyExtras } from './slots/SearchEmptyExtras';
 import { PlaylistExtras } from './slots/PlaylistExtras';
 import { SettingsExtras } from './slots/SettingsExtras';
@@ -50,6 +55,33 @@ describe('extensions', () => {
     vi.mocked(bookDiscoverEnabled).mockReturnValue(true);
     expect(isExtensionEnabled('bookDiscover')).toBe(true);
     expect(isExtensionEnabled('bookGrab')).toBe(true);
+    vi.mocked(bookDiscoverEnabled).mockReturnValue(false);
+  });
+
+  it('the Discover books link falls back to plain copy where books are not discoverable', () => {
+    const off = render(
+      <MemoryRouter>
+        <DiscoverBooksLink fallback={<p>no discover</p>}>
+          <p>go discover</p>
+        </DiscoverBooksLink>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('no discover')).toBeInTheDocument();
+    expect(screen.queryByTestId('bookshelf-discover-link')).toBeNull();
+    off.unmount();
+    vi.mocked(bookDiscoverEnabled).mockReturnValue(true);
+    render(
+      <MemoryRouter>
+        <DiscoverBooksLink fallback={<p>no discover</p>}>
+          <p>go discover</p>
+        </DiscoverBooksLink>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('bookshelf-discover-link')).toHaveAttribute(
+      'href',
+      '/discover/books',
+    );
+    expect(screen.getByText('Go to Discover')).toBeInTheDocument();
     vi.mocked(bookDiscoverEnabled).mockReturnValue(false);
   });
 

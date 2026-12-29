@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BookHeader } from './BookHeader';
 import { renderWithProviders, stubPlayer } from '../../test/renderWithProviders';
+import { markConfigHydrated } from '../../lib/pluginConfigHydration';
 
 vi.mock('./useBookScores', () => ({ useBookScore: vi.fn(() => null) }));
 import { useBookScore } from './useBookScores';
@@ -45,6 +46,15 @@ describe('BookHeader', () => {
     renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
     expect(screen.getByTestId('book-finished-toggle')).toHaveAccessibleName('Mark as finished');
     expect(screen.getByTestId('book-wanted-toggle')).toHaveAccessibleName('Add to Want to read');
+  });
+
+  it('with a bookshelf, the shortlist button is the shelf toggle', () => {
+    window.__CADENCE_CONFIG__ = { bookShelf: true };
+    markConfigHydrated();
+    renderWithProviders(<BookHeader book={unstarted} />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-shelf-toggle')).toHaveAccessibleName('Add to your bookshelf');
+    expect(screen.queryByTestId('book-wanted-toggle')).toBeNull();
+    window.__CADENCE_CONFIG__ = {};
   });
 
   it('shows the finish date with a way to change it, only once finished', () => {

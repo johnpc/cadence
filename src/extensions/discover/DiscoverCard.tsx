@@ -28,7 +28,7 @@ export function CardArt({
 }
 
 /** The green button kinds: they change what's on Cadence / in Your Library. */
-const PRIMARY = new Set(['add', 'look', 'follow']);
+const PRIMARY = new Set(['add', 'look', 'follow', 'shelve']);
 
 /** Every Discover card: art + title (tap opens, when it has a page), a KICKER
  * (where it comes from), a STATUS sentence (where it stands with Cadence — wraps,

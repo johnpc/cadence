@@ -12,10 +12,13 @@ export function AudiobookSections({
   books,
   indexed,
   dated = false,
+  addable = false,
 }: {
   books: Book[];
   indexed: boolean;
   dated?: boolean;
+  /** Catalog rows: each carries an add-to-bookshelf control. */
+  addable?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const sections = indexed ? letterSections(books) : [];
@@ -23,7 +26,7 @@ export function AudiobookSections({
     return (
       <>
         {books.map((book) => (
-          <BookRow key={book.id} book={book} dated={dated} />
+          <BookRow key={book.id} book={book} dated={dated} addable={addable} />
         ))}
       </>
     );
@@ -47,7 +50,7 @@ export function AudiobookSections({
             {s.letter}
           </h3>
           {s.books.map((book) => (
-            <BookRow key={book.id} book={book} dated={dated} />
+            <BookRow key={book.id} book={book} dated={dated} addable={addable} />
           ))}
         </section>
       ))}
