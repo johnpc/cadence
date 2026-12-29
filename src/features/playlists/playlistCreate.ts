@@ -5,13 +5,24 @@ import {
   getPlaylistItems,
 } from '../../lib/jellyfinPlaylists';
 import { PLAYLISTS_KEY } from './playlistsApi';
+import { touchPlaylistAdd } from './recentPlaylistAdds';
 
-/** Create a playlist; refreshes the list on success. */
+/** A playlist you JUST made is the one you're about to fill: stamp it as
+ * recently used so it sits first in the "Add to playlist" picker and at the
+ * top of Your Library's recents — not buried under years of other playlists. */
+function rememberNewPlaylist(id: string): void {
+  touchPlaylistAdd(id, Date.now());
+}
+
+/** Create a playlist; refreshes the list on success. Resolves to the new id. */
 export function useCreatePlaylist() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: string) => createPlaylist(name),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY }),
+    onSuccess: (id) => {
+      rememberNewPlaylist(id);
+      void queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY });
+    },
   });
 }
 
@@ -21,7 +32,10 @@ export function useCreatePlaylistWithItems() {
   return useMutation({
     mutationFn: ({ name, itemIds }: { name: string; itemIds: string[] }) =>
       createPlaylistWithItems(name, itemIds),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY }),
+    onSuccess: (id) => {
+      rememberNewPlaylist(id);
+      void queryClient.invalidateQueries({ queryKey: PLAYLISTS_KEY });
+    },
   });
 }
 

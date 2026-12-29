@@ -1,8 +1,9 @@
 import { IonAlert, IonButton, IonIcon } from '@ionic/react';
 import { createOutline } from 'ionicons/icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRenamePlaylist } from './playlistsApi';
 import { nextPlaylistName } from './renameName';
+import { playlistRenameInputs } from './playlistNameInputs';
 import { useToast } from '../toast/useToast';
 
 /** A pencil button + prompt to rename a playlist, prefilled with the current
@@ -17,6 +18,8 @@ export function RenamePlaylistButton({
   const rename = useRenamePlaylist(playlistId);
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  // Stable across re-renders (see playlistNameInputs) so typing isn't wiped.
+  const inputs = useMemo(() => playlistRenameInputs(currentName), [currentName]);
   return (
     <>
       <IonButton
@@ -29,7 +32,7 @@ export function RenamePlaylistButton({
       <IonAlert
         isOpen={open}
         header="Rename playlist"
-        inputs={[{ name: 'name', type: 'text', value: currentName, placeholder: 'Playlist name' }]}
+        inputs={inputs}
         buttons={[
           { text: 'Cancel', role: 'cancel' },
           {
