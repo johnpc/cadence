@@ -11,9 +11,25 @@ export function effectiveBookFilter(stored: BookFilter, index: ReadAlongIndex): 
   return stored === 'readalong' && index.ready === 0 ? 'all' : stored;
 }
 
-export function applyBookFilter(books: Book[], filter: BookFilter, index: ReadAlongIndex): Book[] {
+/** Narrow the list to one view. On a bookshelf (`shelf`) every book listed is
+ * already the user's, so "Want to read" means the shelved books not yet
+ * started; without one it is the old shortlist (the book's favorite). */
+export function applyBookFilter(
+  books: Book[],
+  filter: BookFilter,
+  index: ReadAlongIndex,
+  shelf = false,
+): Book[] {
   if (filter === 'all') return books;
-  if (filter === 'wanted') return books.filter(isWanted);
+  if (filter === 'wanted') {
+    return shelf ? books.filter((b) => !bookProgress(b).started) : books.filter(isWanted);
+  }
+  if (filter === 'reading') {
+    return books.filter((b) => {
+      const p = bookProgress(b);
+      return p.started && !p.completed;
+    });
+  }
   if (filter === 'finished') return books.filter((b) => bookProgress(b).completed);
   return books.filter((b) => statusOf(index, b) === 'ready');
 }

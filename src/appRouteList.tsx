@@ -32,6 +32,7 @@ const ROUTES: AppRoute[] = [
     element: <L.AudiobooksPage />,
     offline: <L.OfflineBooksPage />,
   },
+  { key: 'audiobooks-cadence', path: '/audiobooks/cadence', element: <L.CadenceBooksPage /> },
   {
     key: 'audiobook',
     path: '/audiobook/:id',

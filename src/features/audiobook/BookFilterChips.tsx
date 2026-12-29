@@ -4,6 +4,7 @@ import type { BookFilter } from './bookFilterStore';
 const FILTERS: { value: BookFilter; label: string; needsReadAlong?: boolean }[] = [
   { value: 'all', label: 'All' },
   { value: 'wanted', label: 'Want to read' },
+  { value: 'reading', label: 'Reading' },
   { value: 'finished', label: 'Finished' },
   { value: 'readalong', label: 'Read along', needsReadAlong: true },
 ];
@@ -13,7 +14,7 @@ function chipClass(on: boolean): string {
 }
 
 /** The chips atop the Books tab (same chips as Your Library): one view — All,
- * the Want to read shortlist, Finished (the reading log), or (when a
+ * the Want to read shortlist, Reading (under way), Finished (the reading log), or (when a
  * Storyteller bridge has books ready) Read along — plus a Hide finished toggle
  * that drops books with every part played from both sections. Hide finished is
  * meaningless in the Finished view, so it steps aside there. */

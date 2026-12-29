@@ -30,6 +30,7 @@ interface PluginConfigResponse {
   BookScores?: boolean;
   BookDiscover?: boolean;
   BookGrab?: boolean;
+  BookShelf?: boolean;
 }
 
 /** Merge a string value into the config only when it's non-empty AND not already
@@ -53,7 +54,8 @@ function fillFlag(
     | 'bookBookmarks'
     | 'bookScores'
     | 'bookDiscover'
-    | 'bookGrab',
+    | 'bookGrab'
+    | 'bookShelf',
   value?: boolean,
 ): void {
   if (value === true && !config[key]) config[key] = true;
@@ -88,6 +90,7 @@ export async function hydratePluginConfig(): Promise<void> {
     fillFlag(config, 'bookScores', res.BookScores);
     fillFlag(config, 'bookDiscover', res.BookDiscover);
     fillFlag(config, 'bookGrab', res.BookGrab);
+    fillFlag(config, 'bookShelf', res.BookShelf);
   } catch {
     /* no plugin / offline / unauthenticated — keep existing config */
   } finally {

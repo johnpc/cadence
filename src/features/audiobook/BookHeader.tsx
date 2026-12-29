@@ -16,6 +16,8 @@ import { MarkFinishedButton } from './MarkFinishedButton';
 import { FinishedDateButton } from './FinishedDateButton';
 import { finishedLabel } from './finishedDate';
 import { WantToReadButton } from './WantToReadButton';
+import { ShelfToggleButton } from '../bookshelf/ShelfToggleButton';
+import { useBookShelfEnabled } from '../bookshelf/useBookShelf';
 import { BookmarkHereButton } from './BookmarkHereButton';
 import { bookmarkCount } from './bookmarkText';
 import { useBookBookmarks, useBookBookmarksEnabled } from './useBookBookmarks';
@@ -46,6 +48,7 @@ export function BookHeader({ book }: { book: Book }) {
   // With a series resolved the heading drops the series text ("Low Water", not
   // "Low Water (Tidewater, Book 2)") — the series line right below says it once.
   const series = useBookSeries(book);
+  const shelf = useBookShelfEnabled();
 
   return (
     <GradientHeader item={book.book}>
@@ -76,9 +79,9 @@ export function BookHeader({ book }: { book: Book }) {
             <IonIcon slot="start" icon={started ? playSkipForward : play} />
             {started ? 'Resume' : 'Play'}
           </IonButton>
-          {/* Shortlists the book (favorites its first part) — the Want to read chip
-            on the Books tab shows exactly these. */}
-          <WantToReadButton book={book} />
+          {/* With a bookshelf: add to / remove from it. Otherwise shortlists the book
+            (favorites its first part) — the Want to read chip shows exactly these. */}
+          {shelf ? <ShelfToggleButton book={book} /> : <WantToReadButton book={book} />}
           {/* Marks every part played: the book reads "Finished", leaves Continue
             listening, and hides behind the Hide finished chip. */}
           <MarkFinishedButton book={book} />

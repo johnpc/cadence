@@ -9,6 +9,14 @@ describe('sectionTitle', () => {
     expect(sectionTitle(false, 'finished', false)).toBe('Finished audiobooks');
     expect(sectionTitle(false, 'all', true)).toBe('Unfinished audiobooks');
     expect(sectionTitle(false, 'all', false)).toBe('All audiobooks');
+    expect(sectionTitle(false, 'reading', false)).toBe('Reading now');
+  });
+
+  it('names the bookshelf when the list is one', () => {
+    expect(sectionTitle(false, 'all', false, true)).toBe('Your bookshelf');
+    expect(sectionTitle(false, 'all', true, true)).toBe('Your bookshelf · unfinished');
+    expect(sectionTitle(true, 'all', false, true)).toBe('On your bookshelf');
+    expect(sectionTitle(false, 'finished', false, true)).toBe('Finished audiobooks');
   });
 });
 
@@ -19,5 +27,6 @@ describe('emptyCopy', () => {
     expect(emptyCopy('finished', false).title).toBe('No finished books yet');
     expect(emptyCopy('all', true).title).toBe('All finished');
     expect(emptyCopy('all', false).title).toBe('No audiobooks');
+    expect(emptyCopy('reading', false).title).toBe('Nothing under way');
   });
 });

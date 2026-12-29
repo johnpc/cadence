@@ -2,6 +2,7 @@ import { useHistory } from 'react-router-dom';
 import { CardShelf } from './CardShelf';
 import { DailyMixShelf } from './DailyMixShelf';
 import { SongShelves } from './SongShelves';
+import { ContinueReadingShelf } from '../bookshelf/ContinueReadingShelf';
 import { useHomeShelves } from './useHomeShelves';
 export { useHomeShelves } from './useHomeShelves';
 import { usePlayItem, useShuffleItem } from '../player/usePlayItem';
@@ -38,6 +39,8 @@ export function HomeShelves({ shelves }: { shelves: ReturnType<typeof useHomeShe
           onPrefetch={prefetch}
         />
       )}
+      {/* The books you are in the middle of — Home's one books shelf. */}
+      <ContinueReadingShelf />
       <CardShelf
         title="Recently added"
         items={albums.albums}

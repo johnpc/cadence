@@ -12,7 +12,7 @@ import type {
 } from './discoverTypes';
 
 /** What the card's one button does. `null` = no button (a badge instead). */
-export type CardActionKind = 'open' | 'play' | 'add' | 'look' | 'follow';
+export type CardActionKind = 'open' | 'play' | 'add' | 'look' | 'follow' | 'shelve';
 
 export interface CardAction {
   kind: CardActionKind;

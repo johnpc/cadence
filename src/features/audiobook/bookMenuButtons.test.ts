@@ -7,6 +7,7 @@ const actions = (over: Partial<BookMenuActions> = {}): BookMenuActions => ({
   started: false,
   toggleWanted: vi.fn(),
   wanted: false,
+  shelf: false,
   toggleFinished: vi.fn(),
   finished: false,
   clearProgress: null,
@@ -29,6 +30,11 @@ describe('bookMenuButtons', () => {
       'Share',
       'Cancel',
     ]);
+  });
+
+  it('speaks of your bookshelf when the server keeps one', () => {
+    expect(labels(actions({ shelf: true }))[1]).toBe('Add to your bookshelf');
+    expect(labels(actions({ shelf: true, wanted: true }))[1]).toBe('Remove from your bookshelf');
   });
 
   it('labels follow the state', () => {

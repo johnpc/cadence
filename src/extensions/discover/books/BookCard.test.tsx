@@ -8,6 +8,17 @@ import { markBookAdding } from './bookOverrides';
 import { HARBOR_WINDS, SALT_ROAD } from './testBooks';
 import type { AddBookActions } from './useAddBook';
 
+let shelfOn = false;
+let shelved = false;
+const shelfToggle = vi.fn();
+vi.mock('../../../features/bookshelf/useBookShelf', () => ({
+  useBookShelfEnabled: () => shelfOn,
+  useShelfToggle: () => ({ shelved, toggle: shelfToggle, busy: false }),
+}));
+vi.mock('../../../features/bookshelf/useShelfBookId', () => ({
+  useShelfBookId: (id: string | null) => id,
+}));
+
 function Where() {
   const { pathname } = useLocation();
   return <p data-testid="where">{pathname}</p>;
@@ -57,6 +68,21 @@ describe('BookCard', () => {
     expect(screen.getByTestId('discover-action')).toHaveTextContent('Open');
     fireEvent.click(screen.getByTestId('discover-action'));
     expect(screen.getByTestId('where')).toHaveTextContent('/audiobook/harbor-winds-abcdef12');
+  });
+
+  it('with a bookshelf, a book on Cadence offers Add to bookshelf, then says it is on yours', () => {
+    shelfOn = true;
+    renderWithProviders(<BookCard book={HARBOR_WINDS} context="trending" actions={actions()} />);
+    expect(screen.getByTestId('discover-status')).toHaveTextContent('Already on Cadence');
+    expect(screen.getByTestId('discover-action')).toHaveTextContent('Add to bookshelf');
+    fireEvent.click(screen.getByTestId('discover-action'));
+    expect(shelfToggle).toHaveBeenCalled();
+    shelved = true;
+    renderWithProviders(<BookCard book={HARBOR_WINDS} context="trending" actions={actions()} />);
+    expect(screen.getAllByTestId('discover-status')[1]).toHaveTextContent('On your bookshelf');
+    expect(screen.getAllByTestId('discover-action')[1]).toHaveTextContent('Open');
+    shelfOn = false;
+    shelved = false;
   });
 
   it('while BookGrab is unwell the button reads Can’t add right now and is disabled', () => {

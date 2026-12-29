@@ -35,6 +35,18 @@ const multi: Book = {
 };
 
 describe('BookRow', () => {
+  it('a catalog row carries an add-to-bookshelf control named for the book', () => {
+    renderWithProviders(<BookRow book={single} addable />, { player: stubPlayer() });
+    expect(screen.getByTestId('book-row-shelf')).toHaveAccessibleName(
+      'Add Blade Runner to your bookshelf',
+    );
+  });
+
+  it('a plain row has no inline shelf control', () => {
+    renderWithProviders(<BookRow book={single} />, { player: stubPlayer() });
+    expect(screen.queryByTestId('book-row-shelf')).toBeNull();
+  });
+
   it('shows the title and author', () => {
     renderWithProviders(<BookRow book={single} />, { player: stubPlayer() });
     expect(screen.getByText('Blade Runner')).toBeInTheDocument();
