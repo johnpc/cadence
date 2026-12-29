@@ -1,4 +1,8 @@
-import { AddableTrackRow } from './AddableTrackRow';
+import { IonIcon } from '@ionic/react';
+import { addCircleOutline, closeOutline } from 'ionicons/icons';
+import { Link } from 'react-router-dom';
+import { TrackArt } from '../player/TrackArt';
+import { artistLine } from '../player/playerFormat';
 import { usePlaylistRecs } from './usePlaylistRecs';
 import { useInView } from '../../lib/useInView';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
@@ -26,13 +30,38 @@ export function RecommendedSongs({
     <section className="playlist-recs" data-testid="playlist-recs">
       <h2 className="cad-headline playlist-recs__title">Recommended songs to add</h2>
       {recommendations.map((track) => (
-        <AddableTrackRow
+        <div
+          className="playlist-rec"
+          data-testid="playlist-rec"
+          data-track-id={track.Id}
           key={track.Id}
-          track={track}
-          onAdd={addRec}
-          onDismiss={dismissRecommendation}
-          testId="playlist-rec"
-        />
+        >
+          <Link className="playlist-rec__info" to={`/song/${track.Id}`}>
+            <TrackArt item={track} size={44} />
+            <span className="playlist-rec__meta">
+              <span className="playlist-rec__name">{track.Name}</span>
+              <span className="playlist-rec__artist cad-meta">{artistLine(track)}</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            className="playlist-rec__add"
+            data-testid="rec-add"
+            aria-label={`Add ${track.Name}`}
+            onClick={() => addRec(track)}
+          >
+            <IonIcon icon={addCircleOutline} />
+          </button>
+          <button
+            type="button"
+            className="playlist-rec__dismiss"
+            data-testid="rec-dismiss"
+            aria-label={`Dismiss ${track.Name}`}
+            onClick={() => dismissRecommendation(track)}
+          >
+            <IonIcon icon={closeOutline} />
+          </button>
+        </div>
       ))}
     </section>
   );

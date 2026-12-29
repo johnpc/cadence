@@ -21,20 +21,13 @@ describe('addToPlaylistWithToast', () => {
       { playlistId: 'pl1', itemId: 't1' },
       expect.any(Object),
     );
-    expect(toast).toHaveBeenCalledWith('Added to Chill', undefined);
-  });
-
-  it('puts a "View" button on the success toast that opens the playlist', () => {
-    const toast = vi.fn();
-    const onView = vi.fn();
-    addToPlaylistWithToast(fakeAdd('success'), toast, 'pl1', 't1', 'Chill', onView);
-    expect(toast).toHaveBeenCalledWith('Added to Chill', { label: 'View', onPress: onView });
+    expect(toast).toHaveBeenCalledWith('Added to Chill');
   });
 
   it('toasts failure — never a false success — when the add errors', () => {
     const toast = vi.fn();
-    addToPlaylistWithToast(fakeAdd('error'), toast, 'pl1', 't1', 'Chill', vi.fn());
+    addToPlaylistWithToast(fakeAdd('error'), toast, 'pl1', 't1', 'Chill');
     expect(toast).toHaveBeenCalledWith("Couldn't add to Chill");
-    expect(toast).not.toHaveBeenCalledWith('Added to Chill', expect.anything());
+    expect(toast).not.toHaveBeenCalledWith('Added to Chill');
   });
 });

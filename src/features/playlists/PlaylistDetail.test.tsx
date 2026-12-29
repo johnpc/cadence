@@ -124,33 +124,10 @@ describe('PlaylistDetail', () => {
     expect(playQueue).toHaveBeenCalledWith(tracks, 0);
   });
 
-  it('an empty playlist you own opens straight into the song finder, not a dead end', async () => {
-    vi.mocked(getPlaylistItems).mockResolvedValue([]);
-    renderDetail();
-    expect(await screen.findByTestId('playlist-finder')).toBeInTheDocument();
-    expect(screen.getByText("Let's find something for your playlist")).toBeInTheDocument();
-    expect(screen.getByTestId('playlist-title')).toHaveTextContent('My Playlist');
-    expect(screen.queryByTestId('load-empty')).not.toBeInTheDocument();
-  });
-
-  it("shows the empty state for someone else's empty playlist (nothing to add to)", async () => {
-    vi.mocked(getItem).mockResolvedValue({
-      Id: 'p1',
-      Name: 'Community Mix',
-      Type: 'Playlist',
-      CanDelete: false,
-    });
+  it('shows an empty state for an empty playlist', async () => {
     vi.mocked(getPlaylistItems).mockResolvedValue([]);
     renderDetail();
     await waitFor(() => expect(screen.getByTestId('load-empty')).toBeInTheDocument());
-    expect(screen.queryByTestId('playlist-finder')).not.toBeInTheDocument();
-  });
-
-  it('a playlist you own with songs offers "Add songs"', async () => {
-    vi.mocked(getPlaylistItems).mockResolvedValue(tracks);
-    renderDetail();
-    await screen.findByText('PL Track A');
-    expect(screen.getByTestId('playlist-finder-open')).toBeInTheDocument();
   });
 
   it('offers a delete-playlist action', async () => {
@@ -182,7 +159,6 @@ describe('PlaylistDetail', () => {
     renderDetail();
     expect(await screen.findByTestId('clone-playlist')).toBeInTheDocument();
     expect(screen.queryByTestId('delete-playlist')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('playlist-finder-open')).not.toBeInTheDocument();
     // The row menu has no "Remove from this playlist" for a playlist you can't edit.
     await userEvent.click((await screen.findAllByTestId('add-to-playlist'))[0]);
     expect(screen.queryByText('Remove from this playlist')).not.toBeInTheDocument();
