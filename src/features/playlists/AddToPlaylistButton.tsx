@@ -1,6 +1,5 @@
 import { IonActionSheet, IonIcon } from '@ionic/react';
 import { ellipsisHorizontal } from 'ionicons/icons';
-import { useHistory } from 'react-router-dom';
 import { usePlaylists } from './playlistsApi';
 import { addToPlaylistWithToast } from './addWithToast';
 import { addToPlaylistButtons } from './trackMenuButtons';
@@ -20,7 +19,6 @@ export function AddToPlaylistButton({ track, edit }: { track: JellyfinItem; edit
   const overlay = useOverlay<'menu' | 'pick' | 'new'>();
   const { playlists } = usePlaylists();
   const toast = useToast();
-  const history = useHistory();
   const { buttons, add } = useTrackMenuActions(track, () => overlay.show('pick'), edit);
 
   const pickButtons = addToPlaylistButtons(
@@ -29,9 +27,7 @@ export function AddToPlaylistButton({ track, edit }: { track: JellyfinItem; edit
       newPlaylist: () => overlay.show('new'),
       addTo: (pl) => {
         touchPlaylistAdd(pl.Id, Date.now()); // bubble this playlist up next time
-        addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist', () =>
-          history.push(`/playlist/${pl.Id}`),
-        );
+        addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist');
       },
     },
     getRecentPlaylistAdds(),
