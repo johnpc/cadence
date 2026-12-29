@@ -127,6 +127,13 @@ describe('BookRow', () => {
     renderWithProviders(<BookRow book={started} />, { player: stubPlayer() });
     expect(screen.getByTestId('book-row-progress')).toBeInTheDocument();
     expect(screen.getByText(/25% ·/)).toBeInTheDocument();
+    // The book's length (summed run time) sits before the progress.
+    expect(screen.getByTestId('book-row-length')).toHaveTextContent('17m');
+  });
+
+  it('shows no length when no part reports a run time', () => {
+    renderWithProviders(<BookRow book={multi} />, { player: stubPlayer() });
+    expect(screen.queryByTestId('book-row-length')).not.toBeInTheDocument();
   });
 
   it('shows the user’s stars at the end of the meta line when the book is rated', () => {

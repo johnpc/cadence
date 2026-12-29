@@ -20,6 +20,9 @@ export interface DiscoverBook {
   Year: number | null;
   /** yyyy-MM-dd when the source knows the day (Hardcover), for "New release · Dec 12". */
   ReleaseDate?: string | null;
+  /** The audiobook's length in seconds (Hardcover audio_seconds); null or absent
+   * when unknown. */
+  AudioSeconds?: number | null;
   /** Hardcover readers (users_count). */
   Readers: number | null;
   /** 0–5 (shown with one decimal). */

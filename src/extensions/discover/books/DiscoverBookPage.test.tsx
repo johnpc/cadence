@@ -65,7 +65,9 @@ describe('DiscoverBookPage', () => {
     expect(screen.getByTestId('discover-book-kicker')).toHaveTextContent('Book · 2024');
     expect(screen.getByTestId('discover-book-title')).toHaveTextContent('The Salt Road');
     expect(screen.getByTestId('discover-book-author')).toHaveTextContent('by Mira Castellan');
-    expect(screen.getByTestId('discover-book-meta')).toHaveTextContent('★ 4.4 · 16k readers');
+    expect(screen.getByTestId('discover-book-meta')).toHaveTextContent(
+      '10h 30m · ★ 4.4 · 16k readers',
+    );
     expect(screen.getByTestId('discover-book-genres').children).toHaveLength(3);
     expect(screen.getByTestId('discover-book-status')).toHaveTextContent('Not on Cadence yet');
     expect(screen.getByText('about: A road of salt.')).toBeInTheDocument();

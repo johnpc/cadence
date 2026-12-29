@@ -13,6 +13,7 @@ import {
   sourceName,
 } from './bookCopy';
 import { M4B, MP3, SALT_ROAD } from './testBooks';
+import type { DiscoverBook } from './bookDiscoverTypes';
 
 const facts = (over: Partial<typeof SALT_ROAD>) => ({ ...SALT_ROAD, ...over });
 
@@ -84,8 +85,11 @@ describe('bookCopy', () => {
     expect(bookAddState(true, undefined)).toBe('enabled'); // health unknown yet → optimistic
   });
 
-  it('the meta line: one-decimal rating and compact readers, only what is known', () => {
-    expect(bookMeta(SALT_ROAD)).toBe('★ 4.4 · 16k readers');
+  it('the meta line: length first, one-decimal rating, compact readers — only what is known', () => {
+    expect(bookMeta(SALT_ROAD)).toBe('10h 30m · ★ 4.4 · 16k readers');
+    expect(bookMeta({ ...SALT_ROAD, AudioSeconds: null })).toBe('★ 4.4 · 16k readers');
+    expect(bookMeta({ ...SALT_ROAD, AudioSeconds: undefined })).toBe('★ 4.4 · 16k readers');
+    expect(bookMeta({ AudioSeconds: 2_700, Rating: null, Readers: null })).toBe('45m');
     expect(bookMeta({ Rating: 3, Readers: null })).toBe('★ 3.0');
     expect(bookMeta({ Rating: null, Readers: 1 })).toBe('1 reader');
     expect(bookMeta({ Rating: null, Readers: 0 })).toBeNull();
@@ -128,5 +132,18 @@ describe('bookCopy', () => {
     expect(
       bookGrabBanner({ State: 'Unreachable', Message: 'BookGrab isn’t reachable', Hint: null }),
     ).toBe('Book downloads aren’t working right now — BookGrab isn’t reachable.');
+  });
+});
+
+describe('bookMeta with fields the server omitted', () => {
+  it('treats an undefined rating and reader count as unknown (the plugin drops null keys)', () => {
+    const omitted = {} as Pick<DiscoverBook, 'Rating' | 'Readers'>;
+    expect(bookMeta(omitted)).toBeNull();
+    expect(
+      bookMeta({ Rating: undefined, Readers: 16000 } as unknown as Pick<
+        DiscoverBook,
+        'Rating' | 'Readers'
+      >),
+    ).toBe('16k readers');
   });
 });

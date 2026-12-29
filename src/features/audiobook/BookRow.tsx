@@ -14,11 +14,12 @@ import { useBookActions } from './useBookActions';
 import { useBookRating } from './useBookRatings';
 import { useBookScore } from './useBookScores';
 import { BookMetaText } from './BookMetaText';
+import { audioLengthLabel, bookTotalSeconds } from './bookLength';
 import { BookRowTitle } from './BookRowTitle';
 import './bookRow.css';
 
 /** One book in the audiobook library: a roomy row — 60 px cover, title, then an
- * author · ★ community score · parts · progress line ("42% · 3h left" / "Finished") ending in the
+ * author · ★ community score · length ("10h 30m") · parts · progress line ("42% · 3h left" / "Finished") ending in the
  * book's state marks (your star rating, Want to read bookmark, download badge). The row SHOWS
  * state; it acts through one "…" menu (play/resume, Want to read, mark
  * finished, set finished date, clear progress, download, share) so nothing on
@@ -78,6 +79,7 @@ export function BookRow({
             <BookMetaText
               author={author}
               score={score}
+              length={audioLengthLabel(bookTotalSeconds(book))}
               parts={book.parts.length}
               progressLabel={progressLabel}
             />

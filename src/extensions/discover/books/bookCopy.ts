@@ -4,6 +4,7 @@
  * Books library, "Add to Cadence" = pick an edition via BookGrab, sources are
  * named ("Trending on Hardcover" / "Trending on Open Library", editions "via
  * BookGrab"). */
+import { audioLengthLabel } from '../../../features/audiobook/bookLength';
 import { releaseDateLabel, type CardAction, type CardCopy } from '../discoverCopy';
 import type { BookEdition, BookGrabStatus, DiscoverBook } from './bookDiscoverTypes';
 
@@ -80,12 +81,19 @@ export function compactCount(n: number): string {
   return `${rounded}${unit}`;
 }
 
-/** "★ 4.4 · 16k readers" under the author — only the parts known; null when
- * neither is. Never part of the status sentence (that is Cadence availability). */
-export function bookMeta(book: Pick<DiscoverBook, 'Rating' | 'Readers'>): string | null {
+/** "10h 30m · ★ 4.4 · 16k readers" under the author — the length first (the
+ * same "Xh Ym" the Books tab speaks), then only the parts known; null when
+ * nothing is. Never part of the status sentence (that is Cadence availability). */
+export function bookMeta(
+  book: Pick<DiscoverBook, 'Rating' | 'Readers'> & Partial<Pick<DiscoverBook, 'AudioSeconds'>>,
+): string | null {
   const parts: string[] = [];
-  if (book.Rating !== null) parts.push(`★ ${book.Rating.toFixed(1)}`);
-  if (book.Readers !== null && book.Readers > 0) {
+  const length = audioLengthLabel(book.AudioSeconds);
+  if (length) parts.push(length);
+  // The plugin OMITS a null field rather than sending null, so a missing rating or
+  // reader count arrives as undefined — both mean "unknown".
+  if (book.Rating != null) parts.push(`★ ${book.Rating.toFixed(1)}`);
+  if (book.Readers != null && book.Readers > 0) {
     parts.push(`${compactCount(book.Readers)} ${book.Readers === 1 ? 'reader' : 'readers'}`);
   }
   return parts.length ? parts.join(' · ') : null;

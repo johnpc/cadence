@@ -1,5 +1,5 @@
 import { durationWords } from '../player/playerFormat';
-import { hoursMinutes } from './bookProgressLabel';
+import { audioLengthLabel, bookTotalSeconds } from './bookLength';
 import type { Book } from './groupBooks';
 
 /** A labelled fact for the book detail info block (e.g. "Length" → "12 hr 4 min"). */
@@ -23,9 +23,9 @@ export function formatBookDate(iso: string | undefined): string {
 /** The book's total run time across all parts, as words ("12 hr 4 min"), or ''
  * when no part reports a duration. */
 function bookLength(book: Book): string {
-  const ticks = book.parts.reduce((sum, p) => sum + (p.RunTimeTicks ?? 0), 0);
-  if (ticks <= 0) return '';
-  return durationWords(Math.round(ticks / 10_000_000 / 60));
+  const seconds = bookTotalSeconds(book);
+  if (seconds <= 0) return '';
+  return durationWords(Math.round(seconds / 60));
 }
 
 /** The book header's one meta line — "12h 9m · 3 parts · 65% · 4h 14m left ·
@@ -33,8 +33,7 @@ function bookLength(book: Book): string {
  * when unknown or uninteresting (a single part, not started yet, nothing
  * bookmarked). `extra` is any trailing fact the page wants to add. */
 export function bookHeaderMeta(book: Book, progressLabel: string | null, extra = ''): string {
-  const ticks = book.parts.reduce((sum, p) => sum + (p.RunTimeTicks ?? 0), 0);
-  const length = ticks > 0 ? hoursMinutes(ticks / 10_000_000) : '';
+  const length = audioLengthLabel(bookTotalSeconds(book)) ?? '';
   const parts = book.parts.length > 1 ? `${book.parts.length} parts` : '';
   return [length, parts, progressLabel ?? '', extra].filter(Boolean).join(' · ');
 }
