@@ -9,7 +9,8 @@ import type { BooleanFlag } from './runtimeConfigTypes';
 /** A runtime-config boolean flag — true only for an explicit `true` (guards
  * against truthy strings an injected config might carry). */
 function configFlag(key: BooleanFlag): boolean {
-  return window.__CADENCE_CONFIG__?.[key] === true;
+  // Plain-module callers (the player engine's tests run in Node) have no window.
+  return typeof window !== 'undefined' && window.__CADENCE_CONFIG__?.[key] === true;
 }
 
 /** A safe http(s) URL from a runtime-config field, or null when unset/invalid.
@@ -121,4 +122,11 @@ export function bookGrabEnabled(): boolean {
  * nothing is counted and nothing is sent. */
 export function telemetryEnabled(): boolean {
   return configFlag('telemetry');
+}
+
+/** True when the CadenceConfig plugin stores per-user bookshelves. Gates the
+ * Books tab's bookshelf mode (your books vs. everything on Cadence) and every
+ * add-to-bookshelf control. */
+export function bookShelfEnabled(): boolean {
+  return configFlag('bookShelf');
 }

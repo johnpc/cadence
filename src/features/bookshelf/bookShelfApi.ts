@@ -1,0 +1,50 @@
+/**
+ * The CadenceConfig plugin's per-user bookshelf (`/Cadence/Books/Shelf`), as
+ * typed fetchers. "Cadence" is every audiobook on the server; "your bookshelf"
+ * is the ones THIS user added. The plugin scopes every call to the signed-in
+ * user from the token — there is no userId on the wire. A book is keyed by its
+ * first part's item id (`Book.id`). Wire shapes are the plugin's (PascalCase).
+ */
+import { request } from '../../lib/jellyfinFetch';
+
+/** One shelved book as the plugin returns it. */
+export interface ShelfRecord {
+  ItemId: string;
+  AddedAt: string;
+}
+
+/** Book id → when it was added (ISO-8601). The client's whole view of the shelf. */
+export type Shelf = Readonly<Record<string, string>>;
+
+/** Fold the plugin's list into a lookup by book id. */
+export function indexShelf(records: readonly ShelfRecord[]): Shelf {
+  const out: Record<string, string> = {};
+  for (const r of records) out[r.ItemId] = r.AddedAt;
+  return out;
+}
+
+/** Everything on the signed-in user's bookshelf. */
+export async function getShelf(): Promise<Shelf> {
+  const res = await request<{ Books?: ShelfRecord[] }>('/Cadence/Books/Shelf');
+  return indexShelf(res.Books ?? []);
+}
+
+/** Put a book on the user's bookshelf (a no-op server-side when already there). */
+export async function addToShelf(bookId: string): Promise<void> {
+  await request(`/Cadence/Books/${encodeURIComponent(bookId)}/Shelf`, { method: 'PUT' });
+}
+
+/** Take a book off the user's bookshelf (a no-op server-side when absent). */
+export async function removeFromShelf(bookId: string): Promise<void> {
+  await request(`/Cadence/Books/${encodeURIComponent(bookId)}/Shelf`, { method: 'DELETE' });
+}
+
+/** Put many books on the shelf in one write (the one-time seeding from past
+ * listening); returns the whole shelf as now stored. */
+export async function addManyToShelf(bookIds: readonly string[]): Promise<Shelf> {
+  const res = await request<{ Books?: ShelfRecord[] }>('/Cadence/Books/Shelf', {
+    method: 'POST',
+    body: { ItemIds: bookIds },
+  });
+  return indexShelf(res.Books ?? []);
+}

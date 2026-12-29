@@ -45,6 +45,21 @@ describe('applyBookFilter', () => {
     expect(effectiveBookFilter('wanted', EMPTY_INDEX)).toBe('wanted');
   });
 
+  it('on a bookshelf, wanted means shelved but not started', () => {
+    const started = {
+      id: 's',
+      title: 's',
+      parts: [
+        { Id: 's', RunTimeTicks: 6_000_000_000, UserData: { PlaybackPositionTicks: 900_000_000 } },
+      ],
+      book: { Id: 's' },
+    } as unknown as Book;
+    expect(applyBookFilter([book('a'), started], 'wanted', index, true).map((b) => b.id)).toEqual([
+      'a',
+    ]);
+    expect(applyBookFilter([book('a'), started], 'reading', index).map((b) => b.id)).toEqual(['s']);
+  });
+
   it('readalong keeps only the ready ones', () => {
     expect(applyBookFilter(books, 'readalong', index).map((b) => b.id)).toEqual(['a']);
   });
@@ -63,9 +78,18 @@ describe('applyBookFilter: finished', () => {
   const half = {
     id: 'half',
     title: 'half',
-    parts: [{ Id: 'h1', UserData: { Played: true } }, { Id: 'h2' }],
+    parts: [
+      { Id: 'h1', RunTimeTicks: 600_000_000, UserData: { Played: true } },
+      { Id: 'h2', RunTimeTicks: 600_000_000 },
+    ],
     book: { Id: 'h1' },
   } as unknown as Book;
+
+  it('reading drops the finished ones', () => {
+    expect(applyBookFilter([half, done], 'reading', EMPTY_INDEX).map((b) => b.id)).toEqual([
+      'half',
+    ]);
+  });
 
   it('keeps only the books with every part played', () => {
     expect(

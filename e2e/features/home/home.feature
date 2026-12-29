@@ -64,3 +64,12 @@ Feature: Home recommendations
     When I play the playlist
     And I open the Home tab
     Then I see a "Jump back in" shelf
+
+  Scenario: A book under way shows up on Home under Continue reading
+    Given the book "Harbor Winds" is a third of the way through
+    And I am signed in
+    When I open the Home tab
+    Then I see a "Continue reading" shelf
+    And the Continue reading shelf shows "Harbor Winds"
+    When I open "Harbor Winds" from Continue reading
+    Then I see the book "Harbor Winds"

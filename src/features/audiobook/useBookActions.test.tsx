@@ -27,6 +27,12 @@ const playQueue = vi.fn();
 vi.mock('../player/usePlayer', () => ({ usePlayer: () => ({ playQueue }) }));
 const toast = vi.fn();
 vi.mock('../toast/useToast', () => ({ useToast: () => toast }));
+const shelfToggle = vi.fn();
+let shelfOn = false;
+vi.mock('../bookshelf/useBookShelf', () => ({
+  useBookShelfEnabled: () => shelfOn,
+  useShelfToggle: () => ({ shelved: true, toggle: shelfToggle, busy: false }),
+}));
 const shareItem = vi.hoisted(() => vi.fn());
 vi.mock('../share/shareLink', () => ({ shareItem, shareOrigin: () => 'https://x' }));
 
@@ -88,5 +94,17 @@ describe('useBookActions', () => {
     renderHook(() => useBookActions(fresh)).result.current.share();
     expect(shareItem).toHaveBeenCalledWith(fresh.book, 'https://x');
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Link copied'));
+  });
+
+  it('with a bookshelf, the shortlist control is the shelf', () => {
+    shelfOn = true;
+    likeToggle.mockClear();
+    const { result } = renderHook(() => useBookActions(fresh));
+    expect(result.current.shelf).toBe(true);
+    expect(result.current.wanted).toBe(true);
+    result.current.toggleWanted();
+    expect(shelfToggle).toHaveBeenCalled();
+    expect(likeToggle).not.toHaveBeenCalled();
+    shelfOn = false;
   });
 });

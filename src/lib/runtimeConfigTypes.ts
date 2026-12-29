@@ -79,6 +79,12 @@ export interface RuntimeConfig {
    * plugin-config fetch from the server's `CADENCE_METRICS_ENABLED`; the client
    * sends nothing unless this is true. Default false. */
   telemetry?: boolean;
+  /** When true, the CadenceConfig Jellyfin plugin stores each user's bookshelf
+   * (`/Cadence/Books/Shelf`: the books THEY added, as distinct from everything
+   * on Cadence). Set by the plugin-config fetch; the Books tab then shows only
+   * your bookshelf, with the whole catalog one tap away. Without it the tab
+   * lists every audiobook as before. */
+  bookShelf?: boolean;
 }
 
 /** The boolean-valued keys of RuntimeConfig — the set of plugin/deploy feature

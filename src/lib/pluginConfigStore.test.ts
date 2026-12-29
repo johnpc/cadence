@@ -29,6 +29,7 @@ describe('hydratePluginConfig', () => {
       BookScores: true,
       BookDiscover: true,
       BookGrab: true,
+      BookShelf: true,
       // An OLDER plugin still advertising the retired fast paths: ignored.
       HomeShelves: true,
       Audiobooks: true,
@@ -47,6 +48,7 @@ describe('hydratePluginConfig', () => {
       bookScores: true,
       bookDiscover: true,
       bookGrab: true,
+      bookShelf: true,
     });
     const raw = window.__CADENCE_CONFIG__ as Record<string, unknown>;
     expect(raw.homeShelves).toBeUndefined();

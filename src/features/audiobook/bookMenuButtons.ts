@@ -5,8 +5,11 @@ export interface BookMenuActions {
   /** Start (or resume) the book. `started` picks the label. */
   play: () => void;
   started: boolean;
+  /** Shortlist (Want to read) — or, with a bookshelf (`shelf`), add to / remove
+   * from your bookshelf; `wanted` is then "on the shelf". */
   toggleWanted: () => void;
   wanted: boolean;
+  shelf: boolean;
   toggleFinished: () => void;
   finished: boolean;
   /** Forget the saved place; null when there is none to forget. */
@@ -30,6 +33,11 @@ function downloadLabel(state: CollectionState): string {
   return 'Download';
 }
 
+function shortlistLabel(a: BookMenuActions): string {
+  if (a.shelf) return a.wanted ? 'Remove from your bookshelf' : 'Add to your bookshelf';
+  return a.wanted ? 'Remove from Want to read' : 'Add to Want to read';
+}
+
 /** The "…" menu for a book row: every per-book action in one sheet, so the row
  * itself is cover + title + state. A finished book also offers to change WHEN
  * it was finished (its place in the reading log). Pure so the labels follow
@@ -37,10 +45,7 @@ function downloadLabel(state: CollectionState): string {
 export function bookMenuButtons(a: BookMenuActions): SheetButton[] {
   return [
     { text: a.started ? 'Resume' : 'Play', handler: a.play },
-    {
-      text: a.wanted ? 'Remove from Want to read' : 'Add to Want to read',
-      handler: a.toggleWanted,
-    },
+    { text: shortlistLabel(a), handler: a.toggleWanted },
     { text: a.finished ? 'Mark as unfinished' : 'Mark as finished', handler: a.toggleFinished },
     ...(a.clearProgress ? [{ text: 'Clear progress', handler: a.clearProgress }] : []),
     ...(a.finished ? [{ text: 'Set finished date…', handler: a.setFinishedDate }] : []),

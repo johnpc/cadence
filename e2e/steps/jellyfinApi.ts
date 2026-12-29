@@ -326,3 +326,49 @@ export async function bookFinishedDays(s: Session, title: string): Promise<strin
   }
   return days;
 }
+
+/** Wipe the user's listening state on EVERY fixture audiobook — unplayed, no
+ * saved position, not a favorite — so a scenario about a brand-new reader
+ * starts from real server state, never an assumption. */
+export async function resetAllBooks(s: Session): Promise<void> {
+  const params = new URLSearchParams({
+    IncludeItemTypes: 'AudioBook',
+    Recursive: 'true',
+    userId: s.userId,
+    Fields: 'Album',
+  });
+  const r = await api<{ Items: { Id: string }[] }>(`/Items?${params.toString()}`, {
+    token: s.token,
+  });
+  for (const item of r.Items) {
+    await api(`/UserItems/${item.Id}/UserData?userId=${s.userId}`, {
+      method: 'POST',
+      token: s.token,
+      body: { Played: false, PlaybackPositionTicks: 0, IsFavorite: false },
+    });
+  }
+}
+
+/** Leave a fixture book part-way through — a saved position on its first part,
+ * no part played — so Continue listening / Continue reading list it. */
+export async function setBookPosition(s: Session, title: string, fraction: number): Promise<void> {
+  const parts = await audiobookParts(s, title);
+  if (parts.length === 0) throw new Error(`fixture audiobook "${title}" not found`);
+  const [first, ...rest] = parts;
+  await api(`/UserItems/${first.ItemId}/UserData?userId=${s.userId}`, {
+    method: 'POST',
+    token: s.token,
+    body: {
+      Played: false,
+      PlaybackPositionTicks: Math.round(first.Duration * fraction * 10_000_000),
+      LastPlayedDate: new Date().toISOString(),
+    },
+  });
+  for (const p of rest) {
+    await api(`/UserItems/${p.ItemId}/UserData?userId=${s.userId}`, {
+      method: 'POST',
+      token: s.token,
+      body: { Played: false, PlaybackPositionTicks: 0 },
+    });
+  }
+}
