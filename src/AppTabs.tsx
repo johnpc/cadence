@@ -10,7 +10,6 @@ import { useShellChrome } from './features/shell/useShellChrome';
 import { useOfflineShell } from './features/shell/useOfflineShell';
 import { useScrollToTopOnRetap } from './features/shell/useScrollToTopOnRetap';
 import { useDiscoverTab } from './features/shell/discoverTab';
-import { LegacyRedirectGate } from './features/shell/RequestsRedirect';
 import { useWidgetSync } from './features/widget/useWidgetSync';
 import { appRouteList } from './appRouteList';
 import './appTabs.css';
@@ -48,10 +47,8 @@ export function AppTabs() {
   useWidgetSync();
   const mode = useOfflineShell();
   const offline = mode === 'offline';
-  // The old /requests address (bookmarks, an old deep link) becomes /discover
-  // before the shell mounts, so the router outlet never holds a stale page.
   return (
-    <LegacyRedirectGate>
+    <>
       <OfflineBanner />
       <NowPlayingAnnouncer />
       <LazyKeyboardShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
@@ -92,6 +89,6 @@ export function AppTabs() {
       {/* The bookmark note editor, once for the whole app: "Add note" on the
           bookmark toast (from the player or a book's page) opens it here. */}
       <LazyBookmarkEditorHost />
-    </LegacyRedirectGate>
+    </>
   );
 }

@@ -146,7 +146,7 @@ When('I dismiss the first recommendation', async ({ page }) => {
   dismissedId = (await first.getAttribute('data-track-id')) ?? '';
   // A real (non-force) click: force-clicking the small dismiss button can land
   // on an overlapping element without firing its handler.
-  const dismiss = first.getByTestId('rec-dismiss');
+  const dismiss = first.getByTestId('playlist-rec-dismiss');
   await dismiss.scrollIntoViewIfNeeded();
   await dismiss.click();
 });

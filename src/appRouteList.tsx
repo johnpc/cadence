@@ -69,6 +69,9 @@ const ROUTES: AppRoute[] = [
   { key: 'genre', path: '/genre/:name', element: <L.GenreDetail /> },
   { key: 'history', path: '/history', element: <L.History /> },
   { key: 'discover', path: '/discover', element: <L.Discover /> },
+  // The old Requests address (bookmarks, an old deep link) is an alias of Discover: a real
+  // route, not a Redirect — a redirect left Ionic's outlet holding a second Discover page.
+  { key: 'requests-legacy', path: '/requests', element: <L.Discover /> },
   {
     key: 'discover-playlist',
     path: '/discover/playlist/:deezerId',
