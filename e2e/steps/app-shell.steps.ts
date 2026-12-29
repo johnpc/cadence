@@ -36,6 +36,7 @@ export const NAV_TESTID: Record<string, string> = {
   Search: 'nav-search',
   'Your Library': 'nav-library',
   Audiobooks: 'nav-audiobooks',
+  Discover: 'nav-discover',
 };
 
 /** Click a primary-nav destination, working in both layouts: the desktop
@@ -57,6 +58,7 @@ const NAV_PATH: Record<string, RegExp> = {
   Search: /\/search$/,
   'Your Library': /\/library/,
   Audiobooks: /\/audiobooks$/,
+  Discover: /\/discover/,
 };
 
 /** Where a nav label's tab button reads differently from its sidebar link: the

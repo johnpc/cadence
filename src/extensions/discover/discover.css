@@ -1,0 +1,445 @@
+/* Discover — phone first: horizontal snap-scrolling shelves of cards with big tap
+   targets; from 900px up the same shelves become wrapped grids under a capped
+   content width, with the search bar prominent at the top. Every card carries a
+   kicker (source), a status sentence that is allowed to wrap (never clipped to
+   nonsense) and ONE action. */
+
+.discover__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-6);
+  width: 100%;
+}
+
+/* The search field rides under the large title, then sticks just below the
+   compact bar — edge to edge, like the Search tab's. */
+.discover__search {
+  position: sticky;
+  top: calc(var(--cad-safe-top) + var(--cad-bar-height));
+  z-index: 5;
+  margin: 0 calc(-1 * var(--bar-page-gutter-end)) var(--cad-space-2)
+    calc(-1 * var(--bar-page-gutter-start));
+  padding: var(--cad-space-1) var(--bar-page-gutter-end) var(--cad-space-2)
+    var(--bar-page-gutter-start);
+  background: var(--cad-bg);
+}
+
+.discover__search ion-searchbar {
+  padding: 0;
+  min-height: 0;
+}
+
+.discover__hint {
+  margin: 0 0 var(--cad-space-4);
+}
+
+/* ---- Shelves ---- */
+
+.dshelf__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-1);
+  margin-bottom: var(--cad-space-3);
+}
+
+.dshelf__title {
+  margin: 0;
+}
+
+.dshelf__subtitle {
+  margin: 0;
+}
+
+/* A group label INSIDE a shelf ("Artists" / "Albums" under Trending). */
+.dshelf__group {
+  display: block;
+  margin: var(--cad-space-2) 0 var(--cad-space-2);
+}
+
+/* Phone: one row that scrolls sideways and snaps card by card, bleeding to the
+   screen edges so the next card peeks in. */
+.dshelf__row {
+  display: flex;
+  gap: var(--cad-space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 calc(-1 * var(--bar-page-gutter-end)) 0 calc(-1 * var(--bar-page-gutter-start));
+  padding: 0 var(--bar-page-gutter-end) var(--cad-space-3) var(--bar-page-gutter-start);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dshelf__row::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- Cards ---- */
+
+.dcard {
+  flex: 0 0 min(78vw, 300px);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-3);
+  min-width: 0;
+  padding: var(--cad-space-3);
+  background: var(--cad-surface);
+  border: 1px solid var(--cad-hairline);
+  border-radius: var(--cad-radius-card);
+}
+
+.dcard__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cad-space-3);
+  min-width: 0;
+}
+
+.dcard__art {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--cad-radius-thumb);
+  object-fit: cover;
+  background: var(--cad-surface-2);
+  color: var(--cad-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-2xl);
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.dcard--artist .dcard__art {
+  border-radius: 50%;
+}
+
+.dcard__text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cad-space-1);
+  min-width: 0;
+}
+
+/* The title doubles as the tap target that opens the thing (when it has a page). */
+.dcard__title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-md);
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+button.dcard__title {
+  cursor: pointer;
+}
+
+.dcard__subtitle {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The status sentence wraps — it is the point of the card, never ellipsised. */
+.dcard__status {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--cad-text);
+}
+
+/* ---- The one action ---- */
+
+.dcard__action,
+.discover-button {
+  min-height: 44px;
+  padding: 0 var(--cad-space-4);
+  border: 1px solid var(--cad-hairline);
+  border-radius: var(--cad-radius-pill);
+  background: var(--cad-surface-2);
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dcard__action--primary,
+.discover-button--primary {
+  background: var(--cad-accent);
+  border-color: transparent;
+  color: var(--cad-on-accent);
+}
+
+.dcard__action:disabled,
+.discover-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.discover-button--compact {
+  flex: 0 0 auto;
+  min-height: 40px;
+}
+
+/* "Being added": no button, a quiet pulsing badge in its place. */
+.dcard__badge,
+.discover-badge {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cad-space-2);
+  color: var(--cad-text-secondary);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 600;
+}
+
+.discover-badge--compact {
+  flex: 0 0 auto;
+  min-height: 40px;
+}
+
+.dcard__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cad-accent);
+  animation: dcard-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes dcard-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dcard__pulse {
+    animation: none;
+  }
+}
+
+/* ---- Playlist page ---- */
+
+.dplaylist__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--cad-space-2);
+  padding-top: calc(var(--cad-safe-top) + var(--cad-bar-height));
+  margin-bottom: var(--cad-space-6);
+}
+
+.dplaylist__cover {
+  flex: 0 0 auto;
+  width: 180px;
+  height: 180px;
+  border-radius: var(--cad-radius-card);
+  object-fit: cover;
+  background: var(--cad-surface-2);
+  color: var(--cad-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-display);
+  font-weight: 700;
+  overflow: hidden;
+  box-shadow: 0 8px 24px var(--cad-shadow);
+}
+
+.dplaylist__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cad-space-2);
+  min-width: 0;
+}
+
+.dplaylist__title {
+  margin: var(--cad-space-2) 0 0;
+}
+
+.dplaylist__status {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--cad-text);
+}
+
+.dplaylist__follow {
+  min-width: 200px;
+}
+
+/* ---- Track list with per-track marks ---- */
+
+.dtrack {
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-3);
+  min-height: 52px;
+  padding: var(--cad-space-1) 0;
+  border-bottom: 1px solid var(--cad-hairline);
+}
+
+.dtrack__num {
+  flex: 0 0 2ch;
+  text-align: right;
+  color: var(--cad-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dtrack__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dtrack__title {
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-md);
+  font-weight: 600;
+  color: var(--cad-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dtrack__artist {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dtrack__mark {
+  flex: 0 0 auto;
+  padding: var(--cad-space-1) var(--cad-space-2);
+  border-radius: var(--cad-radius-pill);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dtrack__mark--on {
+  background: var(--cad-accent);
+  color: var(--cad-on-accent);
+}
+
+.dtrack__mark--later {
+  background: var(--cad-surface-2);
+  color: var(--cad-text-secondary);
+}
+
+/* ---- Missing artists group ---- */
+
+.dmissing {
+  margin-top: var(--cad-space-8);
+}
+
+.dmissing__title {
+  margin: 0 0 var(--cad-space-1);
+}
+
+.dmissing__hint {
+  margin: 0 0 var(--cad-space-3);
+}
+
+.dmissing__row {
+  display: flex;
+  align-items: center;
+  gap: var(--cad-space-3);
+  min-height: 52px;
+  padding: var(--cad-space-1) 0;
+}
+
+.dmissing__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--cad-text);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-md);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Desktop: grids under a capped width, search up top ---- */
+
+@media (min-width: 900px) {
+  .discover__body,
+  .discover__search,
+  .discover__hint {
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .discover__search {
+    position: static;
+    padding: var(--cad-space-2) 0 0;
+    margin-bottom: var(--cad-space-2);
+  }
+
+  .discover__search ion-searchbar {
+    height: 56px;
+    --border-radius: var(--cad-radius-pill);
+  }
+
+  .dshelf__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    overflow: visible;
+    scroll-snap-type: none;
+    margin: 0;
+    padding: 0 0 var(--cad-space-2);
+  }
+
+  .dcard {
+    flex: initial;
+    width: auto;
+  }
+
+  .dplaylist__hero {
+    flex-direction: row;
+    align-items: flex-end;
+    text-align: left;
+    gap: var(--cad-space-6);
+    max-width: 1100px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .dplaylist__cover {
+    width: 220px;
+    height: 220px;
+  }
+
+  .dplaylist__text {
+    align-items: flex-start;
+  }
+
+  .dplaylist__body {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+}

@@ -302,6 +302,8 @@ jobs:
             paths: .features-gen/e2e/features/native-playback
           - name: readalong
             paths: .features-gen/e2e/features/readalong
+          - name: discover
+            paths: .features-gen/e2e/features/discover
     steps:
       - uses: actions/checkout@v5
 

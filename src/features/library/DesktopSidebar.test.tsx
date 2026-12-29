@@ -45,15 +45,21 @@ describe('DesktopSidebar', () => {
     expect(books).toHaveAttribute('href', '/audiobooks');
   });
 
-  it('hides the Requests link when the Lidarr proxy is not enabled', () => {
+  it('hides the Discover link when the server cannot add music', () => {
     renderWithProviders(<DesktopSidebar />);
-    expect(screen.queryByTestId('nav-requests')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('nav-discover')).not.toBeInTheDocument();
   });
 
-  it('shows a Requests link (matching the mobile tab) when the Lidarr proxy is on', () => {
+  it('shows a Discover link (matching the mobile tab) when the Lidarr proxy is on', () => {
     window.__CADENCE_CONFIG__ = { lidarrProxy: true };
     renderWithProviders(<DesktopSidebar />);
-    expect(screen.getByTestId('nav-requests')).toBeInTheDocument();
+    expect(screen.getByTestId('nav-discover')).toHaveAttribute('href', '/discover');
+  });
+
+  it('shows the Discover link when only Deezer import is on', () => {
+    window.__CADENCE_CONFIG__ = { deezerImport: true };
+    renderWithProviders(<DesktopSidebar />);
+    expect(screen.getByTestId('nav-discover')).toBeInTheDocument();
   });
 
   it('embeds the library list', async () => {
@@ -84,7 +90,7 @@ describe('DesktopSidebar', () => {
     expect(screen.getByTestId('sidebar-collapse')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('in Offline mode relabels the library link Downloads, hides Requests, and lists the downloads', async () => {
+  it('in Offline mode relabels the library link Downloads, hides Discover, and lists the downloads', async () => {
     window.__CADENCE_CONFIG__ = { lidarrProxy: true };
     writeForceOffline(true);
     renderWithProviders(<DesktopSidebar />);

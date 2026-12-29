@@ -1,0 +1,31 @@
+.discover-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cad-space-2);
+  padding: var(--cad-space-6) var(--cad-space-4);
+  text-align: center;
+}
+
+.discover-prompt__text {
+  margin: 0;
+}
+
+.discover-prompt__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cad-space-2);
+  min-height: 44px;
+  padding: 0 var(--cad-space-5);
+  border-radius: var(--cad-radius-pill);
+  background: var(--cad-accent);
+  color: var(--cad-on-accent);
+  font-family: var(--cad-font-sans);
+  font-size: var(--cad-text-base);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.discover-prompt__cta ion-icon {
+  font-size: var(--cad-icon-sm);
+}

@@ -2,7 +2,7 @@
  * `/Cadence/Lidarr/*` (web and native), signed-in users only, injecting the
  * write-capable API key SERVER-SIDE so nothing here carries a credential.
  * Only allowlisted endpoints are reachable (search / profiles / rootfolder /
- * queue / artist). Used by the Requests screen to find + request missing music. */
+ * queue / artist, plus POST command). Used by Discover to find + add missing music. */
 import { lidarrFetch, lidarrPost } from './lidarrTransport';
 import type {
   LidarrSearchResult,
@@ -27,12 +27,24 @@ export async function searchArtists(term: string): Promise<LidarrArtist[]> {
   return rows.map((r) => r.artist).filter((a): a is LidarrArtist => !!a && !!a.foreignArtistId);
 }
 
-/** MusicBrainz ids of the artists already in Lidarr — so the Requests screen can
- * mark a search result "In your library" instead of offering a doomed re-request
+/** Every artist Lidarr already tracks (with its Lidarr `id`, needed for commands). */
+export function getLibraryArtists(): Promise<LidarrArtist[]> {
+  return get<LidarrArtist[]>('/artist');
+}
+
+/** MusicBrainz ids of the artists already in Lidarr — so a search result that
+ * is already tracked reads "Being added" instead of offering a doomed re-request
  * (Lidarr 400s on a duplicate add). */
 export async function getLibraryArtistIds(): Promise<Set<string>> {
-  const artists = await get<LidarrArtist[]>('/artist');
+  const artists = await getLibraryArtists();
   return new Set(artists.map((a) => a.foreignArtistId).filter(Boolean));
+}
+
+/** Ask Lidarr to search for a tracked artist's missing albums right now — the
+ * "Look for it now" on an album whose artist is already being added. */
+export async function searchArtistNow(artistId: number): Promise<void> {
+  const res = await lidarrPost('/command', { name: 'ArtistSearch', artistId });
+  if (!res.ok) throw new Error(`lidarr command failed: ${res.status}`);
 }
 
 /** The add defaults: first root folder + first quality/metadata profile. Lidarr

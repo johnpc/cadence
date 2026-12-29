@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  findArtistByName,
   getArtistAlbums,
   getArtistTopTracks,
   getArtistsByIds,
@@ -85,5 +86,28 @@ describe('jellyfinArtists', () => {
     vi.stubGlobal('fetch', f);
     expect(await getArtistsByIds([])).toEqual([]);
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it('findArtistByName searches /Artists and keeps only an exact (case/accent-insensitive) name', async () => {
+    setSession({ token: 't', userId: 'uid' });
+    const f = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          Items: [
+            { Id: 'a1', Name: 'Lovelight Parade' },
+            { Id: 'a2', Name: 'Ada Vance' },
+          ],
+        }),
+    } as Response);
+    vi.stubGlobal('fetch', f);
+    await expect(findArtistByName(' ADA VANCE ')).resolves.toMatchObject({ Id: 'a2' });
+    const [url] = f.mock.calls[0];
+    expect(url).toContain('/Artists?');
+    expect(url).toContain('searchTerm=ADA+VANCE');
+    await expect(findArtistByName('Love')).resolves.toBeNull(); // fuzzy hit is not a match
+    await expect(findArtistByName('  ')).resolves.toBeNull();
+    expect(f).toHaveBeenCalledTimes(2);
   });
 });

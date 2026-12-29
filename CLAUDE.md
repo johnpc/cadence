@@ -139,7 +139,12 @@ Features live under `src/features/<feature>/`; tests colocated. File conventions
 - **Extensions** (`src/extensions/`): acquisition tools — Lidarr requests, playlist import, Music
   Grabber — are not the core client. Each is gated by one flag in `extensions/flags.ts` and reaches
   core screens only through `extensions/slots/*`; ESLint forbids core code from importing extension
-  internals. A new acquisition feature goes here, off by default.
+  internals. A new acquisition feature goes here, off by default. The user-facing front door is the
+  **Discover** tab (`extensions/discover`, flag `discover` = Lidarr proxy OR Deezer import): what's
+  trending on Deezer, new releases from liked artists, Deezer playlists to **Follow** (import + keep
+  in sync) and **Add to Cadence** (Lidarr) — every card carries a kicker, a status sentence and ONE
+  action from the pure copy matrix in `discoverCopy.ts`. Vocabulary: "Cadence" is the catalogue,
+  "Your Library" is what the user saved, "Deezer" is always named as the source.
 - **`xApi.ts`** — all server state through react-query (`useQuery`/`useMutation`) wrapping the
   Jellyfin client. No fetches in components. Every fetch hook returns `isError` (+ `refetch`).
 - **`X.tsx`** — components only render.
