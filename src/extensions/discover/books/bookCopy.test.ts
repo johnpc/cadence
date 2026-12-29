@@ -11,7 +11,6 @@ import {
   grabFailedToast,
   grabToast,
   sourceName,
-  bookMeta,
 } from './bookCopy';
 import { M4B, MP3, SALT_ROAD } from './testBooks';
 import type { DiscoverBook } from './bookDiscoverTypes';
