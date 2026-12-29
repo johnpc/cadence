@@ -1,4 +1,5 @@
-import { IonAlert } from '@ionic/react';
+import { IonAlert, type AlertInput } from '@ionic/react';
+import { useMemo } from 'react';
 import { finishedInputValue, localToday } from './finishedDate';
 import type { Book } from './groupBooks';
 import { useFinishedDate } from './useFinishedDate';
@@ -11,12 +12,19 @@ import { useFinishedDate } from './useFinishedDate';
 export function FinishedDateAlert({ book, onClose }: { book: Book; onClose: () => void }) {
   const { setDay } = useFinishedDate(book);
   const today = localToday();
+  // One array per (book, day): a fresh literal each render makes Ionic rebuild
+  // the alert's inputs and drop the date being picked (see playlistNameInputs).
+  const seed = finishedInputValue(book) || today;
+  const inputs = useMemo<AlertInput[]>(
+    () => [{ name: 'day', type: 'date', value: seed, max: today }],
+    [seed, today],
+  );
   return (
     <IonAlert
       isOpen
       header="Finished on"
       subHeader={book.title}
-      inputs={[{ name: 'day', type: 'date', value: finishedInputValue(book) || today, max: today }]}
+      inputs={inputs}
       buttons={[
         { text: 'Cancel', role: 'cancel' },
         {
