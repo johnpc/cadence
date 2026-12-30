@@ -1,6 +1,6 @@
 import { queryClient } from '../../lib/queryClient';
 import { bookShelfEnabled } from '../../lib/runtimeConfig';
-import { addToShelf, type Shelf } from './bookShelfApi';
+import { addToShelf, EMPTY_SHELF, type ShelfData } from './bookShelfApi';
 import { BOOK_SHELF_KEY, withShelved } from './useBookShelf';
 
 /**
@@ -12,11 +12,11 @@ import { BOOK_SHELF_KEY, withShelved } from './useBookShelf';
  */
 export function ensureShelved(bookId: string): void {
   if (!bookShelfEnabled()) return;
-  const shelf = queryClient.getQueryData<Shelf>(BOOK_SHELF_KEY) ?? {};
-  if (bookId in shelf) return;
-  queryClient.setQueryData<Shelf>(
+  const data = queryClient.getQueryData<ShelfData>(BOOK_SHELF_KEY) ?? EMPTY_SHELF;
+  if (bookId in data.shelf) return;
+  queryClient.setQueryData<ShelfData>(
     BOOK_SHELF_KEY,
-    withShelved(shelf, bookId, true, new Date().toISOString()),
+    withShelved(data, bookId, true, new Date().toISOString()),
   );
   void addToShelf(bookId)
     .catch(() => undefined)

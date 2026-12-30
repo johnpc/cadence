@@ -50,6 +50,9 @@ describe('bookCopy', () => {
       kind: 'open',
       label: 'Open',
     });
+    expect(
+      bookCopy('search', facts({ Availability: 'BeingAdded' }), 'enabled', 'kept').status,
+    ).toBe('Being added to Cadence · coming to your bookshelf');
   });
 
   it('the matrix: on Cadence → Open; being added → badge; not yet → Add (per BookGrab)', () => {
@@ -128,6 +131,10 @@ describe('bookCopy', () => {
       'Adding The Salt Road to Cadence — narrator unknown, mp3',
     );
     expect(grabToast('The Salt Road', M4B, true)).toBe('Already being added');
+    expect(grabToast('The Salt Road', M4B, false, true)).toMatch(
+      /^Adding The Salt Road to Cadence — .*\. It’ll land on your bookshelf when it arrives\.$/,
+    );
+    expect(grabToast('The Salt Road', M4B, true, true)).toBe('Already being added');
     expect(grabFailedToast('The Salt Road', 'BookGrab isn’t reachable right now')).toBe(
       'Couldn’t add The Salt Road — BookGrab isn’t reachable right now',
     );

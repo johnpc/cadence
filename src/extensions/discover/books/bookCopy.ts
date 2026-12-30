@@ -25,9 +25,10 @@ const OPEN: CardAction = { kind: 'open', label: 'Open' };
 const ADD: CardAction = { kind: 'add', label: 'Add to Cadence' };
 const SHELVE: CardAction = { kind: 'shelve', label: 'Add to bookshelf' };
 
-/** Where a book on Cadence stands with THIS reader: on their bookshelf, not yet
- * (one tap adds it), or the server keeps no bookshelves ('none'). */
-export type ShelfStanding = 'shelved' | 'unshelved' | 'none';
+/** Where a book stands with THIS reader's bookshelf: on it, on Cadence but not
+ * on it (one tap adds it), not on Cadence but the server keeps bookshelves
+ * ('kept' — a requested book will land there), or no bookshelves at all ('none'). */
+export type ShelfStanding = 'shelved' | 'unshelved' | 'kept' | 'none';
 const CANT_ADD: CardAction = { kind: 'add', label: 'Can’t add right now' };
 
 /** Pure: how "Add to Cadence" behaves given the bookGrab flag and BookGrab's health. */
@@ -78,7 +79,11 @@ export function bookCopy(
     return { kicker, status: 'Already on Cadence', action: OPEN };
   }
   if (book.Availability === 'BeingAdded') {
-    return { kicker, status: 'Being added to Cadence', action: null };
+    const status =
+      shelf === 'none'
+        ? 'Being added to Cadence'
+        : 'Being added to Cadence · coming to your bookshelf';
+    return { kicker, status, action: null };
   }
   if (book.HasAudiobook === false) {
     return { kicker, status: 'No audiobook edition exists yet', action: null };
@@ -121,10 +126,17 @@ export function editionLabel(e: BookEdition): string {
     .join(' · ');
 }
 
-/** The toast after a grab: what is coming, by whom, in what format. */
-export function grabToast(title: string, edition: BookEdition, duplicate: boolean): string {
+/** The toast after a grab: what is coming, by whom, in what format — and, when
+ * the server keeps bookshelves, where it will land. */
+export function grabToast(
+  title: string,
+  edition: BookEdition,
+  duplicate: boolean,
+  shelfKept = false,
+): string {
   if (duplicate) return 'Already being added';
-  return `Adding ${title} to Cadence — ${edition.Narrator ?? 'narrator unknown'}, ${edition.Format}`;
+  const base = `Adding ${title} to Cadence — ${edition.Narrator ?? 'narrator unknown'}, ${edition.Format}`;
+  return shelfKept ? `${base}. It’ll land on your bookshelf when it arrives.` : base;
 }
 
 /** The toast after a grab BookGrab refused. */

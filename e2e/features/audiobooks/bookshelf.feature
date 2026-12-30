@@ -59,3 +59,12 @@ Feature: Your Bookshelf
     Then the book's page says it is on my bookshelf
     When I remove the book from my bookshelf on its page
     Then the server holds no bookshelf entry for "Tide Clock"
+
+  Scenario: A book I asked Cadence to add is listed as coming to my bookshelf
+    Given I have not started, finished or shortlisted any book
+    And I asked Cadence to add "The Salt Road" by "Mira Castellan"
+    When I open the Audiobooks tab
+    Then "The Salt Road" is listed as coming to my bookshelf
+    When I withdraw my request for "The Salt Road"
+    Then the server holds no request for "The Salt Road"
+    And nothing is listed as coming to my bookshelf

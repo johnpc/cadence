@@ -7,13 +7,24 @@ import { tap } from '../../lib/haptics';
 import { useToast } from '../toast/useToast';
 import type { Book } from '../audiobook/groupBooks';
 import type { BookRatings } from '../audiobook/bookRatingsApi';
-import { addManyToShelf, addToShelf, getShelf, removeFromShelf, type Shelf } from './bookShelfApi';
+import {
+  addManyToShelf,
+  addToShelf,
+  EMPTY_SHELF,
+  getShelf,
+  removeFromShelf,
+  removePendingRequest,
+  type PendingBook,
+  type Shelf,
+  type ShelfData,
+} from './bookShelfApi';
 import { isShelfSeeded, markShelfSeeded, seedCandidates, shelfSeededStore } from './shelfSeed';
 
 /** The one cache entry every bookshelf control observes. */
 export const BOOK_SHELF_KEY = ['book-shelf'] as const;
 
 const NONE: Shelf = {};
+const NO_PENDING: PendingBook[] = [];
 
 /** bookShelfEnabled(), re-read when the plugin config settles (the Books tab
  * can mount before /Cadence/Config has answered). */
@@ -25,7 +36,7 @@ export function useBookShelfEnabled(): boolean {
 /** The user's bookshelf as one shared query — fetched only when the server's
  * plugin stores shelves; `null` while it is still loading (the Books tab must
  * not flash the empty-shelf invitation before the shelf has arrived). */
-export function useBookShelf(): { shelf: Shelf; ready: boolean } {
+export function useBookShelf(): { shelf: Shelf; pending: PendingBook[]; ready: boolean } {
   const enabled = useBookShelfEnabled();
   const q = useQuery({
     queryKey: BOOK_SHELF_KEY,
@@ -33,16 +44,33 @@ export function useBookShelf(): { shelf: Shelf; ready: boolean } {
     enabled,
     staleTime: 300_000,
   });
-  if (!enabled) return { shelf: NONE, ready: true };
-  return { shelf: q.data ?? NONE, ready: q.data !== undefined || q.isError };
+  if (!enabled) return { shelf: NONE, pending: NO_PENDING, ready: true };
+  return {
+    shelf: q.data?.shelf ?? NONE,
+    pending: q.data?.pending ?? NO_PENDING,
+    ready: q.data !== undefined || q.isError,
+  };
 }
 
-/** The shelf with one book added (stamped now) or removed. Pure. */
-export function withShelved(shelf: Shelf, bookId: string, shelved: boolean, now: string): Shelf {
-  const next: Record<string, string> = { ...shelf };
-  if (shelved) next[bookId] = now;
-  else delete next[bookId];
-  return next;
+/** The shelf data with one book added (stamped now) or removed. Pure. */
+export function withShelved(
+  data: ShelfData,
+  bookId: string,
+  shelved: boolean,
+  now: string,
+): ShelfData {
+  const shelf: Record<string, string> = { ...data.shelf };
+  if (shelved) shelf[bookId] = now;
+  else delete shelf[bookId];
+  return { ...data, shelf };
+}
+
+/** The shelf data without one pending request. Pure. */
+export function withoutPending(data: ShelfData, title: string, author: string | null): ShelfData {
+  return {
+    ...data,
+    pending: data.pending.filter((p) => !(p.Title === title && (p.Author ?? null) === author)),
+  };
 }
 
 /**
@@ -63,15 +91,15 @@ export function useShelfToggle(book: Pick<Book, 'id'>): {
     mutationFn: (next: boolean) => (next ? addToShelf(book.id) : removeFromShelf(book.id)),
     onMutate: async (next: boolean) => {
       await queryClient.cancelQueries({ queryKey: BOOK_SHELF_KEY });
-      const previous = queryClient.getQueryData<Shelf>(BOOK_SHELF_KEY) ?? NONE;
-      queryClient.setQueryData<Shelf>(
+      const previous = queryClient.getQueryData<ShelfData>(BOOK_SHELF_KEY) ?? EMPTY_SHELF;
+      queryClient.setQueryData<ShelfData>(
         BOOK_SHELF_KEY,
         withShelved(previous, book.id, next, new Date().toISOString()),
       );
       return { previous };
     },
     onError: (_e, next, context) => {
-      queryClient.setQueryData(BOOK_SHELF_KEY, context?.previous ?? NONE);
+      queryClient.setQueryData(BOOK_SHELF_KEY, context?.previous ?? EMPTY_SHELF);
       toast(next ? "Couldn't add it to your bookshelf" : "Couldn't remove it from your bookshelf");
     },
     onSuccess: (_r, next) =>
@@ -106,9 +134,48 @@ export function useShelfSeed(books: Book[], ratings: BookRatings, libraryReady: 
     markShelfSeeded(userId);
     if (ids.length === 0) return;
     void addManyToShelf(ids)
-      .then((stored) => queryClient.setQueryData<Shelf>(BOOK_SHELF_KEY, stored))
+      .then((stored) =>
+        queryClient.setQueryData<ShelfData>(BOOK_SHELF_KEY, (d) => ({
+          shelf: stored,
+          pending: d?.pending ?? [],
+        })),
+      )
       .catch(() => shelfSeedFailed(userId));
   }, [enabled, ready, libraryReady, userId, books, shelf, ratings, queryClient]);
+}
+
+/**
+ * Withdraw a pending request ("not coming after all"). Optimistic: the row goes
+ * at once, comes back with a toast if the server refuses.
+ */
+export function useRemovePending(): { remove: (p: PendingBook) => void; busy: boolean } {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const mutation = useMutation({
+    mutationFn: (p: PendingBook) => removePendingRequest(p.Title, p.Author),
+    onMutate: async (p: PendingBook) => {
+      await queryClient.cancelQueries({ queryKey: BOOK_SHELF_KEY });
+      const previous = queryClient.getQueryData<ShelfData>(BOOK_SHELF_KEY) ?? EMPTY_SHELF;
+      queryClient.setQueryData<ShelfData>(
+        BOOK_SHELF_KEY,
+        withoutPending(previous, p.Title, p.Author),
+      );
+      return { previous };
+    },
+    onError: (_e, _p, context) => {
+      queryClient.setQueryData(BOOK_SHELF_KEY, context?.previous ?? EMPTY_SHELF);
+      toast("Couldn't remove the request");
+    },
+    onSuccess: () => toast('Removed from your requests'),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: BOOK_SHELF_KEY }),
+  });
+  return {
+    remove: (p) => {
+      tap();
+      mutation.mutate(p);
+    },
+    busy: mutation.isPending,
+  };
 }
 
 /** A failed seed must try again next visit: forget that this user was seeded. */

@@ -5,6 +5,9 @@ import { GrabError, grabBook } from './bookDiscoverApi';
 import type { BookEdition, DiscoverBook } from './bookDiscoverTypes';
 import { grabFailedToast, grabToast } from './bookCopy';
 import { markBookAdding } from './bookOverrides';
+import { useQueryClient } from '@tanstack/react-query';
+import { bookShelfEnabled } from '../../../lib/runtimeConfig';
+import { BOOK_SHELF_KEY } from '../../../features/bookshelf/useBookShelf';
 
 /** Where the grab stands — ONE state: nothing running, an edition being sent to
  * BookGrab, or the last one refused (the row shows why and offers Try again). */
@@ -29,6 +32,7 @@ export function grabFailureMessage(e: unknown): string {
  * it is clear the book is NOT on its way. */
 export function useAddBook() {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [sheet, setSheet] = useState<DiscoverBook | null>(null);
   const [grab, setGrab] = useState<GrabPhase>(IDLE);
 
@@ -54,7 +58,9 @@ export function useAddBook() {
           Author: sheet.Author ?? edition.Author,
         });
         markBookAdding(sheet.Title, sheet.Author);
-        toast(grabToast(sheet.Title, edition, res.Duplicate));
+        toast(grabToast(sheet.Title, edition, res.Duplicate, bookShelfEnabled()));
+        // The plugin now remembers the request: refresh the shelf's Pending list.
+        void queryClient.invalidateQueries({ queryKey: BOOK_SHELF_KEY });
         close();
       } catch (e) {
         const message = grabFailureMessage(e);
@@ -62,7 +68,7 @@ export function useAddBook() {
         toast(grabFailedToast(sheet.Title, message), undefined, 'danger');
       }
     },
-    [sheet, toast, close],
+    [sheet, toast, close, queryClient],
   );
 
   return { sheet, grab, open, close, pick };
