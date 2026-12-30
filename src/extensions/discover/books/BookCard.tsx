@@ -2,15 +2,8 @@ import { useHistory } from 'react-router-dom';
 import { bookPath } from '../../../features/audiobook/bookPath';
 import { DiscoverCard } from '../DiscoverCard';
 import { discoverBookPath } from '../discoverPaths';
-import {
-  bookCopy,
-  bookMeta,
-  type BookAddState,
-  type BookContext,
-  type ShelfStanding,
-} from './bookCopy';
-import { useBookShelfEnabled, useShelfToggle } from '../../../features/bookshelf/useBookShelf';
-import { useShelfBookId } from '../../../features/bookshelf/useShelfBookId';
+import { bookCopy, bookMeta, type BookAddState, type BookContext } from './bookCopy';
+import { useShelfStanding } from './useShelfStanding';
 import type { DiscoverBook } from './bookDiscoverTypes';
 import { useBookAvailability } from './bookOverrides';
 import type { AddBookActions } from './useAddBook';
@@ -20,16 +13,6 @@ import type { AddBookActions } from './useAddBook';
 export interface BookActions {
   add: AddBookActions;
   addState: BookAddState;
-}
-
-/** Where this book stands with the reader's bookshelf (the plugin's, when kept). */
-function useShelfStanding(itemId: string | null): { standing: ShelfStanding; shelve: () => void } {
-  const enabled = useBookShelfEnabled();
-  const bookId = useShelfBookId(itemId);
-  const toggle = useShelfToggle({ id: bookId ?? '' });
-  if (!enabled) return { standing: 'none', shelve: () => undefined };
-  if (!bookId) return { standing: 'kept', shelve: () => undefined };
-  return { standing: toggle.shelved ? 'shelved' : 'unshelved', shelve: toggle.toggle };
 }
 
 /** A book on Discover (trending, a new release, or a search result): on Cadence

@@ -12,6 +12,7 @@ import {
   bookScoresEnabled,
   bookDiscoverEnabled,
   bookShelfEnabled,
+  bookCommunityEnabled,
   bookGrabEnabled,
   marlinProxyEnabled,
   signupUrl,
@@ -187,6 +188,14 @@ describe('bookScoresEnabled', () => {
     expect(bookScoresEnabled()).toBe(false);
     window.__CADENCE_CONFIG__ = { bookScores: true };
     expect(bookScoresEnabled()).toBe(true);
+  });
+});
+
+describe('bookCommunityEnabled', () => {
+  it('is false with no config and true only for an explicit true', () => {
+    expect(bookCommunityEnabled()).toBe(false);
+    window.__CADENCE_CONFIG__ = { bookCommunity: true };
+    expect(bookCommunityEnabled()).toBe(true);
   });
 });
 

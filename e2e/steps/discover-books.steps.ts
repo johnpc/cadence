@@ -233,10 +233,27 @@ async function installBookFakes(page: Page, flags: Record<string, boolean>) {
   );
 }
 
+/** What the fake plugin says readers did with the fixture book on Cadence:
+ * a count, a named rating, and one the caller is part of. */
+const communityItems = (id: string) => {
+  const base = {
+    ItemId: id,
+    Title: 'Harbor Winds',
+    Author: 'Mara Quill',
+    At: '2026-12-29T12:00:00Z',
+  };
+  return [
+    { ...base, Kind: 'Finished', Readers: 3, UserName: null, Rating: null, Mine: false },
+    { ...base, Kind: 'Rated', Readers: 1, UserName: 'mara', Rating: 5, Mine: false },
+    { ...base, Kind: 'Reading', Readers: 2, UserName: null, Rating: null, Mine: true },
+  ];
+};
+
 /** The fake plugin's GET answers: the shelves, BookGrab's health, a search, a
  * book by key and a title's editions. Null = not an endpoint we fake. */
 function catalogAnswer(path: string, params: URLSearchParams, id: string): unknown {
   const fixed: Record<string, unknown> = {
+    '/Community': { Items: communityItems(id) },
     '/Trending': { Books: trendingBooks(id) },
     '/PopularNew': { Books: popularNew },
     '/NewReleases': newReleases,
@@ -286,6 +303,17 @@ Given('the server offers Discover books', async ({ page }) => {
     Discover: true,
     BookDiscover: true,
     BookGrab: true,
+  });
+});
+
+Given('the server offers Discover books with a community feed', async ({ page }) => {
+  await installBookFakes(page, {
+    LidarrProxy: true,
+    DeezerImport: true,
+    Discover: true,
+    BookDiscover: true,
+    BookGrab: true,
+    BookCommunity: true,
   });
 });
 
@@ -702,3 +730,36 @@ Then(
     });
   },
 );
+
+Then(
+  'the community shelf tells what readers did with {string}',
+  async ({ page, $testInfo }, title: string) => {
+    const shelf = page.getByTestId('discover-books-community');
+    await expect(shelf).toBeVisible({ timeout: DATA_WAIT });
+    await expect(shelf.getByRole('heading', { name: 'From the community' })).toBeVisible();
+    // It leads the page: the first section a reader sees.
+    await expect(
+      page.getByTestId('discover-books').getByRole('heading', { level: 2 }).first(),
+    ).toHaveText('From the community');
+    const cards = shelf.locator(`[data-testid="discover-card"][data-name="${title}"]`);
+    await expect(cards).toHaveCount(3);
+    await expect(cards.nth(0).getByTestId('discover-kicker')).toHaveText('From the community');
+    await expect(shelf.getByTestId('discover-meta')).toHaveText([
+      '3 readers have finished this',
+      'mara gave this 5 stars',
+      'You and 1 other are reading this',
+    ]);
+    // (The fixture books carry no cover image, so art is asserted in unit tests.)
+    await page.screenshot({ path: shot($testInfo, 'discover-books-community'), fullPage: false });
+  },
+);
+
+When('I open {string} from its community card', async ({ page }, title: string) => {
+  const c = page
+    .getByTestId('discover-books-community')
+    .locator(`[data-testid="discover-card"][data-name="${title}"]`)
+    .first();
+  await expect(c.getByTestId('discover-action')).toHaveText('Open', { timeout: DATA_WAIT });
+  await c.scrollIntoViewIfNeeded();
+  await c.getByTestId('discover-action').click();
+});

@@ -6,7 +6,7 @@
  * BookGrab"). */
 import { audioLengthLabel } from '../../../features/audiobook/bookLength';
 import { releaseDateLabel, type CardAction, type CardCopy } from '../discoverCopy';
-import type { BookEdition, BookGrabStatus, DiscoverBook } from './bookDiscoverTypes';
+import type { BookEdition, BookGrabStatus, CommunityItem, DiscoverBook } from './bookDiscoverTypes';
 
 /** Which shelf a card sits on: trending, new from an author on Cadence, a
  * popular new release, or a search result. */
@@ -90,6 +90,57 @@ export function bookCopy(
   }
   const action = add === 'hidden' ? null : add === 'disabled' ? CANT_ADD : ADD;
   return { kicker, status: 'Not on Cadence yet', action };
+}
+
+/** The "From the community" kicker. */
+export const COMMUNITY_KICKER = 'From the community';
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** One sentence for what readers did with a book — "3 readers have finished
+ * this", "mara gave this 5 stars", "You and 1 other are reading this". Pure. */
+export function communitySentence(
+  item: Pick<CommunityItem, 'Kind' | 'Readers' | 'UserName' | 'Rating' | 'Mine'>,
+): string {
+  const others = Math.max(0, item.Readers - 1);
+  if (item.Kind === 'Finished') {
+    if (item.Mine) {
+      return others === 0
+        ? 'You finished this'
+        : `You and ${others} ${plural(others, 'other', 'others')} have finished this`;
+    }
+    return `${item.Readers} ${plural(item.Readers, 'reader has', 'readers have')} finished this`;
+  }
+  if (item.Kind === 'Reading') {
+    if (item.Mine) {
+      return others === 0
+        ? 'You’re reading this'
+        : `You and ${others} ${plural(others, 'other', 'others')} are reading this`;
+    }
+    return `${item.Readers} ${plural(item.Readers, 'reader is', 'readers are')} reading this now`;
+  }
+  if (item.Kind === 'Rated') {
+    const stars = `${item.Rating ?? 0} ${plural(item.Rating ?? 0, 'star', 'stars')}`;
+    return item.Mine
+      ? `You gave this ${stars}`
+      : `${item.UserName ?? 'A reader'} gave this ${stars}`;
+  }
+  return item.Mine
+    ? 'You added this to your bookshelf'
+    : `${item.UserName ?? 'A reader'} added this to their bookshelf`;
+}
+
+/** A community card's status + action: the book is always on Cadence, so it is
+ * the shelf standing that decides — Open, or Add to bookshelf. */
+export function communityCopy(shelf: ShelfStanding): CardCopy {
+  if (shelf === 'unshelved') {
+    return { kicker: COMMUNITY_KICKER, status: 'Already on Cadence', action: SHELVE };
+  }
+  return {
+    kicker: COMMUNITY_KICKER,
+    status: shelf === 'shelved' ? 'On your bookshelf' : 'Already on Cadence',
+    action: OPEN,
+  };
 }
 
 /** "1.2k" / "16k" / "1.1M" — a reader count at a glance. */

@@ -39,6 +39,29 @@ export interface DiscoverBook {
   JellyfinItemId: string | null;
 }
 
+/** What kind of thing a reader on this server did with a book. */
+export type CommunityKind = 'Finished' | 'Reading' | 'Rated' | 'Shelved';
+
+/** One "From the community" item: a library book plus what readers did with
+ * it. Finished/Reading aggregate readers (`Readers`); Rated/Shelved name the
+ * one reader (`UserName`). `Mine` = the caller is that reader / among them. */
+export interface CommunityItem {
+  Kind: CommunityKind;
+  /** The library book (its first part) — always on Cadence. */
+  ItemId: string;
+  Title: string;
+  Author: string | null;
+  Readers: number;
+  UserName: string | null;
+  Rating: number | null;
+  At: string;
+  Mine: boolean;
+}
+
+export interface CommunityResponse {
+  Items: CommunityItem[];
+}
+
 /** A book's own page adds its description (a cold deep link hydrates from it). */
 export interface DiscoverBookDetail extends DiscoverBook {
   Description: string | null;

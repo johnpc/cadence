@@ -17,6 +17,7 @@ import type {
   GrabFailure,
   GrabRequest,
   GrabResponse,
+  CommunityResponse,
 } from './bookDiscoverTypes';
 
 const BASE = '/Cadence/Books/Discover';
@@ -57,6 +58,11 @@ export function grabFailureFrom(status: number, body: unknown): GrabFailure {
     return { Error: b.Error, Code: b.Code ?? 'UNKNOWN', Hint: b.Hint ?? null };
   }
   return { Error: `BookGrab didn’t answer (${status})`, Code: 'UNREACHABLE', Hint: null };
+}
+
+/** What readers on this Cadence finished, are reading, rated and shelved. */
+export function getCommunityBooks(): Promise<CommunityResponse> {
+  return booksGet<CommunityResponse>('/Community');
 }
 
 /** This week's trending books on Open Library. */
