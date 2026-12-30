@@ -44,6 +44,20 @@ final class JellyfinReporterTests: XCTestCase {
         XCTAssertNil(r.sessionId)
     }
 
+    func testProgressSaysWhetherTheSoundIsAdvancing() {
+        let (r, posts) = rig()
+        r.start(id: "song1", audiobook: false)
+        r.progress(position: 12)
+        r.progress(position: 12, paused: true)
+        r.stop(position: 12)
+        let p = posts()
+        XCTAssertEqual(p[1].1["IsPaused"] as? Bool, false)
+        XCTAssertEqual(p[2].1["IsPaused"] as? Bool, true)
+        // Start and Stopped carry no pause flag.
+        XCTAssertNil(p[0].1["IsPaused"])
+        XCTAssertNil(p[3].1["IsPaused"])
+    }
+
     func testAudiobooksAlsoSaveTheirPositionAfterEachReport() {
         let (r, posts) = rig()
         r.start(id: "book", audiobook: true)

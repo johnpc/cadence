@@ -30,13 +30,24 @@ describe('jellyfinPlayback', () => {
     expect(JSON.parse(init.body)).toEqual({ ItemId: 'song1', PositionTicks: 0 });
   });
 
-  it('reportPlaybackProgress converts seconds to ticks', async () => {
+  it('reportPlaybackProgress converts seconds to ticks and says the sound is advancing', async () => {
     setSession({ token: 't', userId: 'uid' });
     const f = okFetch();
     await reportPlaybackProgress('song1', 12);
     const [url, init] = f.mock.calls[0];
     expect(url).toContain('/Sessions/Playing/Progress');
-    expect(JSON.parse(init.body).PositionTicks).toBe(120_000_000);
+    expect(JSON.parse(init.body)).toEqual({
+      ItemId: 'song1',
+      PositionTicks: 120_000_000,
+      IsPaused: false,
+    });
+  });
+
+  it('a paused report carries IsPaused so the server stops counting listening time', async () => {
+    setSession({ token: 't', userId: 'uid' });
+    const f = okFetch();
+    await reportPlaybackProgress('song1', 12, true);
+    expect(JSON.parse(f.mock.calls[0][1].body).IsPaused).toBe(true);
   });
 
   it('reportPlaybackStopped hits the Stopped endpoint', async () => {

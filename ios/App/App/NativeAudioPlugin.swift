@@ -425,7 +425,6 @@ final class NativeAudioEngine: NSObject {
         // "stay here": the native advance must not carry on to the next track.
         if ended { advanceTimer?.cancel() }
         player.pause()
-        stopProgressTimer()
         emit("pause")
     }
 
@@ -501,6 +500,7 @@ final class NativeAudioEngine: NSObject {
 
     func unload() {
         advanceTimer?.cancel()
+        stopProgressTimer()
         if reporter.sessionId != nil { reporter.stop(position: currentTime) }
         detachItem()
         player.replaceCurrentItem(with: nil)
@@ -630,8 +630,11 @@ final class NativeAudioEngine: NSObject {
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + JellyfinReporter.progressInterval, repeating: JellyfinReporter.progressInterval)
         t.setEventHandler { [weak self] in
-            guard let self = self, !self.paused else { return }
-            self.reporter.progress(position: self.currentTime)
+            guard let self = self else { return }
+            // A paused track keeps reporting, flagged paused — the server then
+            // shows it paused instead of counting the pause as listening. The
+            // timer stops only when the track ends or is unloaded.
+            self.reporter.progress(position: self.currentTime, paused: self.paused)
         }
         t.resume()
         progressTimer = t

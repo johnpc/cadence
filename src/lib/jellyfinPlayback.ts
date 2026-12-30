@@ -12,10 +12,16 @@ const SECONDS_TO_TICKS = 10_000_000;
 
 /** Resolves true when the server took the report, false when it did not (the
  * server was unreachable, or it refused). Never rejects. */
-async function report(path: string, itemId: string, positionSeconds: number): Promise<boolean> {
+async function report(
+  path: string,
+  itemId: string,
+  positionSeconds: number,
+  extra: Record<string, boolean> = {},
+): Promise<boolean> {
   const body = {
     ItemId: itemId,
     PositionTicks: Math.max(0, Math.round(positionSeconds * SECONDS_TO_TICKS)),
+    ...extra,
   };
   try {
     await request(path, { method: 'POST', body });
@@ -32,9 +38,20 @@ export function reportPlaybackStart(itemId: string): Promise<boolean> {
   return report('/Sessions/Playing', itemId, 0);
 }
 
-/** Report the current position (call periodically while playing). */
-export function reportPlaybackProgress(itemId: string, positionSeconds: number): Promise<boolean> {
-  return report('/Sessions/Playing/Progress', itemId, positionSeconds);
+/**
+ * Report the current position (call periodically while a track is loaded).
+ * `isPaused` tells the server whether sound is actually advancing: a session
+ * left paused (or stalled) for a day is otherwise counted as a day of
+ * listening — Jellyfin's dashboard showed it "playing" and Jellystat booked
+ * 24 h against a 3-minute song. Other clients (jellyfin-web) send this flag
+ * on every report; so does Cadence now.
+ */
+export function reportPlaybackProgress(
+  itemId: string,
+  positionSeconds: number,
+  isPaused = false,
+): Promise<boolean> {
+  return report('/Sessions/Playing/Progress', itemId, positionSeconds, { IsPaused: isPaused });
 }
 
 /** Tell Jellyfin a track has stopped (marks it played if near the end). */

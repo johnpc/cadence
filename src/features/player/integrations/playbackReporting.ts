@@ -23,7 +23,8 @@ export const REPORT_INTERVAL_MS = 10_000;
  * true when the server took them, false when it did not; they never reject. */
 export interface ReportApi {
   start(id: string): Promise<boolean>;
-  progress(id: string, seconds: number): Promise<boolean>;
+  /** `paused`: sound is not advancing right now (paused, stalled, casting). */
+  progress(id: string, seconds: number, paused: boolean): Promise<boolean>;
   stopped(id: string, seconds: number): Promise<boolean>;
   save(id: string, seconds: number): Promise<boolean>;
   beacon(id: string, seconds: number): boolean;
@@ -67,8 +68,15 @@ const audibleId = (s: PlayerState): string | null =>
  * Report playback to Jellyfin so tracks count as played (play counts, Recently
  * Played, On repeat). Start fires the moment a track ACTUALLY plays — a track
  * restored paused at launch reports nothing, because Jellyfin resets the saved
- * resume position on any Progress/Stopped report. Then Progress every 10 s, and
+ * resume position on any Progress/Stopped report. Then Progress every 10 s — with
+ * `IsPaused` telling the server whether sound is actually advancing — and
  * Stopped when the current track changes or the player detaches.
+ *
+ * A track left paused keeps its session (resuming is not a new play), but every
+ * report says so: without the flag Jellyfin showed the session "playing" for as
+ * long as the tab lived, and Jellystat booked a day of listening against a
+ * 3-minute song. A position that has not moved since the last report is
+ * reported paused too — a stalled stream is not listening either.
  *
  * Audiobooks also write their position to UserData — strictly AFTER the report
  * it accompanies (the report zeroes it) — and beacon it on pagehide, so closing
@@ -132,10 +140,13 @@ export function attachPlaybackReporting(
     forgetFavoriteWritten(id);
     forgetProgressCleared(id);
     const audiobook = isAudiobook(currentTrack(engine.state.get().queue));
+    let lastReported = -1;
     const timer = setInterval(() => {
       const pos = engine.position();
       if (pos <= 0) return;
-      const progress = Promise.resolve(api.progress(id, pos));
+      const paused = engine.state.get().status !== 'playing' || pos === lastReported;
+      lastReported = pos;
+      const progress = Promise.resolve(api.progress(id, pos, paused));
       if (audiobook)
         void progress
           .then((ok) => (ok ? save(id, pos) : false))
