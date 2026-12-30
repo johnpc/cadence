@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { trackMenuButtons, addToPlaylistButtons, type TrackMenuActions } from './trackMenuButtons';
+import { trackMenuButtons, type TrackMenuActions } from './trackMenuButtons';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
 const actions = (over: Partial<TrackMenuActions> = {}): TrackMenuActions => ({
@@ -89,27 +89,5 @@ describe('trackMenuButtons', () => {
     };
     expect(labels(track)).toContain('Go to album');
     expect(labels(track)).toContain('Go to artist');
-  });
-});
-
-describe('addToPlaylistButtons', () => {
-  const playlists: JellyfinItem[] = [
-    { Id: 'p1', Name: 'Road Trip', Type: 'Playlist' },
-    { Id: 'p2', Name: 'Chill', Type: 'Playlist' },
-  ];
-
-  it('lists New playlist… then each playlist by name, then Cancel', () => {
-    const l = addToPlaylistButtons(playlists, { newPlaylist: vi.fn(), addTo: vi.fn() }).map(
-      (b) => b.text,
-    );
-    expect(l).toEqual(['New playlist…', 'Road Trip', 'Chill', 'Cancel']);
-  });
-
-  it('routes a playlist tap to addTo with that playlist', () => {
-    const addTo = vi.fn();
-    addToPlaylistButtons(playlists, { newPlaylist: vi.fn(), addTo })
-      .find((b) => b.text === 'Road Trip')
-      ?.handler?.();
-    expect(addTo).toHaveBeenCalledWith(playlists[0]);
   });
 });

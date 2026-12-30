@@ -41,8 +41,8 @@ vi.mock('./bookDiscoverQueries', () => ({
   useEditions: () => state.editions,
   useBookGrabStatus: () => state.status,
 }));
-vi.mock('./sheetLayout', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./sheetLayout')>();
+vi.mock('../../../lib/sheetLayout', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../lib/sheetLayout')>();
   return { ...actual, isPhoneViewport: () => state.phone };
 });
 import { EditionsSheet } from './EditionsSheet';
