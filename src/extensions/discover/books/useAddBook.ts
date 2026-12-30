@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useToast } from '../../../features/toast/useToast';
+import { telemetry } from '../../../lib/rum';
 import { GrabError, grabBook } from './bookDiscoverApi';
 import type { BookEdition, DiscoverBook } from './bookDiscoverTypes';
 import { grabFailedToast, grabToast } from './bookCopy';
@@ -49,6 +50,7 @@ export function useAddBook() {
     async (edition: BookEdition) => {
       if (!sheet) return;
       setGrab({ kind: 'busy', editionId: edition.Id });
+      telemetry.track('request_book');
       try {
         const res = await grabBook({
           TorrentLink: edition.TorrentLink,

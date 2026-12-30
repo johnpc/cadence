@@ -73,6 +73,12 @@ export interface RuntimeConfig {
    * (MyAnonamouse search + Transmission download, LAN-only, no key). Set by the
    * plugin-config fetch; gates "Add to Cadence" on book cards. */
   bookGrab?: boolean;
+  /** When true, the CadenceConfig Jellyfin plugin collects usage counts
+   * (`POST /Cadence/Rum`: allowlisted event NAMES and how often each happened —
+   * never ids, titles or user data; see lib/telemetry.ts). Set by the
+   * plugin-config fetch from the server's `CADENCE_METRICS_ENABLED`; the client
+   * sends nothing unless this is true. Default false. */
+  telemetry?: boolean;
   /** When true, the CadenceConfig Jellyfin plugin stores each user's bookshelf
    * (`/Cadence/Books/Shelf`: the books THEY added, as distinct from everything
    * on Cadence). Set by the plugin-config fetch; the Books tab then shows only

@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useDebounced } from '../../lib/useDebounced';
 import { useStore } from '../../lib/store';
+import { telemetry } from '../../lib/rum';
 import { searchQueryStore } from './searchQueryStore';
 import { useSearchResults } from './searchApi';
 import { isEmptyGroups, topResult } from './searchGroups';
@@ -10,6 +12,11 @@ export function useSearch() {
   const setQuery = (q: string) => searchQueryStore.set(q);
   const debounced = useDebounced(query, 300);
   const { groups, isLoading, isError, refetch, offline } = useSearchResults(debounced);
+  // A settled (debounced) query is one search, however many keystrokes made it.
+  // Opt-in usage count only — never the words.
+  useEffect(() => {
+    if (debounced.trim()) telemetry.track('search');
+  }, [debounced]);
 
   return {
     query,

@@ -64,6 +64,16 @@ describe('hydratePluginConfig', () => {
     expect(window.__CADENCE_CONFIG__?.lidarrProxy).toBe(true);
   });
 
+  it('telemetry is on only while the server says so, never from a deploy', async () => {
+    request.mockResolvedValue({ Telemetry: true });
+    await hydratePluginConfig();
+    expect(window.__CADENCE_CONFIG__?.telemetry).toBe(true);
+    // A deploy (or an earlier server) had it on; this server does not → off.
+    request.mockResolvedValue({ LidarrProxy: false });
+    await hydratePluginConfig();
+    expect(window.__CADENCE_CONFIG__?.telemetry).toBe(false);
+  });
+
   it("the plugin alone decides Lidarr: an old container's lidarrProxy is overridden", async () => {
     // Pre-change images wrote lidarrProxy:true into config.js for their (now
     // removed, unauthenticated) nginx proxy — the plugin must decide instead.
