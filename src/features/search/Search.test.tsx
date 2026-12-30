@@ -59,6 +59,24 @@ describe('Search', () => {
     expect(within(results).getByTestId('top-result')).toBeInTheDocument();
   });
 
+  it('gives the keyboard a Search key and a Cancel button while typing', async () => {
+    renderSearch();
+    const bar = await screen.findByTestId('search-input');
+    expect(bar).toHaveAttribute('enterkeyhint', 'search');
+    expect(bar).toHaveAttribute('show-cancel-button', 'focus');
+  });
+
+  it('drops the keyboard on Enter even with no result to activate', async () => {
+    vi.mocked(searchSource).mockResolvedValue([]);
+    renderSearch();
+    await type('zzz');
+    const input = document.querySelector('input') as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    const { default: userEvent } = await import('@testing-library/user-event');
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).not.toBe(input);
+  });
+
   it('shows an empty state when nothing matches', async () => {
     vi.mocked(searchSource).mockResolvedValue([]);
     renderSearch();

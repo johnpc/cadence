@@ -72,3 +72,27 @@ Feature: Search
     Then I see the genre's tracks
     When I play the genre
     Then the Now-Playing bar shows a track
+
+  # Phone only: these are the ways out of the on-screen keyboard. While typing,
+  # Ionic hides the tab bar and Cadence hides the mini-player with it, so the
+  # field itself has to offer the exits — Cancel, the "Search" key, and scrolling.
+  @phone
+  Scenario: Scrolling the results dismisses the keyboard
+    Given I am signed in
+    When I open the Search tab
+    And I search for "love"
+    Then I see song results
+    And the search box is focused
+    When I scroll the search results
+    Then the search box is not focused
+
+  @phone
+  Scenario: Cancel clears the search and dismisses the keyboard
+    Given I am signed in
+    When I open the Search tab
+    And I search for "love"
+    Then I see song results
+    When I tap Cancel in the search box
+    Then the search box is empty
+    And the search box is not focused
+    And I see the search idle screen

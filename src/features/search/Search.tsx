@@ -10,6 +10,7 @@ import { LazySearchIdle } from './LazySearchIdle';
 import { useSearch } from './useSearch';
 import { useRecentSearches } from './useRecentSearches';
 import { useActivateResult } from './useActivateResult';
+import { useBlurOnScroll } from './useBlurOnScroll';
 import './search.css';
 
 /** Search — the primary discovery surface. Songs play; albums/artists open their
@@ -20,10 +21,16 @@ export function Search() {
   const [filter, setFilter] = useState<SearchFilter>('all');
   const activateResult = useActivateResult(record);
   // Enter in the search box plays/opens the top result (Spotify-style), so the
-  // keyboard-only path doesn't require tabbing to the card.
+  // keyboard-only path doesn't require tabbing to the card. It also drops the
+  // on-screen keyboard: with the tab bar and mini-player gone while typing, the
+  // "Search" key is one of the ways back out.
   const onEnter = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && s.top) activateResult(s.top);
+    if (e.key !== 'Enter') return;
+    (e.target as HTMLElement).blur();
+    if (s.top) activateResult(s.top);
   };
+  // Scrolling the results is the other way out (Spotify / Apple Music).
+  useBlurOnScroll();
 
   return (
     <BarPage kind="tab-root" title="Search">
@@ -35,6 +42,8 @@ export function Search() {
           placeholder={s.offline ? 'Your downloads' : 'Songs, albums, artists'}
           onIonInput={(e) => s.setQuery(e.detail.value ?? '')}
           onKeyDown={onEnter}
+          enterkeyhint="search"
+          showCancelButton="focus"
           data-testid="search-input"
         />
       </div>

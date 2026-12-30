@@ -188,3 +188,28 @@ Then("I see the genre's tracks", async ({ page }) => {
 When('I play the genre', async ({ page }) => {
   await page.getByTestId('genre-detail').getByTestId('play-all').click({ force: true });
 });
+
+Then('the search box is not focused', async ({ page }) => {
+  await expect(page.getByTestId('search-input').locator('input')).not.toBeFocused();
+});
+
+Then('the search box is empty', async ({ page }) => {
+  await expect(page.getByTestId('search-input').locator('input')).toHaveValue('');
+});
+
+When('I scroll the search results', async ({ page }) => {
+  // A real wheel/touch scroll on ion-content, so Ionic emits ionScrollStart —
+  // the signal the search page blurs its field on. scrollTo() would not do.
+  await page.getByTestId('search-results').hover();
+  await page.mouse.wheel(0, 400);
+});
+
+When('I tap Cancel in the search box', async ({ page }) => {
+  // Ionic's cancel button only renders while the field is focused
+  // (showCancelButton="focus"); "I search for" leaves it focused.
+  await page.getByTestId('search-input').locator('.searchbar-cancel-button').click();
+});
+
+Then('I see the search idle screen', async ({ page }) => {
+  await expect(page.getByTestId('search-idle')).toBeVisible({ timeout: DATA_WAIT });
+});
