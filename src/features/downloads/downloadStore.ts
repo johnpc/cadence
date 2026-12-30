@@ -6,6 +6,7 @@ import { loadBlobStore } from './blobStore';
 import { streamDownload } from './streamDownload';
 import { setProgress, clearProgress, getProgress, onProgressChange } from './downloadProgress';
 import { emitDownloadsChange as emit, onDownloadsChange } from './downloadEmitter';
+import { telemetry } from '../../lib/rum';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
 /**
@@ -57,6 +58,7 @@ export async function finalizeDownloaded(item: JellyfinItem): Promise<void> {
   addToIndex(item);
   clearProgress(item.Id);
   emit();
+  telemetry.track('download_completed');
 }
 
 /** Fetch one track's audio into the store. On iOS the background URLSession does
@@ -98,6 +100,7 @@ async function fetchOnce(item: JellyfinItem): Promise<void> {
 async function fetchAndStore(item: JellyfinItem): Promise<void> {
   let lastErr: unknown;
   setProgress(item.Id, 0);
+  telemetry.track('download_started');
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       await fetchOnce(item);

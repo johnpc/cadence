@@ -117,6 +117,13 @@ export function bookGrabEnabled(): boolean {
   return configFlag('bookGrab');
 }
 
+/** True when the CadenceConfig plugin wants anonymous usage counts
+ * (`POST /Cadence/Rum`). Gates every telemetry call (lib/rum.ts): false means
+ * nothing is counted and nothing is sent. */
+export function telemetryEnabled(): boolean {
+  return configFlag('telemetry');
+}
+
 /** True when the CadenceConfig plugin stores per-user bookshelves. Gates the
  * Books tab's bookshelf mode (your books vs. everything on Cadence) and every
  * add-to-bookshelf control. */
