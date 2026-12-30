@@ -1,5 +1,5 @@
 import { createBdd } from 'playwright-bdd';
-import { expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { DATA_WAIT } from './timeouts';
 import { login, logout, createPlaylist, deletePlaylistsByName, type Session } from './jellyfinApi';
 
@@ -103,19 +103,38 @@ Then('the playlist lists {int} track', async ({ page }, n: number) => {
   });
 });
 
+/** Open the first song result's "…" menu and its Add-to-playlist picker. */
+async function openPickerFromSearch(page: Page): Promise<Locator> {
+  const results = page.getByTestId('search-results');
+  await expect(results.getByTestId('track-row').first()).toBeVisible({ timeout: DATA_WAIT });
+  await results.getByTestId('add-to-playlist').first().click();
+  // Every track row owns a (hidden) sheet; the role query sees only the open one.
+  const menu = page.getByRole('dialog', { name: 'Track options' });
+  await expect(menu).toBeVisible({ timeout: DATA_WAIT });
+  await menu.getByRole('button', { name: 'Add to playlist…' }).click();
+  const picker = page.getByTestId('playlist-picker');
+  await expect(picker).toBeVisible({ timeout: DATA_WAIT });
+  return picker;
+}
+
 When(
   'I add the first song result to the {string} playlist',
   async ({ page }, playlistName: string) => {
-    const results = page.getByTestId('search-results');
-    await expect(results.getByTestId('track-row').first()).toBeVisible({ timeout: DATA_WAIT });
-    await results.getByTestId('add-to-playlist').first().click();
-    // Every track row owns a (hidden) sheet; the role query sees only the open one.
-    const menu = page.getByRole('dialog', { name: 'Track options' });
-    await expect(menu).toBeVisible({ timeout: DATA_WAIT });
-    await menu.getByRole('button', { name: 'Add to playlist…' }).click();
-    const picker = page.getByRole('dialog', { name: 'Add to playlist' });
-    await expect(picker).toBeVisible({ timeout: DATA_WAIT });
+    const picker = await openPickerFromSearch(page);
     await picker.getByRole('button', { name: playlistName, exact: true }).click();
+  },
+);
+
+When(
+  'I filter the playlist picker for {string} and pick the only match',
+  async ({ page, $testInfo }, term: string) => {
+    const picker = await openPickerFromSearch(page);
+    const before = await picker.getByTestId('playlist-picker-row').count();
+    expect(before).toBeGreaterThan(1); // the fixture user owns at least two playlists
+    await picker.getByTestId('playlist-picker-search').locator('input').fill(term);
+    await expect(picker.getByTestId('playlist-picker-row')).toHaveCount(1, { timeout: DATA_WAIT });
+    await page.screenshot({ path: $testInfo.outputPath('picker-filtered.png') });
+    await picker.getByTestId('playlist-picker-row').first().click();
   },
 );
 

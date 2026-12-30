@@ -10,6 +10,9 @@ vi.mock('../../lib/jellyfinPlaylists', () => ({
   getPlaylistItems: vi.fn(),
 }));
 
+// What the fake alert "typed" — a test flips it to blank for the no-op case.
+let typedName = 'Road Trip';
+
 // Render IonAlert's buttons inline so the Create handler runs in jsdom.
 vi.mock('@ionic/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@ionic/react')>();
@@ -25,7 +28,7 @@ vi.mock('@ionic/react', async (importOriginal) => {
       isOpen ? (
         <div>
           {buttons.map((b) => (
-            <button key={b.text} onClick={() => b.handler?.({ name: 'Road Trip' })}>
+            <button key={b.text} onClick={() => b.handler?.({ name: typedName })}>
               {b.text}
             </button>
           ))}
@@ -38,7 +41,13 @@ import { NewPlaylistAlert } from './NewPlaylistAlert';
 import { createPlaylistWithItems } from '../../lib/jellyfinPlaylists';
 import { ToastContext, type ToastAction } from '../toast/ToastContext';
 
+function BlankNameAlert() {
+  typedName = '   ';
+  return <NewPlaylistAlert open onClose={vi.fn()} itemId="t1" />;
+}
+
 function renderAlert(onNavigate = vi.fn()) {
+  typedName = 'Road Trip';
   const toast = vi.fn();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -82,6 +91,20 @@ describe('NewPlaylistAlert', () => {
     act(() => action.onPress());
     expect(await screen.findByText('opened np1')).toBeInTheDocument();
     expect(onNavigate).toHaveBeenCalled();
+  });
+
+  it('ignores a blank name (nothing created, nothing toasted)', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ToastContext.Provider value={vi.fn()}>
+          <MemoryRouter>
+            <BlankNameAlert />
+          </MemoryRouter>
+        </ToastContext.Provider>
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByText('Create'));
+    expect(createPlaylistWithItems).not.toHaveBeenCalled();
   });
 
   it('toasts a failure (no View) when creation fails', async () => {

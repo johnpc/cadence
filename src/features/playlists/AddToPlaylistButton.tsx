@@ -3,9 +3,10 @@ import { ellipsisHorizontal } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { usePlaylists } from './playlistsApi';
 import { addToPlaylistWithToast } from './addWithToast';
-import { addToPlaylistButtons } from './trackMenuButtons';
-import { getRecentPlaylistAdds, touchPlaylistAdd } from './recentPlaylistAdds';
+import { touchPlaylistAdd } from './recentPlaylistAdds';
 import { useTrackMenuActions, type RowEdit } from './useTrackMenuActions';
+import { useNewPlaylistFromTrack } from './useNewPlaylistFromTrack';
+import { LazyPlaylistPicker } from './LazyPlaylistPicker';
 import { NewPlaylistAlert } from './NewPlaylistAlert';
 import { useToast } from '../toast/useToast';
 import { useOverlay } from '../../lib/useOverlay';
@@ -15,27 +16,15 @@ import './addToPlaylist.css';
 /** The per-track "…" menu — the single trailing control on every track row. It
  * holds ALL row actions (like, download, play next, add to queue, add to
  * playlist, radio, go to album/artist, copy link, and — in an editable playlist
- * — reorder + remove), so the row itself stays art + title + "…". */
+ * — reorder + remove), so the row itself stays art + title + "…". "Add to
+ * playlist…" opens the filterable picker sheet (LazyPlaylistPicker). */
 export function AddToPlaylistButton({ track, edit }: { track: JellyfinItem; edit?: RowEdit }) {
   const overlay = useOverlay<'menu' | 'pick' | 'new'>();
   const { playlists } = usePlaylists();
   const toast = useToast();
   const history = useHistory();
   const { buttons, add } = useTrackMenuActions(track, () => overlay.show('pick'), edit);
-
-  const pickButtons = addToPlaylistButtons(
-    playlists,
-    {
-      newPlaylist: () => overlay.show('new'),
-      addTo: (pl) => {
-        touchPlaylistAdd(pl.Id, Date.now()); // bubble this playlist up next time
-        addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist', () =>
-          history.push(`/playlist/${pl.Id}`),
-        );
-      },
-    },
-    getRecentPlaylistAdds(),
-  );
+  const createNamed = useNewPlaylistFromTrack(track.Id);
 
   return (
     <>
@@ -57,12 +46,17 @@ export function AddToPlaylistButton({ track, edit }: { track: JellyfinItem; edit
         buttons={buttons}
         onDidDismiss={() => overlay.closed('menu')}
       />
-      <IonActionSheet
-        isOpen={overlay.open === 'pick'}
-        header="Add to playlist"
-        buttons={pickButtons}
-        onDidDismiss={() => overlay.closed('pick')}
-        data-testid="add-to-playlist-sheet"
+      <LazyPlaylistPicker
+        open={overlay.open === 'pick'}
+        playlists={playlists}
+        onClose={() => overlay.closed('pick')}
+        onPick={(pl) => {
+          touchPlaylistAdd(pl.Id, Date.now()); // bubble this playlist up next time
+          addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist', () =>
+            history.push(`/playlist/${pl.Id}`),
+          );
+        }}
+        onNew={(name) => (name ? createNamed(name) : overlay.show('new'))}
       />
       <NewPlaylistAlert
         open={overlay.open === 'new'}

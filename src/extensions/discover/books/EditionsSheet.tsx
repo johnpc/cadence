@@ -5,7 +5,7 @@ import { TrackListSkeleton } from '../../../components/Skeleton';
 import { bookGrabBanner, EDITIONS_COPY, editionLabel } from './bookCopy';
 import { useBookGrabStatus, useEditions } from './bookDiscoverQueries';
 import type { BookEdition, DiscoverBook } from './bookDiscoverTypes';
-import { isPhoneViewport, sheetModalProps } from './sheetLayout';
+import { isPhoneViewport, sheetModalProps } from '../../../lib/sheetLayout';
 import type { GrabPhase } from './useAddBook';
 import './discoverBooks.css';
 

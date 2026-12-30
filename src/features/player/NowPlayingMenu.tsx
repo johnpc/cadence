@@ -4,9 +4,11 @@ import { useHistory } from 'react-router-dom';
 import { usePlaylists, useAddToPlaylist } from '../playlists/playlistsApi';
 import { addToPlaylistWithToast } from '../playlists/addWithToast';
 import { NewPlaylistAlert } from '../playlists/NewPlaylistAlert';
+import { LazyPlaylistPicker } from '../playlists/LazyPlaylistPicker';
+import { useNewPlaylistFromTrack } from '../playlists/useNewPlaylistFromTrack';
+import { touchPlaylistAdd } from '../playlists/recentPlaylistAdds';
 import { usePlayItem } from './usePlayItem';
 import { nowPlayingMenuButtons } from './nowPlayingMenuButtons';
-import { addToPlaylistButtons } from '../playlists/trackMenuButtons';
 import { useToast } from '../toast/useToast';
 import { copyShareLink, shareOrigin } from '../share/shareLink';
 import { useOverlay } from '../../lib/useOverlay';
@@ -46,13 +48,7 @@ export function NowPlayingMenu({
       ),
     addToPlaylist: () => overlay.show('pick'),
   });
-  const pickButtons = addToPlaylistButtons(playlists, {
-    newPlaylist: () => overlay.show('new'),
-    addTo: (pl) =>
-      addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist', () =>
-        go(`/playlist/${pl.Id}`),
-      ),
-  });
+  const createNamed = useNewPlaylistFromTrack(track.Id, onNavigate);
   return (
     <>
       <button
@@ -70,12 +66,17 @@ export function NowPlayingMenu({
         buttons={buttons}
         onDidDismiss={() => overlay.closed('menu')}
       />
-      <IonActionSheet
-        isOpen={overlay.open === 'pick'}
-        header="Add to playlist"
-        buttons={pickButtons}
-        onDidDismiss={() => overlay.closed('pick')}
-        data-testid="np-add-to-playlist-sheet"
+      <LazyPlaylistPicker
+        open={overlay.open === 'pick'}
+        playlists={playlists}
+        onClose={() => overlay.closed('pick')}
+        onPick={(pl) => {
+          touchPlaylistAdd(pl.Id, Date.now());
+          addToPlaylistWithToast(add, toast, pl.Id, track.Id, pl.Name ?? 'playlist', () =>
+            go(`/playlist/${pl.Id}`),
+          );
+        }}
+        onNew={(name) => (name ? createNamed(name) : overlay.show('new'))}
       />
       <NewPlaylistAlert
         open={overlay.open === 'new'}

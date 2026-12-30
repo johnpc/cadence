@@ -21,7 +21,7 @@ Feature: Building a playlist
     And I am signed in
     When I open the Search tab
     And I search for "love"
-    And I add the first song result to the "E2E Build Target" playlist
+    And I filter the playlist picker for "Target" and pick the only match
     Then the confirmation offers to view the playlist
     When I tap View on the confirmation
     Then I am inside the "E2E Build Target" playlist

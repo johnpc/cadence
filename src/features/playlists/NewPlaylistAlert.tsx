@@ -1,15 +1,10 @@
 import { IonAlert } from '@ionic/react';
-import { useHistory } from 'react-router-dom';
-import { useCreatePlaylistWithItems } from './playlistCreate';
-import { useToast } from '../toast/useToast';
 import { PLAYLIST_NAME_INPUTS } from './playlistNameInputs';
+import { useNewPlaylistFromTrack } from './useNewPlaylistFromTrack';
 
-/** The "New playlist" name prompt shared by the track "…" menu and the
- * now-playing menu: creates a playlist seeded with `itemId` and toasts, with a
- * "View" button that opens the new playlist (so you can keep building it
- * instead of hunting for it in Your Library). Kept as one component so each
- * menu stays a thin shell. `onNavigate` lets the full player close itself when
- * View is tapped. */
+/** The "New playlist" name prompt reached from the picker's New-playlist row
+ * (track "…" menu and now-playing menu): creates a playlist seeded with
+ * `itemId` and toasts with a View button (useNewPlaylistFromTrack). */
 export function NewPlaylistAlert({
   open,
   onClose,
@@ -21,9 +16,7 @@ export function NewPlaylistAlert({
   itemId: string;
   onNavigate?: () => void;
 }) {
-  const createWith = useCreatePlaylistWithItems();
-  const toast = useToast();
-  const history = useHistory();
+  const create = useNewPlaylistFromTrack(itemId, onNavigate);
   return (
     <IonAlert
       isOpen={open}
@@ -31,27 +24,7 @@ export function NewPlaylistAlert({
       inputs={PLAYLIST_NAME_INPUTS}
       buttons={[
         { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Create',
-          handler: (data: { name?: string }) => {
-            const name = (data.name ?? '').trim();
-            if (name)
-              createWith.mutate(
-                { name, itemIds: [itemId] },
-                {
-                  onSuccess: (id) =>
-                    toast(`Created "${name}"`, {
-                      label: 'View',
-                      onPress: () => {
-                        history.push(`/playlist/${id}`);
-                        onNavigate?.();
-                      },
-                    }),
-                  onError: () => toast("Couldn't create the playlist"),
-                },
-              );
-          },
-        },
+        { text: 'Create', handler: (data: { name?: string }) => create(data.name ?? '') },
       ]}
       onDidDismiss={onClose}
     />

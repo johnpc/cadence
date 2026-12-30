@@ -11,6 +11,26 @@ vi.mock('../playlists/playlistCreate', () => ({
   useCreatePlaylistWithItems: () => ({ mutate: vi.fn() }),
 }));
 vi.mock('./usePlayItem', () => ({ usePlayItem: () => vi.fn() }));
+// The picker is a lazy modal sheet; stand in an inline list of its rows.
+vi.mock('../playlists/LazyPlaylistPicker', () => ({
+  LazyPlaylistPicker: ({
+    open,
+    playlists,
+    onNew,
+  }: {
+    open: boolean;
+    playlists: { Id: string; Name?: string }[];
+    onNew: (name?: string) => void;
+  }) =>
+    open ? (
+      <div data-testid="playlist-picker">
+        <button onClick={() => onNew()}>New playlist</button>
+        {playlists.map((p) => (
+          <button key={p.Id}>{p.Name}</button>
+        ))}
+      </div>
+    ) : null,
+}));
 import { NowPlayingMenu } from './NowPlayingMenu';
 import type { JellyfinItem } from '../../lib/jellyfinTypes';
 
@@ -85,12 +105,12 @@ describe('NowPlayingMenu', () => {
     expect(screen.getByText('Chill')).toBeInTheDocument();
   });
 
-  it('offers "New playlist…" before the existing playlists in the picker', async () => {
+  it('offers "New playlist" before the existing playlists in the picker', async () => {
     renderMenu();
     await userEvent.click(screen.getByTestId('full-player-more'));
     await userEvent.click(screen.getByText('Add to playlist…'));
     const labels = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(labels).toContain('New playlist…');
-    expect(labels.indexOf('New playlist…')).toBeLessThan(labels.indexOf('Chill'));
+    expect(labels).toContain('New playlist');
+    expect(labels.indexOf('New playlist')).toBeLessThan(labels.indexOf('Chill'));
   });
 });
