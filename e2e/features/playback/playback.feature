@@ -195,3 +195,17 @@ Feature: Playback
     When I press the spacebar
     Then playback is paused
     And Jellyfin shows this device's session as paused
+
+  # Ionic hides the tab bar while the keyboard is up; the mini-player must go
+  # with it rather than float a tab bar's height above the keyboard (Dec-29
+  # screenshot). The keyboard signal is Ionic's own re-broadcast event, which is
+  # what a real phone fires — Playwright has no on-screen keyboard to raise.
+  @phone
+  Scenario: The mini-player steps aside while the keyboard is up
+    Given I am signed in
+    When I tap a track from search
+    Then the Now-Playing bar shows a track
+    When the on-screen keyboard opens
+    Then the Now-Playing bar is hidden
+    When the on-screen keyboard closes
+    Then the Now-Playing bar is visible

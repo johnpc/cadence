@@ -6,6 +6,7 @@ import { LazyBookmarkEditorHost } from './features/audiobook/LazyBookmarkEditorH
 import { DesktopSidebar } from './features/library/DesktopSidebar';
 import { OfflineBanner } from './features/shell/OfflineBanner';
 import { LazyKeyboardShortcutsHelp } from './features/shell/LazyKeyboardShortcutsHelp';
+import { useKeyboardOpen } from './features/shell/useKeyboardOpen';
 import { useShellChrome } from './features/shell/useShellChrome';
 import { useOfflineShell } from './features/shell/useOfflineShell';
 import { useScrollToTopOnRetap } from './features/shell/useScrollToTopOnRetap';
@@ -49,6 +50,10 @@ export function AppTabs() {
   useWidgetSync();
   const mode = useOfflineShell();
   const offline = mode === 'offline';
+  // Ionic hides the tab bar while the keyboard is up; the mini-player steps
+  // aside with it (see appTabs.css) instead of floating a tab bar's height
+  // above the keyboard.
+  const keyboardOpen = useKeyboardOpen();
   return (
     <>
       <OfflineBanner />
@@ -85,7 +90,10 @@ export function AppTabs() {
       {/* Outside the keyed IonTabs on purpose: the mini-player and the full player
           are not part of the tab shell, so a shell swap (going offline mid-listen)
           leaves them exactly as they were. Fixed-positioned, so layout is the same. */}
-      <div className="apptabs__npbar">
+      <div
+        className={`apptabs__npbar${keyboardOpen ? ' apptabs__npbar--keyboard' : ''}`}
+        data-testid="now-playing-dock"
+      >
         <NowPlayingBar />
       </div>
       {/* The bookmark note editor, once for the whole app: "Add note" on the

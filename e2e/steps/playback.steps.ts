@@ -319,3 +319,21 @@ When('I tap the album in the full player', async ({ page }) => {
 Then('I see the album page', async ({ page }) => {
   await expect(page.getByTestId('album-detail')).toBeVisible({ timeout: DATA_WAIT });
 });
+
+When('the on-screen keyboard opens', async ({ page }) => {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ionKeyboardDidShow')));
+});
+
+When('the on-screen keyboard closes', async ({ page }) => {
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ionKeyboardDidHide')));
+});
+
+Then('the Now-Playing bar is hidden', async ({ page }) => {
+  // Still mounted (playback continues), just not shown — same as the tab bar.
+  await expect(page.getByTestId('now-playing-bar')).toBeAttached();
+  await expect(page.getByTestId('now-playing-bar')).toBeHidden();
+});
+
+Then('the Now-Playing bar is visible', async ({ page }) => {
+  await expect(page.getByTestId('now-playing-bar')).toBeVisible();
+});

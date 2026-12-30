@@ -10,6 +10,20 @@
   bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   z-index: 5;
   pointer-events: auto;
+  /* Painted in the tab bar's colour so the card reads as sitting IN the tab
+     bar's tray. .npbar keeps an 8px margin for its rounded-card look; unpainted,
+     that margin was a strip of scrolling content between card and tab bar that
+     looked like a layout gap (Dec-29 screenshot). */
+  background: var(--ion-tab-bar-background);
+}
+
+/* Keyboard up: Ionic hides the tab bar outright (display: none), which left the
+   mini-player floating a full tab bar's height above the keyboard. Step aside
+   with the bar — while typing you want results, not transport controls — and
+   come back the instant the keyboard goes (same cut as the tab bar, no slide,
+   so the two never visibly disagree). */
+.apptabs__npbar--keyboard {
+  display: none;
 }
 
 /* iOS tab bar is 50px, not 56 — offset by that so there's no floating gap. */
