@@ -3,8 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { isExtensionEnabled } from '../../flags';
 import { isSearchable } from '../discoverQueries';
+import { bookCommunityEnabled } from '../../../lib/runtimeConfig';
 import {
   getBookGrabStatus,
+  getCommunityBooks,
   getBookNewReleases,
   getDiscoverBook,
   getEditions,
@@ -24,7 +26,18 @@ export const bookDiscoverKeys = {
   editions: (title: string, author: string) =>
     ['discover', 'books', 'editions', title, author] as const,
   status: ['discover', 'books', 'status'] as const,
+  community: ['discover', 'books', 'community'] as const,
 };
+
+/** The "From the community" feed — only where the plugin serves it. */
+export function useCommunityBooks() {
+  return useQuery({
+    queryKey: bookDiscoverKeys.community,
+    queryFn: getCommunityBooks,
+    enabled: bookCommunityEnabled(),
+    staleTime: 5 * MINUTE,
+  });
+}
 
 export function useTrendingBooks() {
   return useQuery({

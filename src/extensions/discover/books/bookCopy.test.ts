@@ -6,6 +6,8 @@ import {
   bookGrabBanner,
   bookKicker,
   bookMeta,
+  communityCopy,
+  communitySentence,
   compactCount,
   editionLabel,
   grabFailedToast,
@@ -168,5 +170,62 @@ describe('bookMeta with fields the server omitted', () => {
         'Rating' | 'Readers'
       >),
     ).toBe('16k readers');
+  });
+
+  it('community sentences name readers, counts and you', () => {
+    const base = { Readers: 3, UserName: null, Rating: null, Mine: false } as const;
+    expect(communitySentence({ ...base, Kind: 'Finished' })).toBe('3 readers have finished this');
+    expect(communitySentence({ ...base, Kind: 'Finished', Readers: 1 })).toBe(
+      '1 reader has finished this',
+    );
+    expect(communitySentence({ ...base, Kind: 'Finished', Mine: true, Readers: 1 })).toBe(
+      'You finished this',
+    );
+    expect(communitySentence({ ...base, Kind: 'Finished', Mine: true })).toBe(
+      'You and 2 others have finished this',
+    );
+    expect(communitySentence({ ...base, Kind: 'Reading', Readers: 2 })).toBe(
+      '2 readers are reading this now',
+    );
+    expect(communitySentence({ ...base, Kind: 'Reading', Readers: 1 })).toBe(
+      '1 reader is reading this now',
+    );
+    expect(communitySentence({ ...base, Kind: 'Reading', Mine: true, Readers: 1 })).toBe(
+      'You’re reading this',
+    );
+    expect(communitySentence({ ...base, Kind: 'Reading', Mine: true, Readers: 2 })).toBe(
+      'You and 1 other are reading this',
+    );
+    expect(communitySentence({ ...base, Kind: 'Rated', UserName: 'mara', Rating: 5 })).toBe(
+      'mara gave this 5 stars',
+    );
+    expect(communitySentence({ ...base, Kind: 'Rated', UserName: null, Rating: 1 })).toBe(
+      'A reader gave this 1 star',
+    );
+    expect(communitySentence({ ...base, Kind: 'Rated', Mine: true, Rating: 4 })).toBe(
+      'You gave this 4 stars',
+    );
+    expect(communitySentence({ ...base, Kind: 'Shelved', UserName: 'mara' })).toBe(
+      'mara added this to their bookshelf',
+    );
+    expect(communitySentence({ ...base, Kind: 'Shelved', Mine: true })).toBe(
+      'You added this to your bookshelf',
+    );
+  });
+
+  it('community copy follows the shelf standing', () => {
+    expect(communityCopy('shelved')).toEqual({
+      kicker: 'From the community',
+      status: 'On your bookshelf',
+      action: { kind: 'open', label: 'Open' },
+    });
+    expect(communityCopy('unshelved').action).toEqual({
+      kind: 'shelve',
+      label: 'Add to bookshelf',
+    });
+    expect(communityCopy('none')).toMatchObject({
+      status: 'Already on Cadence',
+      action: { kind: 'open' },
+    });
   });
 });

@@ -130,3 +130,9 @@ export function telemetryEnabled(): boolean {
 export function bookShelfEnabled(): boolean {
   return configFlag('bookShelf');
 }
+
+/** True when the plugin serves the books "From the community" feed. Gates that
+ * shelf on Discover books. */
+export function bookCommunityEnabled(): boolean {
+  return configFlag('bookCommunity');
+}

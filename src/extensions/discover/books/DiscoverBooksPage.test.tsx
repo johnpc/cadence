@@ -19,6 +19,7 @@ vi.mock('./BookSections', () => ({
   TrendingBooksSection: () => <p>trending</p>,
   BookSearchResults: ({ query }: { query: string }) => <p>results for {query}</p>,
 }));
+vi.mock('./CommunityBooksSection', () => ({ CommunityBooksSection: () => <p>community</p> }));
 vi.mock('./EditionsSheet', () => ({
   EditionsSheet: ({ book }: { book: { Title: string } | null }) => (
     <p>sheet {book ? book.Title : 'closed'}</p>
@@ -51,7 +52,7 @@ describe('DiscoverBooksPage', () => {
       'Audiobooks not on Cadence yet can be added here. Your Library is what you’ve saved.',
     );
     expect(screen.getByTestId('discover-books').textContent).toBe(
-      'new releases (enabled)populartrending',
+      'communitynew releases (enabled)populartrending',
     );
     expect(screen.queryByTestId('bookgrab-banner')).toBeNull();
     expect(screen.getByText('sheet closed')).toBeInTheDocument();

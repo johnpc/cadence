@@ -85,6 +85,11 @@ export interface RuntimeConfig {
    * your bookshelf, with the whole catalog one tap away. Without it the tab
    * lists every audiobook as before. */
   bookShelf?: boolean;
+  /** When true, the plugin serves the "From the community" feed for books
+   * (`GET /Cadence/Books/Discover/Community`: what this server's readers
+   * finished, are reading, rated and shelved). Set by the plugin-config fetch;
+   * gates that shelf on Discover books. */
+  bookCommunity?: boolean;
 }
 
 /** The boolean-valued keys of RuntimeConfig — the set of plugin/deploy feature

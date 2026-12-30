@@ -33,6 +33,7 @@ interface PluginConfigResponse {
   /** The server collects anonymous usage counts (CADENCE_METRICS_ENABLED). */
   Telemetry?: boolean;
   BookShelf?: boolean;
+  BookCommunity?: boolean;
 }
 
 /** Merge a string value into the config only when it's non-empty AND not already
@@ -57,7 +58,8 @@ function fillFlag(
     | 'bookScores'
     | 'bookDiscover'
     | 'bookGrab'
-    | 'bookShelf',
+    | 'bookShelf'
+    | 'bookCommunity',
   value?: boolean,
 ): void {
   if (value === true && !config[key]) config[key] = true;
@@ -96,6 +98,7 @@ export async function hydratePluginConfig(): Promise<void> {
     // metrics switch): true only while THIS server says so, never from a deploy.
     config.telemetry = res.Telemetry === true;
     fillFlag(config, 'bookShelf', res.BookShelf);
+    fillFlag(config, 'bookCommunity', res.BookCommunity);
   } catch {
     /* no plugin / offline / unauthenticated — keep existing config */
   } finally {

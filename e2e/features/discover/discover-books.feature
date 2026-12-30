@@ -136,3 +136,11 @@ Feature: Discover books
     And I am signed in
     When I tap the "Discover" tab
     Then I land on Discover books
+
+  Scenario: From the community tells what readers on Cadence are up to
+    Given the server offers Discover books with a community feed
+    And I am signed in
+    When I open Discover books
+    Then the community shelf tells what readers did with "Harbor Winds"
+    When I open "Harbor Winds" from its community card
+    Then I am on the library page of "Harbor Winds"

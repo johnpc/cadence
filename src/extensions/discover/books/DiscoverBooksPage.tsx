@@ -13,6 +13,7 @@ import {
   PopularNewSection,
   TrendingBooksSection,
 } from './BookSections';
+import { CommunityBooksSection } from './CommunityBooksSection';
 import { EditionsSheet } from './EditionsSheet';
 import { bookAddState } from './bookCopy';
 import { useBookGrabStatus } from './bookDiscoverQueries';
@@ -61,6 +62,7 @@ export function DiscoverBooksPage() {
           <BookSearchResults query={settled} actions={actions} />
         ) : (
           <>
+            <CommunityBooksSection />
             <BookNewReleasesSection actions={actions} />
             <PopularNewSection actions={actions} />
             <TrendingBooksSection actions={actions} />
