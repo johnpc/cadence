@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useDebounced } from '../../lib/useDebounced';
 import { isExtensionEnabled } from '../flags';
 import {
+  fetchDiscoverPlaylist,
   getDiscoverPlaylists,
   getNewReleases,
   getPlaylistCoverage,
@@ -17,6 +18,7 @@ export const discoverKeys = {
   trending: ['discover', 'trending'] as const,
   newReleases: ['discover', 'new-releases'] as const,
   playlists: (q: string) => ['discover', 'playlists', q] as const,
+  playlist: (deezerId: string) => ['discover', 'playlist', deezerId] as const,
   coverage: (deezerId: string) => ['discover', 'coverage', deezerId] as const,
   artists: (q: string) => ['discover', 'artists', q] as const,
 };
@@ -47,6 +49,18 @@ export function useDiscoverPlaylists(q = '', enabled = true) {
     queryFn: () => getDiscoverPlaylists(q),
     enabled,
     staleTime: 10 * MINUTE,
+  });
+}
+
+/** One playlist by id — the cold-deep-link fallback, so callers enable it only
+ * when no card or cached list already knows the playlist. `data` is null when
+ * Deezer has no such public playlist. */
+export function useDiscoverPlaylist(deezerId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: discoverKeys.playlist(deezerId),
+    queryFn: () => fetchDiscoverPlaylist(deezerId),
+    enabled: enabled && deezerId.length > 0,
+    staleTime: 5 * MINUTE,
   });
 }
 

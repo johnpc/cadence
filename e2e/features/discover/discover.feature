@@ -47,9 +47,18 @@ Feature: Discover
     And I am signed in
     When I open the Discover tab
     And I open the "Late Night Drive" playlist from Discover
-    Then the playlist page says "Deezer playlist · 40 songs" and "12 of 40 songs on Cadence now"
+    Then the playlist page is titled "Late Night Drive" by "Deezer Editors"
+    And the playlist page says "Deezer playlist · 40 songs" and "12 of 40 songs on Cadence now"
     And the songs are marked "On Cadence" or "Syncs in later"
     And the missing artists "Ghost Choir" and "Velvet Static" can be added
+
+  Scenario: A cold deep link to a Discover playlist shows its real title
+    Given the server offers Discover
+    And I am signed in
+    When I open the Discover playlist link for "4321" in a fresh tab
+    Then the playlist page is titled "Rooftop Sessions" by "Deezer Editors"
+    And the playlist page says "Deezer playlist · 12 songs" and "2 of 12 songs on Cadence now"
+    And the songs are marked "On Cadence" or "Syncs in later"
 
   @phone
   Scenario: The playlist page reads well on a phone
@@ -57,7 +66,8 @@ Feature: Discover
     And I am signed in
     When I open the Discover tab
     And I open the "Late Night Drive" playlist from Discover
-    Then the playlist page says "Deezer playlist · 40 songs" and "12 of 40 songs on Cadence now"
+    Then the playlist page is titled "Late Night Drive" by "Deezer Editors"
+    And the playlist page says "Deezer playlist · 40 songs" and "12 of 40 songs on Cadence now"
     And the songs are marked "On Cadence" or "Syncs in later"
     And the playlist page fits the phone's width
 

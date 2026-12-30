@@ -3,7 +3,7 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA_WAIT } from './timeouts';
-import { navigate } from './app-shell.steps';
+import { ensureSignedIn, navigate } from './app-shell.steps';
 
 const { Given, When, Then } = createBdd();
 
@@ -121,6 +121,18 @@ const searchPlaylists = [
     JellyfinPlaylistId: null,
   },
 ];
+/** In no chart or search result: a cold deep link can learn it ONLY from the
+ * by-id endpoint (GET /Playlists/{id}), never from a cached list. */
+const rooftop = {
+  DeezerId: '4321',
+  Title: 'Rooftop Sessions',
+  Picture: null,
+  TrackCount: 12,
+  Creator: 'Deezer Editors',
+  Following: false,
+  JellyfinPlaylistId: null,
+};
+const playlistsById = [...charts, ...searchPlaylists, rooftop];
 
 const coverage = {
   DeezerId: '9001',
@@ -192,6 +204,14 @@ export async function installDiscoverFakes(page: Page) {
         return route.fulfill({ json: { Items: q ? searchPlaylists : charts } });
       }
       if (/^\/Playlists\/9001\/Coverage$/.test(path)) return route.fulfill({ json: coverage });
+      if (/^\/Playlists\/4321\/Coverage$/.test(path)) {
+        return route.fulfill({ json: { ...coverage, DeezerId: '4321', Total: 12, OnCadence: 2 } });
+      }
+      const byId = /^\/Playlists\/(\d+)$/.exec(path);
+      if (byId) {
+        const hit = playlistsById.find((p) => p.DeezerId === byId[1]);
+        return hit ? route.fulfill({ json: hit }) : route.fulfill({ status: 404, json: {} });
+      }
       if (/^\/Playlists\/\d+\/Coverage$/.test(path)) {
         return route.fulfill({
           json: {
@@ -414,10 +434,33 @@ When('I open the {string} playlist from Discover', async ({ page }, title: strin
   await expect(page.getByTestId('discover-playlist')).toBeVisible({ timeout: DATA_WAIT });
 });
 
+/** A cold deep link: a full page load straight onto the playlist's address, so
+ * the page arrives with no router state and no cached Discover lists — the only
+ * thing it knows is the id in the URL. (Signed in already; the reload's session
+ * validate can bounce to sign-in under load, so re-authenticate in place.) */
+When(
+  'I open the Discover playlist link for {string} in a fresh tab',
+  async ({ page }, id: string) => {
+    await page.goto(`/discover/playlist/${id}`);
+    await ensureSignedIn(page);
+    await expect(page).toHaveURL(new RegExp(`/discover/playlist/${id}$`), { timeout: DATA_WAIT });
+    await expect(page.getByTestId('discover-playlist')).toBeVisible({ timeout: DATA_WAIT });
+  },
+);
+
+Then(
+  'the playlist page is titled {string} by {string}',
+  async ({ page }, title: string, creator: string) => {
+    await expect(page.getByTestId('discover-playlist-title')).toHaveText(title, {
+      timeout: DATA_WAIT,
+    });
+    await expect(page.getByTestId('discover-playlist').getByText(`by ${creator}`)).toBeVisible();
+  },
+);
+
 Then(
   'the playlist page says {string} and {string}',
   async ({ page, $testInfo }, kicker: string, status: string) => {
-    await expect(page.getByTestId('discover-playlist-title')).toHaveText('Late Night Drive');
     await expect(page.getByTestId('discover-playlist-kicker')).toHaveText(kicker);
     await expect(page.getByTestId('discover-playlist-status')).toContainText(status, {
       timeout: DATA_WAIT,

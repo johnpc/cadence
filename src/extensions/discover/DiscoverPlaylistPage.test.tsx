@@ -9,7 +9,7 @@ import type { DiscoverPlaylist, PlaylistCoverage } from './discoverTypes';
 vi.mock('../flags', () => ({ isExtensionEnabled: () => true }));
 vi.mock('../../features/shell/useEffectiveOffline', () => ({ useEffectiveOffline: () => false }));
 vi.mock('../../features/toast/useToast', () => ({ useToast: () => vi.fn() }));
-vi.mock('./discoverApi', () => ({ getPlaylistCoverage: vi.fn() }));
+vi.mock('./discoverApi', () => ({ getPlaylistCoverage: vi.fn(), fetchDiscoverPlaylist: vi.fn() }));
 vi.mock('../deezer/deezerApi', () => ({ importDeezerPlaylist: vi.fn() }));
 vi.mock('./addToCadence', () => ({ addArtistToCadence: vi.fn() }));
 const push = vi.hoisted(() => vi.fn());
@@ -18,7 +18,7 @@ vi.mock('react-router-dom', async () => ({
   useHistory: () => ({ push }),
   useParams: () => ({ deezerId: '42' }),
 }));
-import { getPlaylistCoverage } from './discoverApi';
+import { fetchDiscoverPlaylist, getPlaylistCoverage } from './discoverApi';
 import { importDeezerPlaylist } from '../deezer/deezerApi';
 import { addArtistToCadence } from './addToCadence';
 
@@ -125,16 +125,39 @@ describe('DiscoverPlaylistPage', () => {
     expect(addArtistToCadence).toHaveBeenCalledWith('Ghost Choir');
   });
 
-  it('a cold deep link still renders from coverage alone, and an already-followed one opens', async () => {
+  it('a cold deep link fetches the playlist by id for its title, and an already-followed one opens', async () => {
     markPlaylistFollowing('42', 'jf-1');
+    vi.mocked(fetchDiscoverPlaylist).mockResolvedValue(playlist);
     vi.mocked(getPlaylistCoverage).mockResolvedValue({ ...coverage, Tracks: [] });
     renderWithProviders(<DiscoverPlaylistPage />);
-    expect(screen.getByTestId('discover-playlist-title')).toHaveTextContent('Deezer playlist');
+    await waitFor(() =>
+      expect(screen.getByTestId('discover-playlist-title')).toHaveTextContent('Late Night Hits'),
+    );
+    expect(screen.getByText('by Deezer Editors')).toBeInTheDocument();
     expect(screen.getByTestId('discover-playlist-kicker')).toHaveTextContent('In Your Library');
     await waitFor(() =>
       expect(screen.getByTestId('load-empty')).toHaveTextContent('No songs to show'),
     );
+    expect(fetchDiscoverPlaylist).toHaveBeenCalledWith('42');
     fireEvent.click(screen.getByTestId('discover-playlist-action'));
     expect(push).toHaveBeenCalledWith('/playlist/jf-1');
+  });
+
+  it('a cached playlist never asks the server for it by id', async () => {
+    vi.mocked(getPlaylistCoverage).mockResolvedValue(coverage);
+    renderWithProviders(<DiscoverPlaylistPage />, { client: seeded() });
+    await screen.findByTestId('discover-missing');
+    expect(fetchDiscoverPlaylist).not.toHaveBeenCalled();
+  });
+
+  it('a playlist Deezer no longer has shows Playlist not found, whatever coverage did', async () => {
+    vi.mocked(fetchDiscoverPlaylist).mockResolvedValue(null);
+    vi.mocked(getPlaylistCoverage).mockRejectedValue(new Error('404'));
+    renderWithProviders(<DiscoverPlaylistPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId('load-empty')).toHaveTextContent('Playlist not found'),
+    );
+    expect(screen.queryByTestId('discover-playlist-title')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('load-error')).not.toBeInTheDocument();
   });
 });

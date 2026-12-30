@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   albumCopy,
   artistCopy,
+  playlistBodyState,
   playlistCopy,
   releaseDateLabel,
   songCount,
@@ -94,6 +95,35 @@ describe('discoverCopy — the whole matrix', () => {
     it('is null for a missing or unparseable date', () => {
       expect(releaseDateLabel(null)).toBeNull();
       expect(releaseDateLabel('soon', 'en-US')).toBeNull();
+    });
+  });
+
+  describe('playlist page body', () => {
+    it('not found wins over whatever coverage did', () => {
+      expect(playlistBodyState(true, { isLoading: true, isError: true, tracks: 3 })).toEqual({
+        isLoading: false,
+        isError: false,
+        isEmpty: true,
+        emptyTitle: 'Playlist not found',
+        emptyMessage: 'Deezer has no public playlist at this address.',
+      });
+    });
+
+    it('otherwise coverage drives loading / error / empty', () => {
+      expect(
+        playlistBodyState(false, { isLoading: true, isError: false, tracks: 0 }),
+      ).toMatchObject({
+        isLoading: true,
+        isError: false,
+        isEmpty: true,
+        emptyTitle: 'No songs to show',
+      });
+      expect(
+        playlistBodyState(false, { isLoading: false, isError: true, tracks: 0 }),
+      ).toMatchObject({ isError: true });
+      expect(
+        playlistBodyState(false, { isLoading: false, isError: false, tracks: 4 }),
+      ).toMatchObject({ isEmpty: false });
     });
   });
 
