@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setSession } from '../../lib/sessionStore';
 import {
+  fetchDiscoverPlaylist,
   getDiscoverPlaylists,
   getNewReleases,
   getPlaylistCoverage,
@@ -41,6 +42,23 @@ describe('discoverApi', () => {
     expect(f.mock.calls[0][0]).toMatch(/\/Cadence\/Discover\/Playlists$/);
     await getDiscoverPlaylists(' late night & chill ');
     expect(f.mock.calls[1][0]).toMatch(/\/Playlists\?q=late%20night%20%26%20chill$/);
+  });
+
+  it('fetches one playlist by id, and a 404 is null (no such public playlist)', async () => {
+    setSession({ token: 'tok', userId: 'u' });
+    const f = stubFetch({ DeezerId: '4321', Title: 'Rooftop Sessions' });
+    await expect(fetchDiscoverPlaylist('4321')).resolves.toMatchObject({
+      Title: 'Rooftop Sessions',
+    });
+    expect(f.mock.calls[0][0]).toMatch(/\/Cadence\/Discover\/Playlists\/4321$/);
+    stubFetch(null, false, 404);
+    await expect(fetchDiscoverPlaylist('4321')).resolves.toBeNull();
+    stubFetch(null, false, 503);
+    await expect(fetchDiscoverPlaylist('4321')).rejects.toThrow('503');
+  });
+
+  it('fetchDiscoverPlaylist refuses without a session', async () => {
+    await expect(fetchDiscoverPlaylist('1')).rejects.toThrow('Sign in');
   });
 
   it('fetches a playlist’s coverage by id', async () => {

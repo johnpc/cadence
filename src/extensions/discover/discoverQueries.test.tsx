@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 vi.mock('./discoverApi', () => ({
+  fetchDiscoverPlaylist: vi.fn(),
   getTrending: vi.fn(),
   getNewReleases: vi.fn(),
   getDiscoverPlaylists: vi.fn(),
@@ -19,6 +20,7 @@ import { searchDiscoverArtists } from './discoverSearch';
 import {
   isSearchable,
   useDiscoverArtistSearch,
+  useDiscoverPlaylist,
   useDiscoverPlaylists,
   useNewReleases,
   usePlaylistCoverage,
@@ -49,6 +51,17 @@ describe('discoverQueries', () => {
     const n = renderHook(() => useNewReleases(), { wrapper });
     await waitFor(() => expect(t.result.current.data).toEqual({ Artists: [], Albums: [] }));
     await waitFor(() => expect(n.result.current.data?.FollowedArtists).toBe(1));
+  });
+
+  it('useDiscoverPlaylist fetches one playlist by id only when enabled', async () => {
+    vi.mocked(api.fetchDiscoverPlaylist).mockResolvedValue(null);
+    renderHook(() => useDiscoverPlaylist('4321', false), { wrapper });
+    renderHook(() => useDiscoverPlaylist('', true), { wrapper });
+    expect(api.fetchDiscoverPlaylist).not.toHaveBeenCalled();
+    const on = renderHook(() => useDiscoverPlaylist('4321', true), { wrapper });
+    await waitFor(() => expect(on.result.current.isSuccess).toBe(true));
+    expect(on.result.current.data).toBeNull();
+    expect(api.fetchDiscoverPlaylist).toHaveBeenCalledWith('4321');
   });
 
   it('useDiscoverPlaylists passes the query and honours enabled', async () => {

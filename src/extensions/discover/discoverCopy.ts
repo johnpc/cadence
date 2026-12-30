@@ -116,6 +116,37 @@ export function playlistCopy(
   };
 }
 
+/** What the playlist page's body shows under the hero. Coverage drives the four
+ * LoadState outcomes — except when the server said the playlist itself does not
+ * exist, which is "not found" whatever the coverage fetch did. */
+export function playlistBodyState(
+  notFound: boolean,
+  coverage: { isLoading: boolean; isError: boolean; tracks: number },
+): {
+  isLoading: boolean;
+  isError: boolean;
+  isEmpty: boolean;
+  emptyTitle: string;
+  emptyMessage: string;
+} {
+  if (notFound) {
+    return {
+      isLoading: false,
+      isError: false,
+      isEmpty: true,
+      emptyTitle: 'Playlist not found',
+      emptyMessage: 'Deezer has no public playlist at this address.',
+    };
+  }
+  return {
+    isLoading: coverage.isLoading,
+    isError: coverage.isError,
+    isEmpty: coverage.tracks === 0,
+    emptyTitle: 'No songs to show',
+    emptyMessage: 'Deezer didn’t return this playlist’s songs.',
+  };
+}
+
 /** The per-track mark on the playlist page. */
 export function trackMark(availability: Availability): string {
   return availability === 'OnCadence' ? 'On Cadence' : 'Syncs in later';
