@@ -45,8 +45,9 @@ export function playbackRecovery(
   const { deps, get, patch, progress, transition } = core;
   const { audio } = deps;
   const current = () => q.currentTrack(get().queue);
-  /** Reloads already spent on the current track. */
-  let retries = { trackId: '', attempts: 0 };
+  /** Reloads already spent on the current track, and whether one of them was
+   * the switch to the server transcode (tried once per track). */
+  let retries = { trackId: '', attempts: 0, transcoded: false };
   /** One automatic reload per play request — the next failure is the listener's
    * to see, not something to retry behind their back forever. */
   let deadReloads = 0;
@@ -62,7 +63,7 @@ export function playbackRecovery(
   const hardReload = (autoplay: boolean) => {
     const track = current();
     if (!track) return;
-    retries = { trackId: track.Id, attempts: 0 };
+    retries = { trackId: track.Id, attempts: 0, transcoded: false };
     const at = keepPlace(track);
     // The element goes first: one iOS has killed never answers `play()` again,
     // and only a new load revives it.
@@ -91,24 +92,47 @@ export function playbackRecovery(
     deps.log,
   );
 
-  /** Reload the same track, then skip, then give up — see `errorAction`. */
+  /** A server transcode is worth a try for a STREAM that keeps failing: a
+   * download that fails is a different problem (offlineRecovery), and a
+   * track gets the fallback once. */
+  const canTranscode = (track: JellyfinItem) =>
+    !!deps.transcodeSrc && !retries.transcoded && !deps.availability.downloaded(track.Id);
+
+  /** Reload the same track, then try its transcode, then skip (or reload from
+   * scratch), then give up — see `errorAction`. */
   const retryOrSkip = (s: PlayerState, track: JellyfinItem) => {
-    if (retries.trackId !== track.Id) retries = { trackId: track.Id, attempts: 0 };
+    if (retries.trackId !== track.Id)
+      retries = { trackId: track.Id, attempts: 0, transcoded: false };
     const action = errorAction({
       started: s.started,
       attempts: retries.attempts,
       canSkip: canAdvance(s.queue, s.repeat),
+      canTranscode: canTranscode(track),
     });
     if (action === 'retry') {
       retries.attempts += 1;
       if (audio.currentTime > 1) setPendingSeek(track.Id, audio.currentTime);
       deps.notify('Trouble playing that — retrying…');
       loader.load(track, true);
+    } else if (action === 'transcode') {
+      retries.attempts += 1;
+      retries.transcoded = true;
+      if (audio.currentTime > 1) setPendingSeek(track.Id, audio.currentTime);
+      deps.log(
+        'transcode-fallback',
+        'direct stream keeps failing — switching to the server transcode',
+        {
+          id: track.Id,
+        },
+      );
+      deps.notify('Trouble playing that — trying another stream…');
+      loader.load(track, true, { transcode: true });
     } else if (action === 'hard-retry') {
       const attempts = retries.attempts + 1;
+      const { transcoded } = retries;
       deps.notify('Trouble playing that — retrying…');
       hardReload(s.intent);
-      retries = { trackId: track.Id, attempts };
+      retries = { trackId: track.Id, attempts, transcoded };
     } else if (action === 'skip') {
       deps.notify("Couldn't play that track — skipping.");
       skip();

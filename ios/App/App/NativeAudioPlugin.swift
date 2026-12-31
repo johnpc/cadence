@@ -2,6 +2,7 @@ import AVFoundation
 import Capacitor
 import Foundation
 import os.log
+import UIKit
 
 /// Native-side trace of the audio engine, readable in the device's unified log
 /// (`subsystem == "com.johncorser.cadence"`), independent of the web process.
@@ -256,12 +257,24 @@ final class NativeAudioEngine: NSObject {
     /// Throw the dead player away, make a new one, and put the current track back
     /// where it was (playing if it was playing). At most once every few seconds:
     /// a reset that keeps failing must not turn into a rebuild loop.
+    /// A failure, with its reason, into the web diagnostics timeline. `audioLog`
+    /// keeps it in the unified log too, but only the relay reaches an uploaded
+    /// report — and "error code=2" alone cannot tell a dead socket from a dead
+    /// decoder. Never carries a URL query (the API token rides there).
+    func relayFailure(_ what: String, _ error: Error? = nil) {
+        let line = error == nil ? what : "\(what): \(PlaybackFailure.describe(error))"
+        DispatchQueue.main.async {
+            (UIApplication.shared.delegate as? AppDelegate)?.nativeLog("audio-error", line)
+        }
+    }
+
     func recoverFromMediaServicesReset(reason: String) {
         guard Date().timeIntervalSince(lastRecoveryAt) > 5 else { return }
         lastRecoveryAt = Date()
         let at = lastObservedTime
         let wasPlaying = !paused && !src.isEmpty
         audioLog.notice("media services reset (\(reason, privacy: .public)) — rebuilding the player at \(at, privacy: .public)s, playing=\(wasPlaying, privacy: .public)")
+        relayFailure("media services reset (\(reason)) — rebuilding the player at \(Int(at))s, playing=\(wasPlaying)")
         playWatchdog?.cancel()
         advanceTimer?.cancel()
         detachItem()
@@ -318,6 +331,7 @@ final class NativeAudioEngine: NSObject {
                 self.emit("canplay")
             case .failed:
                 audioLog.error("item failed: \(it.error?.localizedDescription ?? "?", privacy: .public)")
+                self.relayFailure("item failed", it.error)
                 if let e = it.error as NSError?, e.domain == AVFoundationErrorDomain,
                    e.code == AVError.mediaServicesWereReset.rawValue {
                     self.recoverFromMediaServicesReset(reason: "item: mediaServicesWereReset")
@@ -331,7 +345,8 @@ final class NativeAudioEngine: NSObject {
             }
         })
         itemNotifications.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in self?.didEnd() })
-        itemNotifications.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in
+        itemNotifications.append(NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: newItem, queue: .main) { [weak self] n in
+            self?.relayFailure("failed to play to end", n.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)
             self?.errorCode = 2
             self?.paused = true
             self?.emit("error")
@@ -392,6 +407,7 @@ final class NativeAudioEngine: NSObject {
                 return
             }
             audioLog.error("play produced no progress in \(Int(waited), privacy: .public)s (reloaded already: \(self.reloadedForThisPlay, privacy: .public))")
+            self.relayFailure("play produced no progress in \(Int(waited))s (reloaded already: \(self.reloadedForThisPlay), timeControl=\(self.player.timeControlStatus.rawValue), item error", self.item?.error)
             if verdict == .fail {
                 self.errorCode = 2
                 self.paused = true

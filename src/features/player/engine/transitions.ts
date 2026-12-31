@@ -99,7 +99,7 @@ export function endedAction(
  * away first (`removeAttribute('src')` + `load()`), which is the only thing
  * that revives an element iOS has killed.
  */
-export type ErrorAction = 'silent' | 'retry' | 'hard-retry' | 'skip' | 'give-up';
+export type ErrorAction = 'silent' | 'retry' | 'transcode' | 'hard-retry' | 'skip' | 'give-up';
 
 export function errorAction(input: {
   /** Has playback really started this session? */
@@ -108,6 +108,8 @@ export function errorAction(input: {
   attempts: number;
   /** Is there somewhere to skip to? */
   canSkip: boolean;
+  /** Is there a server transcode of this stream still untried? */
+  canTranscode?: boolean;
   maxRetries?: number;
 }): ErrorAction {
   // A restored track erroring before the user pressed play is the launch race
@@ -118,10 +120,15 @@ export function errorAction(input: {
   // keeps their place (the position rides a pending seek across the reload).
   const retries = input.maxRetries ?? 1;
   if (input.attempts < retries) return 'retry';
+  // The direct stream failed again on this device: before blaming the element
+  // or skipping, try the server's segmented transcode — short independent
+  // requests survive a network that breaks one long ranged download.
+  const spent = retries + (input.canTranscode ? 1 : 0);
+  if (input.canTranscode && input.attempts < spent) return 'transcode';
   // Nothing to skip to (a single-track queue — e.g. an audiobook): before
   // admitting defeat, suspect the ELEMENT rather than the stream and load the
   // track from scratch once. Skipping, where possible, is still the better
   // answer than making the listener wait through another load.
-  if (!input.canSkip && input.attempts < retries + 1) return 'hard-retry';
+  if (!input.canSkip && input.attempts < spent + 1) return 'hard-retry';
   return input.canSkip ? 'skip' : 'give-up';
 }

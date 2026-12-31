@@ -1,4 +1,4 @@
-import { audioStreamUrl } from '../../lib/jellyfinStream';
+import { audioStreamUrl, audioTranscodeUrl } from '../../lib/jellyfinStream';
 import { isDownloaded, localAudioUrl } from '../downloads/downloadStore';
 import type { AudioLike, LogFn } from './engine/types';
 
@@ -10,6 +10,13 @@ import type { AudioLike, LogFn } from './engine/types';
 export function resolveTrackSrc(id: string): string | Promise<string> {
   if (!isDownloaded(id)) return audioStreamUrl(id);
   return localAudioUrl(id).then((url) => url ?? audioStreamUrl(id));
+}
+
+/** The server-transcode (HLS) src for a track — the engine's fallback once the
+ * direct stream has failed on this device. Never a download: a failing
+ * download is a different problem (offlineRecovery). */
+export function resolveTranscodeSrc(id: string): string {
+  return audioTranscodeUrl(id);
 }
 
 /** Point the element at `src` and play, with the reliability + diagnostics the

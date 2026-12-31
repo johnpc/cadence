@@ -191,6 +191,10 @@ export interface EngineDeps {
    * Synchronous for the common (streaming) case so play() stays inside the
    * user gesture on iOS. */
   resolveSrc(id: string): string | Promise<string>;
+  /** The same track as a server transcode (segmented HLS) — the fallback once
+   * its direct stream has failed on this device. Absent on platforms with no
+   * such stream (tests, cast). */
+  transcodeSrc?(id: string): string;
   session: { userId(): string; subscribe(listener: () => void): () => void };
   cast: {
     connected(): boolean;

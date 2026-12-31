@@ -27,6 +27,8 @@ export function fakePlatform(
     rate?: number;
     rates?: Partial<Rates>;
     sleep?: SleepTimer;
+    /** Offer a server transcode as the stream fallback (`transcodeSrc`). */
+    transcode?: boolean;
   } = {},
 ) {
   const audio = new FakeAudio();
@@ -51,6 +53,9 @@ export function fakePlatform(
     resolveSrc: vi.fn(
       (id: string): string | Promise<string> => `https://jf.test/Audio/${id}/universal`,
     ),
+    ...(options.transcode
+      ? { transcodeSrc: vi.fn((id: string) => `https://jf.test/Audio/${id}/universal?hls=1`) }
+      : {}),
     session: { userId: () => session.get(), subscribe: session.subscribe },
     cast: {
       connected: () => cast.get().connected,

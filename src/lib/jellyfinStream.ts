@@ -31,6 +31,30 @@ export function audioStreamUrl(itemId: string): string {
   return apiUrl(`/Audio/${itemId}/universal?${params.toString()}`);
 }
 
+/** Bitrate for the transcode fallback when the listener has no quality cap. */
+export const TRANSCODE_FALLBACK_BITRATE = 256_000;
+
+/** The same track as a server-side HLS transcode (aac in short MPEG-TS
+ * segments), never direct play. The fallback when the direct stream fails on a
+ * device: a segmented stream needs only small independent requests, so it can
+ * survive a network that breaks a long ranged download of the file (Dec 2026:
+ * an iPhone fetched a book's first 2 MiB, then the index request never left
+ * the phone). `Container=ts` matches no library file, so Jellyfin always
+ * answers with the HLS master playlist. */
+export function audioTranscodeUrl(itemId: string): string {
+  const session = getSession();
+  const params = new URLSearchParams({
+    UserId: session?.userId ?? '',
+    ApiKey: session?.token ?? '',
+    Container: 'ts',
+    TranscodingContainer: 'ts',
+    TranscodingProtocol: 'hls',
+    AudioCodec: 'aac',
+    MaxStreamingBitrate: String(currentBitrateCap() ?? TRANSCODE_FALLBACK_BITRATE),
+  });
+  return apiUrl(`/Audio/${itemId}/universal?${params.toString()}`);
+}
+
 /** Primary cover-art URL for an item, or null when it has no art. Falls back to
  * the album's art for a track. Includes the image `tag` when known so Jellyfin
  * serves it as immutable (`cache-control: max-age=1yr`) — revisits/scroll-backs

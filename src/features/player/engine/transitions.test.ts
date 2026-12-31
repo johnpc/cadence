@@ -103,6 +103,16 @@ describe('errorAction', () => {
     expect(errorAction({ started: true, attempts: 1, canSkip: false })).toBe('hard-retry');
     expect(errorAction({ started: true, attempts: 2, canSkip: false })).toBe('give-up');
   });
+
+  it('tries the server transcode after the retry, before skipping or discarding the element', () => {
+    const t = { started: true, canTranscode: true };
+    expect(errorAction({ ...t, attempts: 0, canSkip: true })).toBe('retry');
+    expect(errorAction({ ...t, attempts: 1, canSkip: true })).toBe('transcode');
+    expect(errorAction({ ...t, attempts: 2, canSkip: true })).toBe('skip');
+    expect(errorAction({ ...t, attempts: 1, canSkip: false })).toBe('transcode');
+    expect(errorAction({ ...t, attempts: 2, canSkip: false })).toBe('hard-retry');
+    expect(errorAction({ ...t, attempts: 3, canSkip: false })).toBe('give-up');
+  });
 });
 
 describe('nextPlayableIndex', () => {
