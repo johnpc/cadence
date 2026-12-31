@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { startPlayback, resolveTrackSrc } from './startPlayback';
+import { startPlayback, resolveTrackSrc, resolveTranscodeSrc } from './startPlayback';
 import { FakeAudio } from '../../test/fakeAudio';
 
 const log = vi.fn();
 vi.mock('../../lib/jellyfinStream', () => ({
   audioStreamUrl: (id: string) => `https://jf.test/Audio/${id}/universal`,
+  audioTranscodeUrl: (id: string) => `https://jf.test/Audio/${id}/universal?hls=1`,
 }));
 vi.mock('../downloads/downloadStore', () => ({ localAudioUrl: vi.fn(), isDownloaded: vi.fn() }));
 import { localAudioUrl, isDownloaded } from '../downloads/downloadStore';
@@ -44,6 +45,13 @@ describe('resolveTrackSrc', () => {
     vi.mocked(isDownloaded).mockReturnValue(true);
     vi.mocked(localAudioUrl).mockResolvedValue(null);
     expect(await resolveTrackSrc('t1')).toBe('https://jf.test/Audio/t1/universal');
+  });
+});
+
+describe('resolveTranscodeSrc', () => {
+  it('is the server transcode, even for a downloaded track', () => {
+    vi.mocked(isDownloaded).mockReturnValue(true);
+    expect(resolveTranscodeSrc('t1')).toBe('https://jf.test/Audio/t1/universal?hls=1');
   });
 });
 

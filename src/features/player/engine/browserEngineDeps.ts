@@ -11,7 +11,7 @@ import { loadQueue, saveQueue } from '../queuePersistence';
 import { loadModes, saveModes } from '../playerModes';
 import { loadRates, loadVolume, saveRates, saveVolume } from '../playbackPrefs';
 import { loadSleepTimer, saveSleepTimer } from '../sleepPersistence';
-import { resolveTrackSrc } from '../startPlayback';
+import { resolveTrackSrc, resolveTranscodeSrc } from '../startPlayback';
 import { getReachability } from '../../../lib/reachabilityStore';
 import { readForceOffline } from '../../settings/forceOfflineStore';
 import { isDownloaded } from '../../downloads/downloadStore';
@@ -67,6 +67,7 @@ export function browserEngineDeps(notify: (message: string) => void): EngineDeps
       sleep: saveSleepTimer,
     },
     resolveSrc: resolveTrackSrc,
+    transcodeSrc: resolveTranscodeSrc,
     session: { userId: () => getSession()?.userId ?? '', subscribe: onSessionChange },
     cast: {
       connected: () => isCastConnected(),

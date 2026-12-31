@@ -11,15 +11,21 @@ import type { EngineDeps } from './types';
  * identity, exactly like the old effect deps, so re-playing a freshly fetched
  * list restarts it while appending radio to the queue never reloads.
  */
+export interface LoadOptions {
+  /** Play the server's transcode instead of the direct stream — the fallback
+   * once the direct stream has failed on this device (see playbackRecovery). */
+  transcode?: boolean;
+}
+
 export interface TrackLoader {
   loaded(): JellyfinItem | null;
-  load(track: JellyfinItem, autoplay: boolean): void;
+  load(track: JellyfinItem, autoplay: boolean, options?: LoadOptions): void;
   /** Forget the loaded track without touching the element (cast / unload). */
   forget(): void;
 }
 
 export function createTrackLoader(
-  deps: Pick<EngineDeps, 'audio' | 'resolveSrc' | 'resumeAt' | 'log'>,
+  deps: Pick<EngineDeps, 'audio' | 'resolveSrc' | 'transcodeSrc' | 'resumeAt' | 'log'>,
   /** Re-apply volume/speed right after a new src (a load resets the element). */
   afterSrc: () => void,
   /** Does the user still want sound? Gates the canplay play() retry. */
@@ -48,11 +54,13 @@ export function createTrackLoader(
 
   return {
     loaded: () => loaded,
-    load(track, autoplay) {
+    load(track, autoplay, options) {
       releaseAll();
       loaded = track;
       const mine = ++generation;
-      const src = deps.resolveSrc(track.Id);
+      const viaTranscode = options?.transcode ? deps.transcodeSrc : undefined;
+      if (viaTranscode) deps.log('track-load', 'transcode fallback', { id: track.Id });
+      const src = viaTranscode ? viaTranscode(track.Id) : deps.resolveSrc(track.Id);
       if (typeof src === 'string') begin(track, src, autoplay, mine);
       else
         void src.then(

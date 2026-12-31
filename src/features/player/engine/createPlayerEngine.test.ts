@@ -320,6 +320,38 @@ describe('recovery', () => {
     await flush();
     expect(deps.notify).toHaveBeenLastCalledWith('Trouble playing that — retrying…');
   });
+
+  it('when a stream fails twice it switches to the server transcode, keeping the place', async () => {
+    const { engine, audio, deps } = startedEngine({ transcode: true });
+    engine.playQueue(ab(), 0);
+    audio.tick(95);
+    audio.fire('error');
+    await flush(); // retry: the same direct stream
+    expect(audio.src).toBe('https://jf.test/Audio/a/universal');
+    audio.tick(95);
+    audio.fire('error');
+    await flush(); // the transcode
+    expect(deps.notify).toHaveBeenLastCalledWith('Trouble playing that — trying another stream…');
+    expect(audio.src).toBe('https://jf.test/Audio/a/universal?hls=1');
+    expect(takePendingSeek('a')).toBe(95);
+    expect(engine.state.get().queue.index).toBe(0);
+    audio.fire('error');
+    await flush(); // the transcode failed too: skip
+    expect(deps.notify).toHaveBeenLastCalledWith("Couldn't play that track — skipping.");
+    expect(engine.state.get().queue.index).toBe(1);
+  });
+
+  it('never offers a transcode for a downloaded track (that is an offline problem)', async () => {
+    const { engine, audio, deps } = startedEngine({ transcode: true });
+    deps.availability.downloaded.mockImplementation(() => true);
+    engine.playQueue(ab(), 0);
+    audio.fire('error');
+    await flush();
+    audio.fire('error');
+    await flush();
+    expect(deps.notify).not.toHaveBeenCalledWith('Trouble playing that — trying another stream…');
+    expect(audio.src).not.toContain('hls=1');
+  });
 });
 
 describe('element position', () => {

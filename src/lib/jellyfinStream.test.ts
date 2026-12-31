@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { audioStreamUrl, imageUrl } from './jellyfinStream';
+import {
+  audioStreamUrl,
+  audioTranscodeUrl,
+  imageUrl,
+  TRANSCODE_FALLBACK_BITRATE,
+} from './jellyfinStream';
 import { setSession } from './sessionStore';
 import { getServerUrl } from './serverUrlStore';
 import { writeAudioQuality } from '../features/settings/audioQualityStore';
@@ -32,6 +37,22 @@ describe('jellyfinStream', () => {
     expect(audioStreamUrl('song1')).toContain('MaxStreamingBitrate=96000');
     writeAudioQuality('high');
     expect(audioStreamUrl('song1')).toContain('MaxStreamingBitrate=320000');
+  });
+
+  it('builds a transcode URL that can never direct-play (HLS, aac, segmented)', () => {
+    setSession({ token: 'tok', userId: 'uid' });
+    const url = audioTranscodeUrl('book1');
+    expect(url.startsWith(`${getServerUrl()}/Audio/book1/universal?`)).toBe(true);
+    // The server URL is empty under test, so the URL is relative: give it a base.
+    const query = (u: string) => new URL(u, 'https://jf.test').searchParams;
+    const params = query(url);
+    expect(params.get('Container')).toBe('ts');
+    expect(params.get('TranscodingProtocol')).toBe('hls');
+    expect(params.get('AudioCodec')).toBe('aac');
+    expect(params.get('ApiKey')).toBe('tok');
+    expect(params.get('MaxStreamingBitrate')).toBe(String(TRANSCODE_FALLBACK_BITRATE));
+    writeAudioQuality('low');
+    expect(query(audioTranscodeUrl('book1')).get('MaxStreamingBitrate')).toBe('96000');
   });
 
   it('uses the item primary image when it has one', () => {
